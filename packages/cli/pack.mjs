@@ -1,6 +1,6 @@
 // Builds packages/cli/npm/, the lean-solana package for npm: the CLI plus the registry modules it imports, bundled so it runs outside this repo.
 // Usage: node packages/cli/pack.mjs, then from packages/cli/npm: npm publish
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const here = import.meta.dirname;
@@ -8,7 +8,8 @@ const root = resolve(here, '../..');
 const out = resolve(here, 'npm');
 const src = JSON.parse(readFileSync(resolve(here, 'package.json'), 'utf8'));
 
-rmSync(out, { recursive: true, force: true });
+// empty the folder rather than delete it: Windows refuses to delete a folder a shell is sitting in
+if (existsSync(out)) for (const f of readdirSync(out)) rmSync(resolve(out, f), { recursive: true, force: true });
 mkdirSync(resolve(out, 'bin'), { recursive: true });
 mkdirSync(resolve(out, 'registry'));
 for (const f of ['index.mjs', 'templates.mjs']) cpSync(resolve(root, 'registry', f), resolve(out, 'registry', f));
@@ -23,7 +24,7 @@ writeFileSync(resolve(out, 'package.json'), JSON.stringify({
   description: 'CLI for Lean Directory, the permissionless API for Lean on Solana: scaffold a Lean 4 project pinned to kernel-checked Solana libraries.',
   license: src.license,
   type: 'module',
-  bin: { 'lean-solana': './bin/lean-solana.mjs' },
+  bin: { 'lean-solana': 'bin/lean-solana.mjs' },
   files: ['bin', 'registry', 'LICENSE', 'README.md'],
   engines: src.engines,
   homepage: 'https://lean.directory',
