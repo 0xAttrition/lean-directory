@@ -27,6 +27,8 @@ writeFileSync(resolve(out, 'package.json'), JSON.stringify({
   files: ['bin', 'registry', 'LICENSE', 'README.md'],
   engines: src.engines,
   homepage: 'https://lean.directory',
+  repository: { type: 'git', url: 'git+https://github.com/kaylum54/lean-directory.git', directory: 'packages/cli' },
+  bugs: 'https://github.com/kaylum54/lean-directory/issues',
   keywords: ['lean', 'lean4', 'solana', 'formal-verification'],
 }, null, 2) + '\n');
 
