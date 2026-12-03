@@ -1,0 +1,21 @@
+{
+  "name": "leansvm",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Open-source formal verification tools for Solana, checked by the Lean 4 kernel.",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build:registry": "node scripts/build-registry.mjs",
+    "test:mint-proof": "node --test packages/mint-proof/test/*.test.mjs",
+    "test:agent-guard": "node --test packages/agent-guard/test/*.test.mjs",
+    "test:vault-specs": "node --test packages/vault-specs/test/*.test.mjs",
+    "test:cli": "node --test packages/cli/test/*.test.mjs",
+    "test:workbench": "node --test apps/workbench/test/*.test.mjs",
+    "test": "node scripts/run-all.mjs"
+  }
+}

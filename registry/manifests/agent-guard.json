@@ -1,0 +1,64 @@
+{
+  "slug": "agent-guard",
+  "packageName": "@leansvm/agent-guard",
+  "version": "0.2.0",
+  "tier": "core",
+  "category": "agent",
+  "summary": "Lean 4 money-math, rent-floor, slippage, lease, and reconciliation proofs paired with a static JS/TS money-bug scanner and a 6-tool stdio MCP server for AI coding agents.",
+  "license": "MIT",
+  "repository": {
+    "url": "https://github.com/kaylum54/lean-directory",
+    "path": "packages/agent-guard"
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.36.0",
+    "rootModule": "AgentGuard",
+    "lakePackage": "AgentGuard",
+    "requiresMathlib": false
+  },
+  "solana": {
+    "programs": [
+      "11111111111111111111111111111111",
+      "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+      "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+    ],
+    "anchorCompat": ">=0.30.0",
+    "rpcRequired": false
+  },
+  "install": {
+    "cli": "npx @leansvm/agent-guard scan ./src",
+    "npm": "npm i @leansvm/agent-guard",
+    "mcp": {
+      "mcpServers": {
+        "leansvm-guard": {
+          "command": "node",
+          "args": ["packages/agent-guard/bin/agent-guard.mjs", "mcp"]
+        }
+      }
+    },
+    "lakeRequire": "[[require]]\nname = \"AgentGuard\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/agent-guard\"\nrev = \"main\""
+  },
+  "changelog": [
+    {
+      "version": "0.2.0",
+      "date": "2026-12-03",
+      "breaking": false,
+      "changes": [
+        "Added AgentGuard.Transaction (7 theorems: 890,880 rent floor, tx cap, program allowlist, destination lock)",
+        "Added AgentGuard.Reconciliation (5 theorems: Books-Are-Truth carry conservation)",
+        "Added scanSourceForMoneyBugs static JS/TS/Lean scanner and CLI scan subcommand",
+        "Expanded MCP server to 6 tools with newline + LSP Content-Length framing"
+      ],
+      "migration": "Drop-in minor upgrade from 0.1.0. INVARIANTS catalog expanded from 23 to 35 entries; existing MCP tool names unchanged."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-12-02",
+      "breaking": false,
+      "changes": [
+        "Initial release with MoneyMath, Slippage, Lease specs (23 theorems) and 4-tool MCP server"
+      ],
+      "migration": "Initial version."
+    }
+  ]
+}

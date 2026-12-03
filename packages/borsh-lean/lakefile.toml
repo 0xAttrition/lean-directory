@@ -1,0 +1,6 @@
+name = "borsh-lean"
+version = "0.2.0"
+defaultTargets = ["BorshLean"]
+
+[[lean_lib]]
+name = "BorshLean"

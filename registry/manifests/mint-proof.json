@@ -1,0 +1,56 @@
+{
+  "slug": "mint-proof",
+  "packageName": "@leansvm/mint-proof",
+  "version": "0.2.0",
+  "tier": "core",
+  "category": "token",
+  "summary": "Decodes SPL Token Mints (82B), Token-2022 TLV dangerous extensions, pump.fun bonding curves, and fee-sharing accounts into standalone Lean 4 proofs.",
+  "license": "MIT",
+  "repository": {
+    "url": "https://github.com/kaylum54/lean-directory",
+    "path": "packages/mint-proof"
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.36.0",
+    "rootModule": "MintProof",
+    "lakePackage": "MintProof",
+    "requiresMathlib": false
+  },
+  "solana": {
+    "programs": [
+      "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+      "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+      "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P"
+    ],
+    "anchorCompat": ">=0.30.0",
+    "rpcRequired": false
+  },
+  "install": {
+    "cli": "npx @leansvm/mint-proof <MINT_ADDRESS> --verify",
+    "npm": "npm i @leansvm/mint-proof",
+    "lakeRequire": "[[require]]\nname = \"MintProof\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/mint-proof\"\nrev = \"main\""
+  },
+  "changelog": [
+    {
+      "version": "0.2.0",
+      "date": "2026-12-03",
+      "breaking": false,
+      "changes": [
+        "Added MintProof.Curve (pump.fun bonding curve binary decoder + 6 theorems)",
+        "Added MintProof.Extensions (Token-2022 TLV dangerous extension scanner + 7 theorems)",
+        "Added CLI --verify running local lean --stdin and --json CI output",
+        "Enforced maxShareholders = 10 in decodeFeeSharingConfig"
+      ],
+      "migration": "Drop-in minor upgrade from 0.1.0. Existing decodeMintAccount and inspectLiveMint calls now also populate extensionsDecoded."
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-12-02",
+      "breaking": false,
+      "changes": [
+        "Initial release with 82-byte SPL Mint and FeeSharingConfig decoders and 16 proven theorems"
+      ],
+      "migration": "Initial version."
+    }
+  ]
+}

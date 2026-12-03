@@ -1,0 +1,1153 @@
+{
+  "apiVersion": "v1",
+  "name": "Lean Directory",
+  "origin": "https://lean.directory",
+  "tagline": "Every Lean tool for Solana, one API.",
+  "altTagline": "The permissionless API for Lean on Solana.",
+  "generatedAt": "2026-12-03T04:07:50.339Z",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "registrySha256": "2831a47678595c6f9f7a514e389f2be0d0f04208a37b39a350b0e236db726687",
+  "stats": {
+    "totalTools": 16,
+    "coreTools": 5,
+    "ecosystemTools": 11,
+    "communityTools": 0,
+    "totalLeanFiles": 23,
+    "totalTheorems": 136,
+    "totalSorrys": 0,
+    "totalCustomAxioms": 0
+  },
+  "endpoints": {
+    "index": "/v1",
+    "tools": "/v1/tools",
+    "toolDetail": "/v1/tools/:slug",
+    "toolVerify": "/v1/tools/:slug/verify",
+    "toolDiff": "/v1/diff/:slug?from=<ver>&to=<ver>",
+    "initScaffold": "/v1/init?template=svm-model|borsh-lean|mint-proof|vault-specs|agent-guard|full",
+    "schema": "/v1/schema"
+  },
+  "tools": [
+    {
+      "slug": "agent-guard",
+      "packageName": "@leansvm/agent-guard",
+      "version": "0.2.0",
+      "tier": "core",
+      "category": "agent",
+      "summary": "Lean 4 money-math, rent-floor, slippage, lease, and reconciliation proofs paired with a static JS/TS money-bug scanner and a 6-tool stdio MCP server for AI coding agents.",
+      "license": "MIT",
+      "repository": {
+        "url": "https://github.com/kaylum54/lean-directory",
+        "path": "packages/agent-guard"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "rootModule": "AgentGuard",
+        "lakePackage": "AgentGuard",
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "11111111111111111111111111111111",
+          "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+          "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+        ],
+        "anchorCompat": ">=0.30.0",
+        "rpcRequired": false
+      },
+      "install": {
+        "cli": "npx @leansvm/agent-guard scan ./src",
+        "npm": "npm i @leansvm/agent-guard",
+        "mcp": {
+          "mcpServers": {
+            "leansvm-guard": {
+              "command": "node",
+              "args": [
+                "packages/agent-guard/bin/agent-guard.mjs",
+                "mcp"
+              ]
+            }
+          }
+        },
+        "lakeRequire": "[[require]]\nname = \"AgentGuard\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/agent-guard\"\nrev = \"main\""
+      },
+      "changelog": [
+        {
+          "version": "0.2.0",
+          "date": "2026-12-03",
+          "breaking": false,
+          "changes": [
+            "Added AgentGuard.Transaction (7 theorems: 890,880 rent floor, tx cap, program allowlist, destination lock)",
+            "Added AgentGuard.Reconciliation (5 theorems: Books-Are-Truth carry conservation)",
+            "Added scanSourceForMoneyBugs static JS/TS/Lean scanner and CLI scan subcommand",
+            "Expanded MCP server to 6 tools with newline + LSP Content-Length framing"
+          ],
+          "migration": "Drop-in minor upgrade from 0.1.0. INVARIANTS catalog expanded from 23 to 35 entries; existing MCP tool names unchanged."
+        },
+        {
+          "version": "0.1.0",
+          "date": "2026-12-02",
+          "breaking": false,
+          "changes": [
+            "Initial release with MoneyMath, Slippage, Lease specs (23 theorems) and 4-tool MCP server"
+          ],
+          "migration": "Initial version."
+        }
+      ],
+      "verification": {
+        "status": "verified",
+        "verifiedAt": "2026-12-03T04:07:46.946Z",
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "lakeBuildExitCode": 0,
+        "lakeBuildMs": 209,
+        "axiomAuditMs": 678,
+        "leanFileCount": 6,
+        "theoremCount": 35,
+        "checkedTheoremCount": 35,
+        "sorryCount": 0,
+        "customAxiomCount": 0,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "sourceSha256": "8f492cbaceb4b55b29b5baafd862893720ec3d6647cfd9e2ec14d35c3bbce1c7",
+        "files": [
+          {
+            "path": "AgentGuard/Lease.lean",
+            "bytes": 2552,
+            "sha256": "dcdefb27e8afb4f01b38fc338970e139f16379f972299a3c4c89bbc6bff1c04f",
+            "theorems": [
+              "AgentGuard.Lease.lease_lock_monotonic",
+              "AgentGuard.Lease.lease_prevents_concurrent_acquire",
+              "AgentGuard.Lease.lease_reacquirable_after_expiry",
+              "AgentGuard.Lease.intent_before_sign_unique",
+              "AgentGuard.Lease.intent_settle_preserves_settled"
+            ]
+          },
+          {
+            "path": "AgentGuard/MoneyMath.lean",
+            "bytes": 4684,
+            "sha256": "3e05033a9e4f74bf7ad793f223711d724df4d3e6b64c3ef9b6b0df0e9680e952",
+            "theorems": [
+              "AgentGuard.MoneyMath.floor_share_mul_le",
+              "AgentGuard.MoneyMath.floor_share_le_pool",
+              "AgentGuard.MoneyMath.sum_floor_shares_mul_le",
+              "AgentGuard.MoneyMath.sum_floor_shares_le_pool",
+              "AgentGuard.MoneyMath.lamport_split_conserved",
+              "AgentGuard.MoneyMath.carry_bounded_by_pool",
+              "AgentGuard.MoneyMath.bps_fee_bounded",
+              "AgentGuard.MoneyMath.bps_fee_plus_net",
+              "AgentGuard.MoneyMath.bps_fee_zero",
+              "AgentGuard.MoneyMath.bps_fee_full",
+              "AgentGuard.MoneyMath.reserve_floor_preserved",
+              "AgentGuard.MoneyMath.reserve_withdrawal_conserved"
+            ]
+          },
+          {
+            "path": "AgentGuard/Reconciliation.lean",
+            "bytes": 1957,
+            "sha256": "29c2c9b9cc1c5104c0e46fa39629539e21c1b40ea85900caea0a6028ab9bdfdd",
+            "theorems": [
+              "AgentGuard.Reconciliation.books_balance_exact",
+              "AgentGuard.Reconciliation.payer_own_sol_preserved",
+              "AgentGuard.Reconciliation.zero_paid_keeps_full_carry",
+              "AgentGuard.Reconciliation.incremental_payout_preserves_books",
+              "AgentGuard.Reconciliation.derived_carry_le_distributable"
+            ]
+          },
+          {
+            "path": "AgentGuard/Slippage.lean",
+            "bytes": 1857,
+            "sha256": "2b68ffa9f2db1ff06905736c434d3eaba92bd75e12f3a00bc9022de3fddb3066",
+            "theorems": [
+              "AgentGuard.Slippage.abs_diff_self",
+              "AgentGuard.Slippage.abs_diff_symm",
+              "AgentGuard.Slippage.slippage_equal_prices_accepted",
+              "AgentGuard.Slippage.slippage_guard_sound",
+              "AgentGuard.Slippage.slippage_guard_rejects_excess",
+              "AgentGuard.Slippage.slippage_guard_rejects_zero_pool"
+            ]
+          },
+          {
+            "path": "AgentGuard/Transaction.lean",
+            "bytes": 3935,
+            "sha256": "7c674fe3600239b8a382dc53709d0531bdb3a8e566b64d6225c07fa6bfaba68f",
+            "theorems": [
+              "AgentGuard.Transaction.payout_meets_rent_floor",
+              "AgentGuard.Transaction.tx_cap_enforced",
+              "AgentGuard.Transaction.allowlist_program_permitted",
+              "AgentGuard.Transaction.withdraw_destination_locked",
+              "AgentGuard.Transaction.tx_policy_all_safe",
+              "AgentGuard.Transaction.tx_policy_rejects_below_rent",
+              "AgentGuard.Transaction.tx_policy_rejects_over_cap"
+            ]
+          },
+          {
+            "path": "AgentGuard.lean",
+            "bytes": 142,
+            "sha256": "16c096bc71fdfcf549eee3c2c2acfa6cf7f170b397550db6070b018c1253edb6",
+            "theorems": []
+          }
+        ],
+        "reproduceCmd": "cd packages/agent-guard && lake clean && lake build"
+      }
+    },
+    {
+      "slug": "borsh-lean",
+      "packageName": "@leansvm/borsh-lean",
+      "version": "0.2.0",
+      "tier": "core",
+      "category": "serialization",
+      "summary": "Formal Borsh and Solana binary serialization library in Lean 4 proving little-endian integer roundtrips, 36-byte COption<Pubkey>, Anchor discriminators, and bounded BorshVec layouts.",
+      "license": "MIT",
+      "repository": {
+        "url": "https://github.com/kaylum54/lean-directory",
+        "path": "packages/borsh-lean"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "rootModule": "BorshLean",
+        "lakePackage": "BorshLean",
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+          "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+        ],
+        "anchorCompat": ">=0.30.0",
+        "rpcRequired": false
+      },
+      "install": {
+        "cli": "npx lean-solana init borsh-lean",
+        "npm": "npm i @leansvm/borsh-lean",
+        "lakeRequire": "[[require]]\nname = \"BorshLean\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/borsh-lean\"\nrev = \"main\""
+      },
+      "changelog": [
+        {
+          "version": "0.2.0",
+          "date": "2026-12-03",
+          "breaking": false,
+          "changes": [
+            "Initial Curated Core release with little-endian u8/u16/u32/u64/Bool roundtrip proofs",
+            "Added Solana COption<Pubkey> (36B), Anchor 8-byte discriminator, and bounded BorshVec theorems"
+          ],
+          "migration": "Initial release."
+        }
+      ],
+      "verification": {
+        "status": "verified",
+        "verifiedAt": "2026-12-03T04:07:47.805Z",
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "lakeBuildExitCode": 0,
+        "lakeBuildMs": 214,
+        "axiomAuditMs": 640,
+        "leanFileCount": 3,
+        "theoremCount": 25,
+        "checkedTheoremCount": 25,
+        "sorryCount": 0,
+        "customAxiomCount": 0,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "sourceSha256": "820c9541dc27bc52cfe2743b8e6aa02ac13f99acdc39e89043ecca7885170045",
+        "files": [
+          {
+            "path": "BorshLean/Primitives.lean",
+            "bytes": 6536,
+            "sha256": "cf2cd6512b4062d93ede674d11887800cec972d269a2a9f91b5761d4adbfc464",
+            "theorems": [
+              "BorshLean.Primitives.u8_len",
+              "BorshLean.Primitives.u16_len",
+              "BorshLean.Primitives.u32_len",
+              "BorshLean.Primitives.u64_len",
+              "BorshLean.Primitives.bool_len",
+              "BorshLean.Primitives.u8_roundtrip",
+              "BorshLean.Primitives.u16_roundtrip",
+              "BorshLean.Primitives.u32_roundtrip",
+              "BorshLean.Primitives.u64_roundtrip",
+              "BorshLean.Primitives.bool_roundtrip",
+              "BorshLean.Primitives.bool_rejects_invalid_tag",
+              "BorshLean.Primitives.u16_rejects_short",
+              "BorshLean.Primitives.u32_rejects_short",
+              "BorshLean.Primitives.u64_rejects_short"
+            ]
+          },
+          {
+            "path": "BorshLean/Solana.lean",
+            "bytes": 9660,
+            "sha256": "a6df3f437f9d2460acf21760beb8ba9cda0ac319328c0713c42c9cedba66a9f2",
+            "theorems": [
+              "BorshLean.Solana.coption_none_len",
+              "BorshLean.Solana.coption_some_len",
+              "BorshLean.Solana.coption_roundtrip",
+              "BorshLean.Solana.coption_rejects_bad_tag",
+              "BorshLean.Solana.coption_rejects_short",
+              "BorshLean.Solana.discriminator_match_sound",
+              "BorshLean.Solana.discriminator_match_prefix",
+              "BorshLean.Solana.discriminator_rejects_short",
+              "BorshLean.Solana.borsh_vec_len_exact",
+              "BorshLean.Solana.borsh_vec_roundtrip",
+              "BorshLean.Solana.borsh_vec_rejects_over_bound"
+            ]
+          },
+          {
+            "path": "BorshLean.lean",
+            "bytes": 52,
+            "sha256": "cb33c3849a8629d27e2547532921e58827704c710cc782f64039bc3fe4920169",
+            "theorems": []
+          }
+        ],
+        "reproduceCmd": "cd packages/borsh-lean && lake clean && lake build"
+      }
+    },
+    {
+      "slug": "mint-proof",
+      "packageName": "@leansvm/mint-proof",
+      "version": "0.2.0",
+      "tier": "core",
+      "category": "token",
+      "summary": "Decodes SPL Token Mints (82B), Token-2022 TLV dangerous extensions, pump.fun bonding curves, and fee-sharing accounts into standalone Lean 4 proofs.",
+      "license": "MIT",
+      "repository": {
+        "url": "https://github.com/kaylum54/lean-directory",
+        "path": "packages/mint-proof"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "rootModule": "MintProof",
+        "lakePackage": "MintProof",
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+          "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+          "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P"
+        ],
+        "anchorCompat": ">=0.30.0",
+        "rpcRequired": false
+      },
+      "install": {
+        "cli": "npx @leansvm/mint-proof <MINT_ADDRESS> --verify",
+        "npm": "npm i @leansvm/mint-proof",
+        "lakeRequire": "[[require]]\nname = \"MintProof\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/mint-proof\"\nrev = \"main\""
+      },
+      "changelog": [
+        {
+          "version": "0.2.0",
+          "date": "2026-12-03",
+          "breaking": false,
+          "changes": [
+            "Added MintProof.Curve (pump.fun bonding curve binary decoder + 6 theorems)",
+            "Added MintProof.Extensions (Token-2022 TLV dangerous extension scanner + 7 theorems)",
+            "Added CLI --verify running local lean --stdin and --json CI output",
+            "Enforced maxShareholders = 10 in decodeFeeSharingConfig"
+          ],
+          "migration": "Drop-in minor upgrade from 0.1.0. Existing decodeMintAccount and inspectLiveMint calls now also populate extensionsDecoded."
+        },
+        {
+          "version": "0.1.0",
+          "date": "2026-12-02",
+          "breaking": false,
+          "changes": [
+            "Initial release with 82-byte SPL Mint and FeeSharingConfig decoders and 16 proven theorems"
+          ],
+          "migration": "Initial version."
+        }
+      ],
+      "verification": {
+        "status": "verified",
+        "verifiedAt": "2026-12-03T04:07:48.630Z",
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "lakeBuildExitCode": 0,
+        "lakeBuildMs": 200,
+        "axiomAuditMs": 619,
+        "leanFileCount": 5,
+        "theoremCount": 29,
+        "checkedTheoremCount": 29,
+        "sorryCount": 0,
+        "customAxiomCount": 0,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "sourceSha256": "72cec9f17b0d31b83dc126a5ad87c6448ef9e701f42e63816c7545167ab4ebd1",
+        "files": [
+          {
+            "path": "MintProof/Curve.lean",
+            "bytes": 9441,
+            "sha256": "3e115eda461d82b601804fe67253c3a4a2c9c6aa053ea5f15c2882ceb5fc19b3",
+            "theorems": [
+              "MintProof.curve_complete_iff",
+              "MintProof.curve_decoded_layout_valid",
+              "MintProof.curve_active_has_reserves",
+              "MintProof.curve_supply_positive_valid",
+              "MintProof.curve_graduated_no_bonding_trades",
+              "MintProof.curve_safe_sound"
+            ]
+          },
+          {
+            "path": "MintProof/Extensions.lean",
+            "bytes": 9602,
+            "sha256": "af122b43696838f5133468e8d9f0b2eb3ee2869de6f2c1556efb7c968ae48b1c",
+            "theorems": [
+              "MintProof.no_dangerous_extensions_iff",
+              "MintProof.permanent_delegate_unsafe",
+              "MintProof.permanent_delegate_tlv_unsafe",
+              "MintProof.transfer_hook_flagged",
+              "MintProof.transfer_fee_unsafe",
+              "MintProof.default_account_state_unsafe",
+              "MintProof.strict_token2022_safety_sound"
+            ]
+          },
+          {
+            "path": "MintProof/Layout.lean",
+            "bytes": 6025,
+            "sha256": "88515b2b3b670f582ae8dd976756c1e3f46321b4a8cb56e89e428b9235fc9894",
+            "theorems": [
+              "MintProof.readBytes_size"
+            ]
+          },
+          {
+            "path": "MintProof/Safety.lean",
+            "bytes": 10004,
+            "sha256": "cb66f27418b84927d55bb20c28662623e98b519b2c88d1c75a54d2c096576a97",
+            "theorems": [
+              "MintProof.mint_authority_revoked_iff",
+              "MintProof.freeze_authority_revoked_iff",
+              "MintProof.mint_authority_revoked",
+              "MintProof.freeze_authority_revoked",
+              "MintProof.mint_initialized_valid",
+              "MintProof.safe_mint_implies_fixed_supply",
+              "MintProof.fee_shares_valid_sum",
+              "MintProof.shareholder_bps_le_total",
+              "MintProof.fee_shares_sum_valid_bounded",
+              "MintProof.fee_admin_locked",
+              "MintProof.fee_admin_locked_immutable",
+              "MintProof.empty_shares_sum_zero",
+              "MintProof.single_shareholder_full_bps",
+              "MintProof.mint_safety_sound",
+              "MintProof.combined_launch_safety"
+            ]
+          },
+          {
+            "path": "MintProof.lean",
+            "bytes": 99,
+            "sha256": "6aa49d9fd2ee39b443cf69341541526aa8eb0a8da173e056801a67aa7fa24e03",
+            "theorems": []
+          }
+        ],
+        "reproduceCmd": "cd packages/mint-proof && lake clean && lake build"
+      }
+    },
+    {
+      "slug": "svm-model",
+      "packageName": "@leansvm/svm-model",
+      "version": "0.2.0",
+      "tier": "core",
+      "category": "svm-model",
+      "summary": "Formal Solana Virtual Machine (SVM) account, rent-exemption, owner-only debit/write, readonly/executable immutability, CPI privilege non-escalation, and multi-ix lamport conservation proofs.",
+      "license": "MIT",
+      "repository": {
+        "url": "https://github.com/kaylum54/lean-directory",
+        "path": "packages/svm-model"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "rootModule": "SvmModel",
+        "lakePackage": "SvmModel",
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "11111111111111111111111111111111",
+          "BPFLoaderUpgradeab1e11111111111111111111111"
+        ],
+        "anchorCompat": ">=0.30.0",
+        "rpcRequired": false
+      },
+      "install": {
+        "cli": "npx lean-solana init svm-model",
+        "npm": "npm i @leansvm/svm-model",
+        "lakeRequire": "[[require]]\nname = \"SvmModel\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/svm-model\"\nrev = \"main\""
+      },
+      "changelog": [
+        {
+          "version": "0.2.0",
+          "date": "2026-12-03",
+          "breaking": false,
+          "changes": [
+            "Initial Curated Core release modeling SVM account permissions, exact rent formula (0B=890880, 82B=1461600), CPI privilege non-escalation, and multi-ix batch lamport conservation"
+          ],
+          "migration": "Initial release."
+        }
+      ],
+      "verification": {
+        "status": "verified",
+        "verifiedAt": "2026-12-03T04:07:49.488Z",
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "lakeBuildExitCode": 0,
+        "lakeBuildMs": 214,
+        "axiomAuditMs": 639,
+        "leanFileCount": 3,
+        "theoremCount": 19,
+        "checkedTheoremCount": 19,
+        "sorryCount": 0,
+        "customAxiomCount": 0,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "sourceSha256": "4eab93e201b3f9fba6b34c09def1bbe07b09f08377f4afb4aef99b992dd0cdaf",
+        "files": [
+          {
+            "path": "SvmModel/Account.lean",
+            "bytes": 2951,
+            "sha256": "0e5af9ab1a923a412adff476ad0439b6ebfb2bb0fcc06585ae23cb22a50a5d80",
+            "theorems": [
+              "SvmModel.Account.rent_exempt_zero_bytes_exact",
+              "SvmModel.Account.rent_exempt_spl_mint_exact",
+              "SvmModel.Account.rent_exempt_spl_token_account_exact",
+              "SvmModel.Account.rent_exempt_monotonic",
+              "SvmModel.Account.rent_exempt_positive"
+            ]
+          },
+          {
+            "path": "SvmModel/Execution.lean",
+            "bytes": 14295,
+            "sha256": "9f8efeede2e2ea9fb39e1cd9fa64565db8d308b872e53291a79fca50e48cfca9",
+            "theorems": [
+              "SvmModel.Execution.transfer_conserves_lamports",
+              "SvmModel.Execution.transfer_requires_owner",
+              "SvmModel.Execution.transfer_requires_signer",
+              "SvmModel.Execution.transfer_requires_writable",
+              "SvmModel.Execution.transfer_rejects_overdraft",
+              "SvmModel.Execution.transfer_rejects_executable",
+              "SvmModel.Execution.non_owner_cannot_mutate_data",
+              "SvmModel.Execution.readonly_account_immutable",
+              "SvmModel.Execution.executable_account_immutable",
+              "SvmModel.Execution.mutate_data_preserves_lamports",
+              "SvmModel.Execution.cpi_no_signer_escalation",
+              "SvmModel.Execution.cpi_no_writable_escalation",
+              "SvmModel.Execution.runIx_conserves_total_lamports",
+              "SvmModel.Execution.batch_conserves_total_lamports"
+            ]
+          },
+          {
+            "path": "SvmModel.lean",
+            "bytes": 50,
+            "sha256": "4fcb41bd1a583a3502033d06f0896b1052bcfc0e64ac65e5d802a89f21f1d295",
+            "theorems": []
+          }
+        ],
+        "reproduceCmd": "cd packages/svm-model && lake clean && lake build"
+      }
+    },
+    {
+      "slug": "vault-specs",
+      "packageName": "@leansvm/vault-specs",
+      "version": "0.2.0",
+      "tier": "core",
+      "category": "vault",
+      "summary": "Machine-checked Lean 4 specifications for Solana TokenVault, FeeSplitter, Escrow, TimeLockVault, and multi-step Traces with Anchor templates and 6 verified exploit rejections.",
+      "license": "MIT",
+      "repository": {
+        "url": "https://github.com/kaylum54/lean-directory",
+        "path": "packages/vault-specs"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "rootModule": "VaultSpecs",
+        "lakePackage": "VaultSpecs",
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+          "11111111111111111111111111111111"
+        ],
+        "anchorCompat": ">=0.30.0",
+        "rpcRequired": false
+      },
+      "install": {
+        "cli": "npm run verify:mutations",
+        "npm": "npm i @leansvm/vault-specs",
+        "lakeRequire": "[[require]]\nname = \"VaultSpecs\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/vault-specs\"\nrev = \"main\""
+      },
+      "changelog": [
+        {
+          "version": "0.2.0",
+          "date": "2026-12-03",
+          "breaking": false,
+          "changes": [
+            "Added VaultSpecs.TimeLockVault (slot-based cliff vesting + 6 theorems) and anchor/timelock_vault.rs",
+            "Added VaultSpecs.Traces (multi-step List VaultAction induction + 4 theorems)",
+            "Added 2 exploit mutations (early_cliff_drain.lean, fee_splitter_zero_share.lean) — 6/6 rejected by lean",
+            "Added 100% Anchor // @lean-theorem cross-reference audit and verify-mutations CLI"
+          ],
+          "migration": "Drop-in minor upgrade from 0.1.0. VAULT_MUTATIONS expanded from 4 to 6 entries; all 4 original IDs preserved."
+        },
+        {
+          "version": "0.1.0",
+          "date": "2026-12-02",
+          "breaking": false,
+          "changes": [
+            "Initial release with TokenVault, FeeSplitter, Escrow specs (17 theorems) and 4 exploit mutations"
+          ],
+          "migration": "Initial version."
+        }
+      ],
+      "verification": {
+        "status": "verified",
+        "verifiedAt": "2026-12-03T04:07:50.338Z",
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "lakeBuildExitCode": 0,
+        "lakeBuildMs": 201,
+        "axiomAuditMs": 639,
+        "leanFileCount": 6,
+        "theoremCount": 28,
+        "checkedTheoremCount": 28,
+        "sorryCount": 0,
+        "customAxiomCount": 0,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "sourceSha256": "abf5cc1970e0536b1f054eb21c4fd70f5053bcc07b9f696664c82351c1289e21",
+        "files": [
+          {
+            "path": "VaultSpecs/Escrow.lean",
+            "bytes": 4043,
+            "sha256": "1b9e42344120f4b58d173212c4683ab0532f2e31b659cf64ab0498b69c621853",
+            "theorems": [
+              "VaultSpecs.Escrow.settle_conserves_value",
+              "VaultSpecs.Escrow.cancel_refunds_maker_only",
+              "VaultSpecs.Escrow.cancel_conserves_value",
+              "VaultSpecs.Escrow.no_double_settle",
+              "VaultSpecs.Escrow.no_settle_after_cancel",
+              "VaultSpecs.Escrow.no_cancel_after_settle"
+            ]
+          },
+          {
+            "path": "VaultSpecs/FeeSplitter.lean",
+            "bytes": 5912,
+            "sha256": "cc61f6e4e868691570b6d25ca1e8f65edbcae8d0d720dcf13071013ed156a6ff",
+            "theorems": [
+              "VaultSpecs.FeeSplitter.split_bps_sum_valid",
+              "VaultSpecs.FeeSplitter.split_never_overpays",
+              "VaultSpecs.FeeSplitter.split_conserves_lamports",
+              "VaultSpecs.FeeSplitter.zero_pool_noop",
+              "VaultSpecs.FeeSplitter.split_empties_pool",
+              "VaultSpecs.FeeSplitter.split_multi_round_conserves_lamports"
+            ]
+          },
+          {
+            "path": "VaultSpecs/TimeLockVault.lean",
+            "bytes": 5391,
+            "sha256": "3d39dac64501d2659433cea7b1b64e8b54ac42b65ecbdfd0f7f2b9554610dfce",
+            "theorems": [
+              "VaultSpecs.TimeLockVault.no_claim_before_cliff",
+              "VaultSpecs.TimeLockVault.vested_bounded_by_total",
+              "VaultSpecs.TimeLockVault.claim_requires_beneficiary",
+              "VaultSpecs.TimeLockVault.claimed_never_exceeds_vested",
+              "VaultSpecs.TimeLockVault.full_vest_at_end_slot",
+              "VaultSpecs.TimeLockVault.claim_preserves_schedule"
+            ]
+          },
+          {
+            "path": "VaultSpecs/TokenVault.lean",
+            "bytes": 3756,
+            "sha256": "95fc52c4e801bdd7b394e334e759a0b8ba3ad73bffff74dc8436e102c7796e75",
+            "theorems": [
+              "VaultSpecs.TokenVault.withdraw_requires_authority",
+              "VaultSpecs.TokenVault.withdraw_conserves_total",
+              "VaultSpecs.TokenVault.deposit_preserves_authority",
+              "VaultSpecs.TokenVault.locked_vault_blocks_withdraw",
+              "VaultSpecs.TokenVault.withdraw_never_overdraws",
+              "VaultSpecs.TokenVault.deposit_then_withdraw_roundtrip"
+            ]
+          },
+          {
+            "path": "VaultSpecs/Traces.lean",
+            "bytes": 6099,
+            "sha256": "39b20712c86b1481e3ae25ee496a1cc85fa8e403726551b7f5f2452746e65c6e",
+            "theorems": [
+              "VaultSpecs.Traces.vault_trace_preserves_authority",
+              "VaultSpecs.Traces.vault_trace_conserves_solvency",
+              "VaultSpecs.Traces.vault_trace_lock_is_permanent",
+              "VaultSpecs.Traces.vault_trace_total_withdrawn_le_deposited"
+            ]
+          },
+          {
+            "path": "VaultSpecs.lean",
+            "bytes": 141,
+            "sha256": "2351dbd0079d3d46391157084f703486d605b6c760a6d49255e0318033cf9404",
+            "theorems": []
+          }
+        ],
+        "reproduceCmd": "cd packages/vault-specs && lake clean && lake build"
+      }
+    },
+    {
+      "slug": "solanalib",
+      "packageName": "solana-foundation/leanprover-solanalib",
+      "version": "main",
+      "tier": "ecosystem",
+      "category": "svm-model",
+      "summary": "Lean 4 toolbox from the solana-foundation GitHub org, modeling Solana runtime concepts, accounts, and SDK primitives.",
+      "license": "Apache-2.0",
+      "repository": {
+        "url": "https://github.com/solana-foundation/leanprover-solanalib",
+        "owner": "solana-foundation",
+        "repo": "leanprover-solanalib",
+        "defaultBranch": "main"
+      },
+      "github": {
+        "stars": 10,
+        "language": "Lean",
+        "pushedAt": "2026-12-03T00:07:26Z",
+        "indexedAt": "2026-12-03T03:58:31Z"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.34.0",
+        "rootModule": "SolanaLib",
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "System",
+          "SPL-Token",
+          "Anchor"
+        ],
+        "useCase": "Shared Solana Foundation Lean 4 primitives for writing protocol and program specifications."
+      },
+      "install": {
+        "cli": "git clone https://github.com/solana-foundation/leanprover-solanalib.git && cd leanprover-solanalib && lake build",
+        "lakeRequire": "[[require]]\nname = \"solanalib\"\ngit = \"https://github.com/solana-foundation/leanprover-solanalib\"\nrev = \"main\""
+      },
+      "verification": {
+        "status": "indexed-external",
+        "note": "Metadata and lean-toolchain verified via live GitHub API. Clone and run `lake build` locally to audit axioms."
+      }
+    },
+    {
+      "slug": "aeneas",
+      "packageName": "AeneasVerif/aeneas",
+      "version": "main",
+      "tier": "ecosystem",
+      "category": "rust-bridge",
+      "summary": "Rust-to-Lean 4 verification toolchain translating safe Rust (via Charon LLBC) into pure functional Lean 4 models.",
+      "license": "Apache-2.0",
+      "repository": {
+        "url": "https://github.com/AeneasVerif/aeneas",
+        "owner": "AeneasVerif",
+        "repo": "aeneas",
+        "defaultBranch": "main"
+      },
+      "github": {
+        "stars": 1330,
+        "language": "OCaml",
+        "pushedAt": "2026-12-02T10:05:59Z",
+        "indexedAt": "2026-12-03T03:58:31Z"
+      },
+      "lean": {
+        "toolchain": "lean4-backend",
+        "rootModule": "Aeneas",
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "Anchor",
+          "Pinocchio",
+          "Native Rust"
+        ],
+        "useCase": "Translates production Rust Solana program code directly into Lean 4 so invariants prove properties of the real Rust source."
+      },
+      "install": {
+        "cli": "git clone https://github.com/AeneasVerif/aeneas.git",
+        "lakeRequire": "# Translates Rust MIR (from Charon) into Lean 4 files importing Aeneas stdlib"
+      },
+      "verification": {
+        "status": "indexed-external",
+        "note": "Primary Rust-to-Lean compiler backend (OCaml + Lean 4 stdlib). Metadata verified via live GitHub API."
+      }
+    },
+    {
+      "slug": "charon",
+      "packageName": "AeneasVerif/charon",
+      "version": "main",
+      "tier": "ecosystem",
+      "category": "rust-bridge",
+      "summary": "Extracts Rust crates into Low-Level Borrow Calculus (LLBC) ASTs for downstream Lean 4 translation with Aeneas.",
+      "license": "Apache-2.0",
+      "repository": {
+        "url": "https://github.com/AeneasVerif/charon",
+        "owner": "AeneasVerif",
+        "repo": "charon",
+        "defaultBranch": "main"
+      },
+      "github": {
+        "stars": 503,
+        "language": "Rust",
+        "pushedAt": "2026-12-03T03:18:00Z",
+        "indexedAt": "2026-12-03T03:58:31Z"
+      },
+      "lean": {
+        "toolchain": "aeneas-frontend",
+        "rootModule": null,
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "Anchor",
+          "Native Rust"
+        ],
+        "useCase": "Step 1 of the Rust-to-Lean pipeline: extracts Solana Rust crates to `.llbc` before running Aeneas."
+      },
+      "install": {
+        "cli": "git clone https://github.com/AeneasVerif/charon.git && cd charon && cargo build --release",
+        "lakeRequire": "# Frontend binary (`charon cargo`) producing .llbc files for Aeneas"
+      },
+      "verification": {
+        "status": "indexed-external",
+        "note": "Rust frontend binary for Aeneas. Metadata verified via live GitHub API."
+      }
+    },
+    {
+      "slug": "lusterna",
+      "packageName": "Certora/lusterna",
+      "version": "main",
+      "tier": "ecosystem",
+      "category": "rust-bridge",
+      "summary": "Certora's Rust-to-Lean formal verification harness orchestrating Charon, Aeneas, and Lean 4 proof generation.",
+      "license": "MIT",
+      "repository": {
+        "url": "https://github.com/Certora/lusterna",
+        "owner": "Certora",
+        "repo": "lusterna",
+        "defaultBranch": "main"
+      },
+      "github": {
+        "stars": 11,
+        "language": "Python",
+        "pushedAt": "2026-12-02T17:35:47Z",
+        "indexedAt": "2026-12-03T03:58:31Z"
+      },
+      "lean": {
+        "toolchain": "charon+aeneas+lean4",
+        "rootModule": null,
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "Anchor",
+          "Native Rust"
+        ],
+        "useCase": "Automates translating Rust functions to Lean 4 and checking safety theorems with kernel counterexamples."
+      },
+      "install": {
+        "cli": "git clone https://github.com/Certora/lusterna.git",
+        "lakeRequire": "# Python orchestrator wrapping Charon -> Aeneas -> Lean 4"
+      },
+      "verification": {
+        "status": "indexed-external",
+        "note": "Metadata verified via live GitHub API."
+      }
+    },
+    {
+      "slug": "qedsvm",
+      "packageName": "QEDGen/qedsvm",
+      "version": "main",
+      "tier": "ecosystem",
+      "category": "svm-model",
+      "summary": "Lean 4 reference model of the Solana Virtual Machine for executing and verifying compiled sBPF programs.",
+      "license": "MIT",
+      "repository": {
+        "url": "https://github.com/QEDGen/qedsvm",
+        "owner": "QEDGen",
+        "repo": "qedsvm",
+        "defaultBranch": "main"
+      },
+      "github": {
+        "stars": 21,
+        "language": "Lean",
+        "pushedAt": "2026-11-06T11:35:25Z",
+        "indexedAt": "2026-12-03T03:58:31Z"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.30.0",
+        "rootModule": "QedSvm",
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "sBPF ELF",
+          "SVM Runtime"
+        ],
+        "useCase": "Bytecode-level sBPF execution semantics in Lean 4 for proving compiled Solana `.so` binaries."
+      },
+      "install": {
+        "cli": "git clone https://github.com/QEDGen/qedsvm.git && cd qedsvm && lake build",
+        "lakeRequire": "[[require]]\nname = \"qedsvm\"\ngit = \"https://github.com/QEDGen/qedsvm\"\nrev = \"main\""
+      },
+      "verification": {
+        "status": "indexed-external",
+        "note": "Metadata and lean-toolchain (`v4.30.0`) verified via live GitHub API."
+      }
+    },
+    {
+      "slug": "solana-skills",
+      "packageName": "QEDGen/solana-skills",
+      "version": "main",
+      "tier": "ecosystem",
+      "category": "agent",
+      "summary": "Specification, property testing, Kani, and Lean 4 verification workflows for Anchor, Quasar, and Pinocchio programs.",
+      "license": "MIT",
+      "repository": {
+        "url": "https://github.com/QEDGen/solana-skills",
+        "owner": "QEDGen",
+        "repo": "solana-skills",
+        "defaultBranch": "main"
+      },
+      "github": {
+        "stars": 71,
+        "language": "Rust",
+        "pushedAt": "2026-10-29T08:36:05Z",
+        "indexedAt": "2026-12-03T03:58:31Z"
+      },
+      "lean": {
+        "toolchain": "lean4+kani",
+        "rootModule": null,
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "Anchor",
+          "Pinocchio",
+          "Quasar"
+        ],
+        "useCase": "Agent-driven specification and multi-backend verification harness for Solana smart contracts."
+      },
+      "install": {
+        "cli": "git clone https://github.com/QEDGen/solana-skills.git",
+        "lakeRequire": "# Agent skills + .qedspec verification harness"
+      },
+      "verification": {
+        "status": "indexed-external",
+        "note": "Metadata verified via live GitHub API."
+      }
+    },
+    {
+      "slug": "lean-solana-client",
+      "packageName": "MidTermDev/lean-Solana-client",
+      "version": "main",
+      "tier": "ecosystem",
+      "category": "svm-model",
+      "summary": "Open-source Solana validator client and gossip node written in Lean 4 with kernel-checked bounds safety.",
+      "license": "MIT",
+      "repository": {
+        "url": "https://github.com/MidTermDev/lean-Solana-client",
+        "owner": "MidTermDev",
+        "repo": "lean-Solana-client",
+        "defaultBranch": "main"
+      },
+      "github": {
+        "stars": 20,
+        "language": "Lean",
+        "pushedAt": "2026-12-02T23:41:32Z",
+        "indexedAt": "2026-12-03T03:58:31Z"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "rootModule": "LeanSolanaClient",
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "Validator",
+          "Gossip",
+          "SVM Replay"
+        ],
+        "useCase": "Reference Lean 4.36.0 Solana validator architecture demonstrating verified state replay and packet parsing."
+      },
+      "install": {
+        "cli": "git clone https://github.com/MidTermDev/lean-Solana-client.git && cd lean-Solana-client && lake build",
+        "lakeRequire": "[[require]]\nname = \"lean-Solana-client\"\ngit = \"https://github.com/MidTermDev/lean-Solana-client\"\nrev = \"main\""
+      },
+      "verification": {
+        "status": "indexed-external",
+        "note": "Metadata and matching Lean 4.36.0 toolchain verified via live GitHub API."
+      }
+    },
+    {
+      "slug": "solana-lean-compiler",
+      "packageName": "dennj/solana-lean",
+      "version": "master",
+      "tier": "ecosystem",
+      "category": "svm-model",
+      "summary": "Modified Lean 4 compiler targeting Solana SBF and WebAssembly directly from verified Lean code.",
+      "license": "Apache-2.0",
+      "repository": {
+        "url": "https://github.com/dennj/solana-lean",
+        "owner": "dennj",
+        "repo": "solana-lean",
+        "defaultBranch": "master"
+      },
+      "github": {
+        "stars": 4,
+        "language": "Lean",
+        "pushedAt": "2026-07-01T17:23:54Z",
+        "indexedAt": "2026-12-03T03:58:31Z"
+      },
+      "lean": {
+        "toolchain": "custom-stage1",
+        "rootModule": null,
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "sBPF Target"
+        ],
+        "useCase": "Experimental direct Lean-to-Solana-SBF compilation without Rust."
+      },
+      "install": {
+        "cli": "git clone https://github.com/dennj/solana-lean.git",
+        "lakeRequire": "# Custom Lean 4 compiler fork targeting Solana SBF"
+      },
+      "verification": {
+        "status": "indexed-external",
+        "note": "Experimental compiler fork. Metadata verified via live GitHub API."
+      }
+    },
+    {
+      "slug": "curve25519-dalek-verify",
+      "packageName": "Beneficial-AI-Foundation/curve25519-dalek-lean-verify",
+      "version": "master",
+      "tier": "ecosystem",
+      "category": "cryptography",
+      "summary": "Formal verification of Rust's curve25519-dalek (Solana's Ed25519 signature curve) using Aeneas and Lean 4.",
+      "license": "Apache-2.0",
+      "repository": {
+        "url": "https://github.com/Beneficial-AI-Foundation/curve25519-dalek-lean-verify",
+        "owner": "Beneficial-AI-Foundation",
+        "repo": "curve25519-dalek-lean-verify",
+        "defaultBranch": "master"
+      },
+      "github": {
+        "stars": 14,
+        "language": "Lean",
+        "pushedAt": "2026-11-05T10:23:35Z",
+        "indexedAt": "2026-12-03T03:58:31Z"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.31.0",
+        "rootModule": "Curve25519Dalek",
+        "requiresMathlib": true
+      },
+      "solana": {
+        "programs": [
+          "Ed25519SigVerify"
+        ],
+        "useCase": "Machine-checked proofs of curve25519-dalek field and scalar operations underlying Solana Ed25519 signatures."
+      },
+      "install": {
+        "cli": "git clone https://github.com/Beneficial-AI-Foundation/curve25519-dalek-lean-verify.git",
+        "lakeRequire": "[[require]]\nname = \"curve25519-dalek-lean-verify\"\ngit = \"https://github.com/Beneficial-AI-Foundation/curve25519-dalek-lean-verify\"\nrev = \"master\""
+      },
+      "verification": {
+        "status": "indexed-external",
+        "note": "Metadata and lean-toolchain (`v4.31.0`) verified via live GitHub API."
+      }
+    },
+    {
+      "slug": "vcvio",
+      "packageName": "Verified-zkEVM/VCVio",
+      "version": "main",
+      "tier": "ecosystem",
+      "category": "cryptography",
+      "summary": "Lean 4.36.0 library for machine-checked cryptographic protocol proofs via oracle game-hopping.",
+      "license": "Apache-2.0",
+      "repository": {
+        "url": "https://github.com/Verified-zkEVM/VCVio",
+        "owner": "Verified-zkEVM",
+        "repo": "VCVio",
+        "defaultBranch": "main"
+      },
+      "github": {
+        "stars": 184,
+        "language": "Lean",
+        "pushedAt": "2026-12-03T03:55:33Z",
+        "indexedAt": "2026-12-03T03:58:31Z"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "rootModule": "VCVio",
+        "requiresMathlib": true
+      },
+      "solana": {
+        "programs": [
+          "Commit-Reveal",
+          "ZK Protocols",
+          "Signature Schemes"
+        ],
+        "useCase": "Proving cryptographic security reductions for on-chain commit-reveal, VRF, and zero-knowledge Solana protocols."
+      },
+      "install": {
+        "cli": "git clone https://github.com/Verified-zkEVM/VCVio.git && cd VCVio && lake build",
+        "lakeRequire": "[[require]]\nname = \"VCVio\"\ngit = \"https://github.com/Verified-zkEVM/VCVio\"\nrev = \"main\""
+      },
+      "verification": {
+        "status": "indexed-external",
+        "note": "Metadata and matching Lean 4.36.0 toolchain verified via live GitHub API."
+      }
+    },
+    {
+      "slug": "proven-zk",
+      "packageName": "reilabs/proven-zk",
+      "version": "main",
+      "tier": "ecosystem",
+      "category": "cryptography",
+      "summary": "Lean 4 verification library for zero-knowledge circuits, finite field arithmetic, and Merkle tree constraints.",
+      "license": "Apache-2.0",
+      "repository": {
+        "url": "https://github.com/reilabs/proven-zk",
+        "owner": "reilabs",
+        "repo": "proven-zk",
+        "defaultBranch": "main"
+      },
+      "github": {
+        "stars": 52,
+        "language": "Lean",
+        "pushedAt": "2026-05-27T18:51:49Z",
+        "indexedAt": "2026-12-03T03:58:31Z"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.29.1",
+        "rootModule": "ProvenZK",
+        "requiresMathlib": true
+      },
+      "solana": {
+        "programs": [
+          "ZK Compression",
+          "Groth16 Verifiers",
+          "Merkle Trees"
+        ],
+        "useCase": "Verifying Merkle inclusion and ZK circuits paired with Solana Light Protocol / Groth16 verifiers."
+      },
+      "install": {
+        "cli": "git clone https://github.com/reilabs/proven-zk.git && cd proven-zk && lake build",
+        "lakeRequire": "[[require]]\nname = \"ProvenZK\"\ngit = \"https://github.com/reilabs/proven-zk\"\nrev = \"main\""
+      },
+      "verification": {
+        "status": "indexed-external",
+        "note": "Metadata and lean-toolchain (`v4.29.1`) verified via live GitHub API."
+      }
+    }
+  ]
+}

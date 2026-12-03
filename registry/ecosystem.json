@@ -1,0 +1,420 @@
+[
+  {
+    "slug": "solanalib",
+    "packageName": "solana-foundation/leanprover-solanalib",
+    "version": "main",
+    "tier": "ecosystem",
+    "category": "svm-model",
+    "summary": "Lean 4 toolbox from the solana-foundation GitHub org, modeling Solana runtime concepts, accounts, and SDK primitives.",
+    "license": "Apache-2.0",
+    "repository": {
+      "url": "https://github.com/solana-foundation/leanprover-solanalib",
+      "owner": "solana-foundation",
+      "repo": "leanprover-solanalib",
+      "defaultBranch": "main"
+    },
+    "github": {
+      "stars": 10,
+      "language": "Lean",
+      "pushedAt": "2026-12-03T00:07:26Z",
+      "indexedAt": "2026-12-03T03:58:31Z"
+    },
+    "lean": {
+      "toolchain": "leanprover/lean4:v4.34.0",
+      "rootModule": "SolanaLib",
+      "requiresMathlib": false
+    },
+    "solana": {
+      "programs": ["System", "SPL-Token", "Anchor"],
+      "useCase": "Shared Solana Foundation Lean 4 primitives for writing protocol and program specifications."
+    },
+    "install": {
+      "cli": "git clone https://github.com/solana-foundation/leanprover-solanalib.git && cd leanprover-solanalib && lake build",
+      "lakeRequire": "[[require]]\nname = \"solanalib\"\ngit = \"https://github.com/solana-foundation/leanprover-solanalib\"\nrev = \"main\""
+    },
+    "verification": {
+      "status": "indexed-external",
+      "note": "Metadata and lean-toolchain verified via live GitHub API. Clone and run `lake build` locally to audit axioms."
+    }
+  },
+  {
+    "slug": "aeneas",
+    "packageName": "AeneasVerif/aeneas",
+    "version": "main",
+    "tier": "ecosystem",
+    "category": "rust-bridge",
+    "summary": "Rust-to-Lean 4 verification toolchain translating safe Rust (via Charon LLBC) into pure functional Lean 4 models.",
+    "license": "Apache-2.0",
+    "repository": {
+      "url": "https://github.com/AeneasVerif/aeneas",
+      "owner": "AeneasVerif",
+      "repo": "aeneas",
+      "defaultBranch": "main"
+    },
+    "github": {
+      "stars": 1330,
+      "language": "OCaml",
+      "pushedAt": "2026-12-02T10:05:59Z",
+      "indexedAt": "2026-12-03T03:58:31Z"
+    },
+    "lean": {
+      "toolchain": "lean4-backend",
+      "rootModule": "Aeneas",
+      "requiresMathlib": false
+    },
+    "solana": {
+      "programs": ["Anchor", "Pinocchio", "Native Rust"],
+      "useCase": "Translates production Rust Solana program code directly into Lean 4 so invariants prove properties of the real Rust source."
+    },
+    "install": {
+      "cli": "git clone https://github.com/AeneasVerif/aeneas.git",
+      "lakeRequire": "# Translates Rust MIR (from Charon) into Lean 4 files importing Aeneas stdlib"
+    },
+    "verification": {
+      "status": "indexed-external",
+      "note": "Primary Rust-to-Lean compiler backend (OCaml + Lean 4 stdlib). Metadata verified via live GitHub API."
+    }
+  },
+  {
+    "slug": "charon",
+    "packageName": "AeneasVerif/charon",
+    "version": "main",
+    "tier": "ecosystem",
+    "category": "rust-bridge",
+    "summary": "Extracts Rust crates into Low-Level Borrow Calculus (LLBC) ASTs for downstream Lean 4 translation with Aeneas.",
+    "license": "Apache-2.0",
+    "repository": {
+      "url": "https://github.com/AeneasVerif/charon",
+      "owner": "AeneasVerif",
+      "repo": "charon",
+      "defaultBranch": "main"
+    },
+    "github": {
+      "stars": 503,
+      "language": "Rust",
+      "pushedAt": "2026-12-03T03:18:00Z",
+      "indexedAt": "2026-12-03T03:58:31Z"
+    },
+    "lean": {
+      "toolchain": "aeneas-frontend",
+      "rootModule": null,
+      "requiresMathlib": false
+    },
+    "solana": {
+      "programs": ["Anchor", "Native Rust"],
+      "useCase": "Step 1 of the Rust-to-Lean pipeline: extracts Solana Rust crates to `.llbc` before running Aeneas."
+    },
+    "install": {
+      "cli": "git clone https://github.com/AeneasVerif/charon.git && cd charon && cargo build --release",
+      "lakeRequire": "# Frontend binary (`charon cargo`) producing .llbc files for Aeneas"
+    },
+    "verification": {
+      "status": "indexed-external",
+      "note": "Rust frontend binary for Aeneas. Metadata verified via live GitHub API."
+    }
+  },
+  {
+    "slug": "lusterna",
+    "packageName": "Certora/lusterna",
+    "version": "main",
+    "tier": "ecosystem",
+    "category": "rust-bridge",
+    "summary": "Certora's Rust-to-Lean formal verification harness orchestrating Charon, Aeneas, and Lean 4 proof generation.",
+    "license": "MIT",
+    "repository": {
+      "url": "https://github.com/Certora/lusterna",
+      "owner": "Certora",
+      "repo": "lusterna",
+      "defaultBranch": "main"
+    },
+    "github": {
+      "stars": 11,
+      "language": "Python",
+      "pushedAt": "2026-12-02T17:35:47Z",
+      "indexedAt": "2026-12-03T03:58:31Z"
+    },
+    "lean": {
+      "toolchain": "charon+aeneas+lean4",
+      "rootModule": null,
+      "requiresMathlib": false
+    },
+    "solana": {
+      "programs": ["Anchor", "Native Rust"],
+      "useCase": "Automates translating Rust functions to Lean 4 and checking safety theorems with kernel counterexamples."
+    },
+    "install": {
+      "cli": "git clone https://github.com/Certora/lusterna.git",
+      "lakeRequire": "# Python orchestrator wrapping Charon -> Aeneas -> Lean 4"
+    },
+    "verification": {
+      "status": "indexed-external",
+      "note": "Metadata verified via live GitHub API."
+    }
+  },
+  {
+    "slug": "qedsvm",
+    "packageName": "QEDGen/qedsvm",
+    "version": "main",
+    "tier": "ecosystem",
+    "category": "svm-model",
+    "summary": "Lean 4 reference model of the Solana Virtual Machine for executing and verifying compiled sBPF programs.",
+    "license": "MIT",
+    "repository": {
+      "url": "https://github.com/QEDGen/qedsvm",
+      "owner": "QEDGen",
+      "repo": "qedsvm",
+      "defaultBranch": "main"
+    },
+    "github": {
+      "stars": 21,
+      "language": "Lean",
+      "pushedAt": "2026-11-06T11:35:25Z",
+      "indexedAt": "2026-12-03T03:58:31Z"
+    },
+    "lean": {
+      "toolchain": "leanprover/lean4:v4.30.0",
+      "rootModule": "QedSvm",
+      "requiresMathlib": false
+    },
+    "solana": {
+      "programs": ["sBPF ELF", "SVM Runtime"],
+      "useCase": "Bytecode-level sBPF execution semantics in Lean 4 for proving compiled Solana `.so` binaries."
+    },
+    "install": {
+      "cli": "git clone https://github.com/QEDGen/qedsvm.git && cd qedsvm && lake build",
+      "lakeRequire": "[[require]]\nname = \"qedsvm\"\ngit = \"https://github.com/QEDGen/qedsvm\"\nrev = \"main\""
+    },
+    "verification": {
+      "status": "indexed-external",
+      "note": "Metadata and lean-toolchain (`v4.30.0`) verified via live GitHub API."
+    }
+  },
+  {
+    "slug": "solana-skills",
+    "packageName": "QEDGen/solana-skills",
+    "version": "main",
+    "tier": "ecosystem",
+    "category": "agent",
+    "summary": "Specification, property testing, Kani, and Lean 4 verification workflows for Anchor, Quasar, and Pinocchio programs.",
+    "license": "MIT",
+    "repository": {
+      "url": "https://github.com/QEDGen/solana-skills",
+      "owner": "QEDGen",
+      "repo": "solana-skills",
+      "defaultBranch": "main"
+    },
+    "github": {
+      "stars": 71,
+      "language": "Rust",
+      "pushedAt": "2026-10-29T08:36:05Z",
+      "indexedAt": "2026-12-03T03:58:31Z"
+    },
+    "lean": {
+      "toolchain": "lean4+kani",
+      "rootModule": null,
+      "requiresMathlib": false
+    },
+    "solana": {
+      "programs": ["Anchor", "Pinocchio", "Quasar"],
+      "useCase": "Agent-driven specification and multi-backend verification harness for Solana smart contracts."
+    },
+    "install": {
+      "cli": "git clone https://github.com/QEDGen/solana-skills.git",
+      "lakeRequire": "# Agent skills + .qedspec verification harness"
+    },
+    "verification": {
+      "status": "indexed-external",
+      "note": "Metadata verified via live GitHub API."
+    }
+  },
+  {
+    "slug": "lean-solana-client",
+    "packageName": "MidTermDev/lean-Solana-client",
+    "version": "main",
+    "tier": "ecosystem",
+    "category": "svm-model",
+    "summary": "Open-source Solana validator client and gossip node written in Lean 4 with kernel-checked bounds safety.",
+    "license": "MIT",
+    "repository": {
+      "url": "https://github.com/MidTermDev/lean-Solana-client",
+      "owner": "MidTermDev",
+      "repo": "lean-Solana-client",
+      "defaultBranch": "main"
+    },
+    "github": {
+      "stars": 20,
+      "language": "Lean",
+      "pushedAt": "2026-12-02T23:41:32Z",
+      "indexedAt": "2026-12-03T03:58:31Z"
+    },
+    "lean": {
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "rootModule": "LeanSolanaClient",
+      "requiresMathlib": false
+    },
+    "solana": {
+      "programs": ["Validator", "Gossip", "SVM Replay"],
+      "useCase": "Reference Lean 4.36.0 Solana validator architecture demonstrating verified state replay and packet parsing."
+    },
+    "install": {
+      "cli": "git clone https://github.com/MidTermDev/lean-Solana-client.git && cd lean-Solana-client && lake build",
+      "lakeRequire": "[[require]]\nname = \"lean-Solana-client\"\ngit = \"https://github.com/MidTermDev/lean-Solana-client\"\nrev = \"main\""
+    },
+    "verification": {
+      "status": "indexed-external",
+      "note": "Metadata and matching Lean 4.36.0 toolchain verified via live GitHub API."
+    }
+  },
+  {
+    "slug": "solana-lean-compiler",
+    "packageName": "dennj/solana-lean",
+    "version": "master",
+    "tier": "ecosystem",
+    "category": "svm-model",
+    "summary": "Modified Lean 4 compiler targeting Solana SBF and WebAssembly directly from verified Lean code.",
+    "license": "Apache-2.0",
+    "repository": {
+      "url": "https://github.com/dennj/solana-lean",
+      "owner": "dennj",
+      "repo": "solana-lean",
+      "defaultBranch": "master"
+    },
+    "github": {
+      "stars": 4,
+      "language": "Lean",
+      "pushedAt": "2026-07-01T17:23:54Z",
+      "indexedAt": "2026-12-03T03:58:31Z"
+    },
+    "lean": {
+      "toolchain": "custom-stage1",
+      "rootModule": null,
+      "requiresMathlib": false
+    },
+    "solana": {
+      "programs": ["sBPF Target"],
+      "useCase": "Experimental direct Lean-to-Solana-SBF compilation without Rust."
+    },
+    "install": {
+      "cli": "git clone https://github.com/dennj/solana-lean.git",
+      "lakeRequire": "# Custom Lean 4 compiler fork targeting Solana SBF"
+    },
+    "verification": {
+      "status": "indexed-external",
+      "note": "Experimental compiler fork. Metadata verified via live GitHub API."
+    }
+  },
+  {
+    "slug": "curve25519-dalek-verify",
+    "packageName": "Beneficial-AI-Foundation/curve25519-dalek-lean-verify",
+    "version": "master",
+    "tier": "ecosystem",
+    "category": "cryptography",
+    "summary": "Formal verification of Rust's curve25519-dalek (Solana's Ed25519 signature curve) using Aeneas and Lean 4.",
+    "license": "Apache-2.0",
+    "repository": {
+      "url": "https://github.com/Beneficial-AI-Foundation/curve25519-dalek-lean-verify",
+      "owner": "Beneficial-AI-Foundation",
+      "repo": "curve25519-dalek-lean-verify",
+      "defaultBranch": "master"
+    },
+    "github": {
+      "stars": 14,
+      "language": "Lean",
+      "pushedAt": "2026-11-05T10:23:35Z",
+      "indexedAt": "2026-12-03T03:58:31Z"
+    },
+    "lean": {
+      "toolchain": "leanprover/lean4:v4.31.0",
+      "rootModule": "Curve25519Dalek",
+      "requiresMathlib": true
+    },
+    "solana": {
+      "programs": ["Ed25519SigVerify"],
+      "useCase": "Machine-checked proofs of curve25519-dalek field and scalar operations underlying Solana Ed25519 signatures."
+    },
+    "install": {
+      "cli": "git clone https://github.com/Beneficial-AI-Foundation/curve25519-dalek-lean-verify.git",
+      "lakeRequire": "[[require]]\nname = \"curve25519-dalek-lean-verify\"\ngit = \"https://github.com/Beneficial-AI-Foundation/curve25519-dalek-lean-verify\"\nrev = \"master\""
+    },
+    "verification": {
+      "status": "indexed-external",
+      "note": "Metadata and lean-toolchain (`v4.31.0`) verified via live GitHub API."
+    }
+  },
+  {
+    "slug": "vcvio",
+    "packageName": "Verified-zkEVM/VCVio",
+    "version": "main",
+    "tier": "ecosystem",
+    "category": "cryptography",
+    "summary": "Lean 4.36.0 library for machine-checked cryptographic protocol proofs via oracle game-hopping.",
+    "license": "Apache-2.0",
+    "repository": {
+      "url": "https://github.com/Verified-zkEVM/VCVio",
+      "owner": "Verified-zkEVM",
+      "repo": "VCVio",
+      "defaultBranch": "main"
+    },
+    "github": {
+      "stars": 184,
+      "language": "Lean",
+      "pushedAt": "2026-12-03T03:55:33Z",
+      "indexedAt": "2026-12-03T03:58:31Z"
+    },
+    "lean": {
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "rootModule": "VCVio",
+      "requiresMathlib": true
+    },
+    "solana": {
+      "programs": ["Commit-Reveal", "ZK Protocols", "Signature Schemes"],
+      "useCase": "Proving cryptographic security reductions for on-chain commit-reveal, VRF, and zero-knowledge Solana protocols."
+    },
+    "install": {
+      "cli": "git clone https://github.com/Verified-zkEVM/VCVio.git && cd VCVio && lake build",
+      "lakeRequire": "[[require]]\nname = \"VCVio\"\ngit = \"https://github.com/Verified-zkEVM/VCVio\"\nrev = \"main\""
+    },
+    "verification": {
+      "status": "indexed-external",
+      "note": "Metadata and matching Lean 4.36.0 toolchain verified via live GitHub API."
+    }
+  },
+  {
+    "slug": "proven-zk",
+    "packageName": "reilabs/proven-zk",
+    "version": "main",
+    "tier": "ecosystem",
+    "category": "cryptography",
+    "summary": "Lean 4 verification library for zero-knowledge circuits, finite field arithmetic, and Merkle tree constraints.",
+    "license": "Apache-2.0",
+    "repository": {
+      "url": "https://github.com/reilabs/proven-zk",
+      "owner": "reilabs",
+      "repo": "proven-zk",
+      "defaultBranch": "main"
+    },
+    "github": {
+      "stars": 52,
+      "language": "Lean",
+      "pushedAt": "2026-05-27T18:51:49Z",
+      "indexedAt": "2026-12-03T03:58:31Z"
+    },
+    "lean": {
+      "toolchain": "leanprover/lean4:v4.29.1",
+      "rootModule": "ProvenZK",
+      "requiresMathlib": true
+    },
+    "solana": {
+      "programs": ["ZK Compression", "Groth16 Verifiers", "Merkle Trees"],
+      "useCase": "Verifying Merkle inclusion and ZK circuits paired with Solana Light Protocol / Groth16 verifiers."
+    },
+    "install": {
+      "cli": "git clone https://github.com/reilabs/proven-zk.git && cd proven-zk && lake build",
+      "lakeRequire": "[[require]]\nname = \"ProvenZK\"\ngit = \"https://github.com/reilabs/proven-zk\"\nrev = \"main\""
+    },
+    "verification": {
+      "status": "indexed-external",
+      "note": "Metadata and lean-toolchain (`v4.29.1`) verified via live GitHub API."
+    }
+  }
+]

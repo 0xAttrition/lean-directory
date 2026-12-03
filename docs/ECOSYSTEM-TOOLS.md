@@ -1,0 +1,53 @@
+# Lean Directory Tool Catalog (Core + Ecosystem)
+
+Live list: `https://lean.directory/v1/tools?tier=ecosystem`. To add a tool, see [registry/CONTRIBUTING-TOOL.md](../registry/CONTRIBUTING-TOOL.md).
+
+Every tool below is served by `GET /v1/tools`. **Core** packages live in this repo and are built and `#print axioms`-audited each time `npm run build:registry` runs. **Ecosystem** entries are external GitHub projects listed in `registry/ecosystem.json`. They are indexed, not audited here.
+
+## 1. Core (`tier: "core"`)
+
+All five Core packages build on `leanprover/lean4:v4.36.0` with no Mathlib dependency, no `sorry` and no custom axioms. Source SHA-256 digests and the axiom list are served at `/v1/tools/<slug>/verify`.
+
+| Slug | Package | Category | What It Proves | Docs |
+|---|---|---|---|---|
+| `svm-model` | `@leansvm/svm-model` | `svm-model` | Solana account model, exact rent-exemption formula (`0B = 890,880`, `82B = 1,461,600`), owner-only debit/write, readonly/executable immutability, CPI privilege non-escalation, and multi-ix lamport conservation | [`packages/svm-model/README.md`](../packages/svm-model/README.md) |
+| `borsh-lean` | `@leansvm/borsh-lean` | `serialization` | Formal Borsh little-endian `u8/u16/u32/u64/Bool` roundtrip bijectivity, SPL `COption<Pubkey>` (36-byte) encoding proofs, Anchor 8-byte discriminators, and length-prefixed `BorshVec` bounds | [`packages/borsh-lean/README.md`](../packages/borsh-lean/README.md) |
+| `mint-proof` | `@leansvm/mint-proof` | `token` | Live SPL Token Mint (82B), Token-2022 TLV dangerous extensions (Permanent Delegate 35/12, Transfer Fee 1, Default Account State 6, Transfer Hook 14), pump.fun bonding curves, and FeeSharingConfig proofs | [`packages/mint-proof/README.md`](../packages/mint-proof/README.md) |
+| `vault-specs` | `@leansvm/vault-specs` | `vault` | TokenVault, FeeSplitter, Escrow, TimeLockVault, and multi-step `List VaultAction` trace induction paired with annotated Anchor templates (`// @lean-theorem`) and 6 real exploit mutations rejected by `lean` | [`packages/vault-specs/README.md`](../packages/vault-specs/README.md) |
+| `agent-guard` | `@leansvm/agent-guard` | `agent` | Lamport split conservation, bps bounds, slippage guard, payout leases, 890,880 rent-floor tx policy, Books-Are-Truth reconciliation, static JS/TS money-bug scanner, and a 6-tool stdio MCP server | [`packages/agent-guard/README.md`](../packages/agent-guard/README.md) |
+
+---
+
+## 2. Ecosystem index (`tier: "ecosystem"`)
+
+The repositories below were indexed on 2026-12-03 (`github.indexedAt` in `registry/ecosystem.json`). License, toolchain and star figures are copied from that snapshot and will drift. They are served at `/v1/tools?tier=ecosystem` with `verification.status: "indexed-external"`. Clone a project and run `lake build` to audit it yourself.
+
+### Solana Runtime & Clients
+- **`solanalib`** ([`solana-foundation/leanprover-solanalib`](https://github.com/solana-foundation/leanprover-solanalib)): Apache-2.0 · `lean4:v4.34.0`. Lean 4 toolbox, published under the `solana-foundation` GitHub organization, modeling Solana runtime concepts and SDK primitives.
+- **`qedsvm`** ([`QEDGen/qedsvm`](https://github.com/QEDGen/qedsvm)): MIT · `lean4:v4.30.0` · 21 stars. Lean 4 reference model of the SVM for executing and verifying compiled sBPF `.so` binaries.
+- **`lean-solana-client`** ([`MidTermDev/lean-Solana-client`](https://github.com/MidTermDev/lean-Solana-client)): MIT · `lean4:v4.36.0` · 20 stars. Open-source Solana validator client and gossip node written in Lean 4 with compile-time bounds safety.
+- **`solana-lean-compiler`** ([`dennj/solana-lean`](https://github.com/dennj/solana-lean)): Apache-2.0 · custom stage1. Modified Lean 4 compiler targeting Solana SBF and WebAssembly directly from Lean.
+
+### Rust-to-Lean Verification Pipelines
+- **`aeneas`** ([`AeneasVerif/aeneas`](https://github.com/AeneasVerif/aeneas)): Apache-2.0 · 1,330 stars. Industry-standard Rust-to-Lean 4 translation framework turning safe Rust programs into pure functional Lean 4 models.
+- **`charon`** ([`AeneasVerif/charon`](https://github.com/AeneasVerif/charon)): Apache-2.0 · 503 stars. Extracts Rust crates into Low-Level Borrow Calculus (LLBC) ASTs consumed by Aeneas.
+- **`lusterna`** ([`Certora/lusterna`](https://github.com/Certora/lusterna)): MIT · 11 stars. Certora's Rust-to-Lean verification orchestrator wrapping Charon, Aeneas, and Lean 4 counterexample checks.
+- **`solana-skills`** ([`QEDGen/solana-skills`](https://github.com/QEDGen/solana-skills)): MIT · 71 stars. Specification (`.qedspec`), property-test, Kani, and Lean 4 verification harness for Anchor, Quasar, and Pinocchio programs.
+
+### Cryptography & Zero-Knowledge Primitives
+- **`curve25519-dalek-verify`** ([`Beneficial-AI-Foundation/curve25519-dalek-lean-verify`](https://github.com/Beneficial-AI-Foundation/curve25519-dalek-lean-verify)): Apache-2.0 · `lean4:v4.31.0` · 14 stars. Formal verification of Rust's `curve25519-dalek` (Solana's Ed25519 signature curve) in Lean 4 via Aeneas.
+- **`vcvio`** ([`Verified-zkEVM/VCVio`](https://github.com/Verified-zkEVM/VCVio)): Apache-2.0 · `lean4:v4.36.0` · 184 stars. Lean 4 library for machine-checked cryptographic game-hopping security proofs.
+- **`proven-zk`** ([`reilabs/proven-zk`](https://github.com/reilabs/proven-zk)): Apache-2.0 · `lean4:v4.29.1` · 52 stars. Lean 4 support library for zero-knowledge circuit arithmetic and Merkle tree verification.
+
+---
+
+## Choosing the Right Tool
+
+| Goal | Start With |
+|---|---|
+| Verify a live SPL / Token-2022 mint or pump.fun curve | `@leansvm/mint-proof` |
+| Prove Anchor vault, splitter, escrow, or vesting invariants | `@leansvm/vault-specs` + `@leansvm/svm-model` |
+| Prove binary account encoding/decoding matches Rust Borsh | `@leansvm/borsh-lean` |
+| Gate Claude Code / Codex PRs and wallet spend bounds | `@leansvm/agent-guard` |
+| Translate existing Rust crate code directly to Lean 4 | `charon` + `aeneas` (+ `lusterna`) |
+| Verify compiled sBPF bytecode or Ed25519 / ZK crypto | `qedsvm`, `curve25519-dalek-verify`, `vcvio`, `proven-zk` |

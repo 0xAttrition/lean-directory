@@ -1,0 +1,43 @@
+{
+  "slug": "svm-model",
+  "packageName": "@leansvm/svm-model",
+  "version": "0.2.0",
+  "tier": "core",
+  "category": "svm-model",
+  "summary": "Formal Solana Virtual Machine (SVM) account, rent-exemption, owner-only debit/write, readonly/executable immutability, CPI privilege non-escalation, and multi-ix lamport conservation proofs.",
+  "license": "MIT",
+  "repository": {
+    "url": "https://github.com/kaylum54/lean-directory",
+    "path": "packages/svm-model"
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.36.0",
+    "rootModule": "SvmModel",
+    "lakePackage": "SvmModel",
+    "requiresMathlib": false
+  },
+  "solana": {
+    "programs": [
+      "11111111111111111111111111111111",
+      "BPFLoaderUpgradeab1e11111111111111111111111"
+    ],
+    "anchorCompat": ">=0.30.0",
+    "rpcRequired": false
+  },
+  "install": {
+    "cli": "npx lean-solana init svm-model",
+    "npm": "npm i @leansvm/svm-model",
+    "lakeRequire": "[[require]]\nname = \"SvmModel\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/svm-model\"\nrev = \"main\""
+  },
+  "changelog": [
+    {
+      "version": "0.2.0",
+      "date": "2026-12-03",
+      "breaking": false,
+      "changes": [
+        "Initial Curated Core release modeling SVM account permissions, exact rent formula (0B=890880, 82B=1461600), CPI privilege non-escalation, and multi-ix batch lamport conservation"
+      ],
+      "migration": "Initial release."
+    }
+  ]
+}
