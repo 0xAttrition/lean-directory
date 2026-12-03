@@ -28,7 +28,7 @@
   "install": {
     "cli": "npx @leansvm/mint-proof <MINT_ADDRESS> --verify",
     "npm": "npm i @leansvm/mint-proof",
-    "lakeRequire": "[[require]]\nname = \"MintProof\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/mint-proof\"\nrev = \"main\""
+    "lakeRequire": "[[require]]\nname = \"mint-proof\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/mint-proof\"\nrev = \"v0.2.2\""
   },
   "changelog": [
     {

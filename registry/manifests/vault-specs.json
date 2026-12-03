@@ -27,7 +27,7 @@
   "install": {
     "cli": "npm run verify:mutations",
     "npm": "npm i @leansvm/vault-specs",
-    "lakeRequire": "[[require]]\nname = \"VaultSpecs\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/vault-specs\"\nrev = \"main\""
+    "lakeRequire": "[[require]]\nname = \"vault-specs\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/vault-specs\"\nrev = \"v0.2.2\""
   },
   "changelog": [
     {

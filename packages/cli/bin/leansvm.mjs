@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { homedir } from 'node:os';
+import { spawnSync } from 'node:child_process';
 import { REGISTRY } from '../../../registry/index.mjs';
 import { VALID_TEMPLATES, buildStarterProject, buildToolDiff } from '../../../registry/templates.mjs';
 
@@ -34,12 +36,15 @@ Usage:
   lean-solana list [--tier core|ecosystem] [--category <cat>] [--json]
   lean-solana verify <slug> [--json]
   lean-solana diff <slug> [--from <ver>] [--to <ver>] [--json]
+  lean-solana doctor
+      Checks Node, elan, lean and lake, and prints how to install what's missing
 `);
 }
 
 async function fetchOrLocalInit({ template, projectName, apiUrl }) {
   if (apiUrl) {
-    const endpoint = `${apiUrl.replace(/\/+$/, '')}/v1/init?template=${encodeURIComponent(template)}&name=${encodeURIComponent(projectName)}`;
+    // accept the base URL with or without /v1, as the README shows both
+    const endpoint = `${apiUrl.replace(/\/+$/, '').replace(/\/v1$/, '')}/v1/init?template=${encodeURIComponent(template)}&name=${encodeURIComponent(projectName)}`;
     const res = await fetch(endpoint);
     const data = await res.json();
     if (!res.ok || !data.ok) {
@@ -52,12 +57,50 @@ async function fetchOrLocalInit({ template, projectName, apiUrl }) {
   return { ...local, source: 'bundled-registry' };
 }
 
+// Lean comes from elan; a fresh install only reaches PATH in a new terminal, so also look in ~/.elan/bin.
+function findTool(name) {
+  const local = join(homedir(), '.elan', 'bin', process.platform === 'win32' ? `${name}.exe` : name);
+  for (const cmd of [name, local]) {
+    const r = spawnSync(cmd, ['--version'], { encoding: 'utf8' });
+    if (r.status === 0) return { cmd, version: r.stdout.trim().split('\n')[0], onPath: cmd === name };
+  }
+  return null;
+}
+
+function elanInstallHelp() {
+  return process.platform === 'win32'
+    ? `Install Lean with elan (PowerShell):
+  curl -O --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.ps1
+  powershell -ExecutionPolicy Bypass -f elan-init.ps1
+  del elan-init.ps1`
+    : `Install Lean with elan:
+  curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh`;
+}
+
+function lakeHint() {
+  const lake = findTool('lake');
+  if (!lake) return `\nLean isn't installed yet, so lake build won't run.\n${elanInstallHelp()}\nThen open a new terminal so the updated PATH applies, and run lake build.`;
+  if (!lake.onPath) return `\nLean is installed at ${dirname(lake.cmd)} but isn't on this terminal's PATH. Open a new terminal, then run lake build.`;
+  return '';
+}
+
 async function main() {
   const { pos, flags } = parseArgs(process.argv.slice(2));
   const cmd = pos[0];
 
   if (!cmd || cmd === 'help' || flags.help) {
     printHelp();
+    return;
+  }
+
+  if (cmd === 'doctor') {
+    const node = Number(process.versions.node.split('.')[0]);
+    const rows = [['node', node >= 20 ? `v${process.versions.node}` : null], ...['elan', 'lean', 'lake'].map((t) => [t, findTool(t)?.version || null])];
+    for (const [k, v] of rows) console.log(`  ${v ? 'ok     ' : 'missing'}  ${k.padEnd(5)} ${v || ''}`);
+    console.log(`  starters pin ${REGISTRY.toolchain}; elan downloads it on the first lake build.`);
+    const hint = lakeHint();
+    if (hint || rows.some(([, v]) => !v)) { console.log(hint || `
+${elanInstallHelp()}`); process.exitCode = 1; }
     return;
   }
 
@@ -159,6 +202,8 @@ async function main() {
     console.log(`Registry digest: ${bundle.registrySha256.slice(0, 16)} (${bundle.source})`);
     console.log(`Files written:   ${bundle.files.map((f) => f.path).join(', ')}`);
     console.log(`\nNext:\n  cd ${targetDir}\n  lake build`);
+    const hint = lakeHint();
+    if (hint) console.log(hint);
     return;
   }
 

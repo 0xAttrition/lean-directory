@@ -5,9 +5,9 @@ export const REGISTRY = {
   "origin": "https://lean.directory",
   "tagline": "Every Lean tool for Solana, one API.",
   "altTagline": "The permissionless API for Lean on Solana.",
-  "generatedAt": "2026-12-03T04:07:50.339Z",
+  "generatedAt": "2026-12-03T08:00:14.281Z",
   "toolchain": "leanprover/lean4:v4.36.0",
-  "registrySha256": "2831a47678595c6f9f7a514e389f2be0d0f04208a37b39a350b0e236db726687",
+  "registrySha256": "4859fd9d7457e345ee6e976d61f9b1ef582e65ae6930258c838a70ac26ff2f7d",
   "stats": {
     "totalTools": 16,
     "coreTools": 5,
@@ -69,7 +69,7 @@ export const REGISTRY = {
             }
           }
         },
-        "lakeRequire": "[[require]]\nname = \"AgentGuard\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/agent-guard\"\nrev = \"main\""
+        "lakeRequire": "[[require]]\nname = \"agent-guard\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/agent-guard\"\nrev = \"v0.2.2\""
       },
       "changelog": [
         {
@@ -96,11 +96,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-03T04:07:46.946Z",
+        "verifiedAt": "2026-12-03T08:00:11.071Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 209,
-        "axiomAuditMs": 678,
+        "lakeBuildMs": 214,
+        "axiomAuditMs": 2662,
         "leanFileCount": 6,
         "theoremCount": 35,
         "checkedTheoremCount": 35,
@@ -111,7 +111,7 @@ export const REGISTRY = {
           "Quot.sound",
           "propext"
         ],
-        "sourceSha256": "8f492cbaceb4b55b29b5baafd862893720ec3d6647cfd9e2ec14d35c3bbce1c7",
+        "sourceSha256": "50150844d0a5eb40081a8f3ebd63eaa78bfef9e83588be12e0d506c96d9e5eb7",
         "files": [
           {
             "path": "AgentGuard/Lease.lean",
@@ -222,7 +222,7 @@ export const REGISTRY = {
       "install": {
         "cli": "npx lean-solana init borsh-lean",
         "npm": "npm i @leansvm/borsh-lean",
-        "lakeRequire": "[[require]]\nname = \"BorshLean\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/borsh-lean\"\nrev = \"main\""
+        "lakeRequire": "[[require]]\nname = \"borsh-lean\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/borsh-lean\"\nrev = \"v0.2.2\""
       },
       "changelog": [
         {
@@ -238,11 +238,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-03T04:07:47.805Z",
+        "verifiedAt": "2026-12-03T08:00:11.853Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 214,
-        "axiomAuditMs": 640,
+        "lakeBuildMs": 181,
+        "axiomAuditMs": 597,
         "leanFileCount": 3,
         "theoremCount": 25,
         "checkedTheoremCount": 25,
@@ -334,7 +334,7 @@ export const REGISTRY = {
       "install": {
         "cli": "npx @leansvm/mint-proof <MINT_ADDRESS> --verify",
         "npm": "npm i @leansvm/mint-proof",
-        "lakeRequire": "[[require]]\nname = \"MintProof\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/mint-proof\"\nrev = \"main\""
+        "lakeRequire": "[[require]]\nname = \"mint-proof\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/mint-proof\"\nrev = \"v0.2.2\""
       },
       "changelog": [
         {
@@ -361,11 +361,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-03T04:07:48.630Z",
+        "verifiedAt": "2026-12-03T08:00:12.655Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 200,
-        "axiomAuditMs": 619,
+        "lakeBuildMs": 181,
+        "axiomAuditMs": 615,
         "leanFileCount": 5,
         "theoremCount": 29,
         "checkedTheoremCount": 29,
@@ -376,7 +376,7 @@ export const REGISTRY = {
           "Quot.sound",
           "propext"
         ],
-        "sourceSha256": "72cec9f17b0d31b83dc126a5ad87c6448ef9e701f42e63816c7545167ab4ebd1",
+        "sourceSha256": "c01cd4bf7a113f438d9c8f4edd88ad3af23ca9ac5104fc88d51b7f7e35712806",
         "files": [
           {
             "path": "MintProof/Curve.lean",
@@ -474,7 +474,7 @@ export const REGISTRY = {
       "install": {
         "cli": "npx lean-solana init svm-model",
         "npm": "npm i @leansvm/svm-model",
-        "lakeRequire": "[[require]]\nname = \"SvmModel\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/svm-model\"\nrev = \"main\""
+        "lakeRequire": "[[require]]\nname = \"svm-model\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/svm-model\"\nrev = \"v0.2.2\""
       },
       "changelog": [
         {
@@ -489,11 +489,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-03T04:07:49.488Z",
+        "verifiedAt": "2026-12-03T08:00:13.453Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 214,
-        "axiomAuditMs": 639,
+        "lakeBuildMs": 181,
+        "axiomAuditMs": 615,
         "leanFileCount": 3,
         "theoremCount": 19,
         "checkedTheoremCount": 19,
@@ -578,7 +578,7 @@ export const REGISTRY = {
       "install": {
         "cli": "npm run verify:mutations",
         "npm": "npm i @leansvm/vault-specs",
-        "lakeRequire": "[[require]]\nname = \"VaultSpecs\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/vault-specs\"\nrev = \"main\""
+        "lakeRequire": "[[require]]\nname = \"vault-specs\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/vault-specs\"\nrev = \"v0.2.2\""
       },
       "changelog": [
         {
@@ -605,11 +605,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-03T04:07:50.338Z",
+        "verifiedAt": "2026-12-03T08:00:14.280Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 201,
-        "axiomAuditMs": 639,
+        "lakeBuildMs": 196,
+        "axiomAuditMs": 627,
         "leanFileCount": 6,
         "theoremCount": 28,
         "checkedTheoremCount": 28,
@@ -620,7 +620,7 @@ export const REGISTRY = {
           "Quot.sound",
           "propext"
         ],
-        "sourceSha256": "abf5cc1970e0536b1f054eb21c4fd70f5053bcc07b9f696664c82351c1289e21",
+        "sourceSha256": "b889b27dd0aba4730f30035de251f110797bd612d06087f9fc30031ca7a9e349",
         "files": [
           {
             "path": "VaultSpecs/Escrow.lean",

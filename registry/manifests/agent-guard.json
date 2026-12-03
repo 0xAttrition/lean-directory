@@ -32,11 +32,14 @@
       "mcpServers": {
         "leansvm-guard": {
           "command": "node",
-          "args": ["packages/agent-guard/bin/agent-guard.mjs", "mcp"]
+          "args": [
+            "packages/agent-guard/bin/agent-guard.mjs",
+            "mcp"
+          ]
         }
       }
     },
-    "lakeRequire": "[[require]]\nname = \"AgentGuard\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/agent-guard\"\nrev = \"main\""
+    "lakeRequire": "[[require]]\nname = \"agent-guard\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/agent-guard\"\nrev = \"v0.2.2\""
   },
   "changelog": [
     {
