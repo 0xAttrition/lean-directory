@@ -37,6 +37,11 @@ function json(data, status = 200) {
 /** Paths the Worker answers itself; everything else is a static asset. dev-server.mjs uses the same test. */
 export const isApiPath = (p) => p === '/mcp' || p === '/v1' || p.startsWith('/v1/') || p.startsWith('/api/');
 
+/** Requests that cost an upstream call or a parse: every POST, plus live mint and program lookups. Badges stay open (GitHub fetches them from a few shared IPs). */
+export const isRateLimited = (method, p) =>
+  method === 'POST' || p.startsWith('/v1/mint/') || p === '/api/inspect' ||
+  (p.startsWith('/v1/programs/') && !p.endsWith('/badge.svg'));
+
 const DEMO_POST_ROUTES = {
   '/api/vault-check': (body) =>
     json({ ok: true, ...evaluateVaultConfig(Array.isArray(body.mutations) ? body.mutations.map(String) : []) }),
@@ -242,6 +247,15 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (isApiPath(url.pathname)) {
+      if (env.RATE_LIMITER && isRateLimited(request.method, url.pathname)) {
+        const key = request.headers.get('cf-connecting-ip') ?? 'unknown';
+        const { success } = await env.RATE_LIMITER.limit({ key });
+        if (!success) {
+          const res = json({ ok: false, errorCode: 'RATE_LIMITED', error: 'Too many requests. Retry in a minute.', retryAfter: 60 }, 429);
+          res.headers.set('retry-after', '60');
+          return res;
+        }
+      }
       return handleApiRequest(request, env);
     }
     if (env.ASSETS) {
