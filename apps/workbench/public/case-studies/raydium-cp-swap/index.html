@@ -94,7 +94,7 @@
         <li>The spec definitions <code>tradeFee</code>, <code>swapOut</code>, <code>lpToTokensFloor</code> and <code>lpToTokensCeil</code> in <code>packages/amm-math/AmmMath/ConstantProduct.lean</code>.</li>
         <li>For <code>swap_base_input_without_fees</code>, that callers stay inside the stated domain. That is checked by reading and is not proven.</li>
         <li>That the extracted crate holds the upstream bytes. Each file's upstream git blob id and kept line ranges are recorded, and a live test refetches the files and compares them.</li>
-        <li>The receipt published today comes from a WSL run without container isolation. A receipt from the Docker runner in CI replaces it.</li>
+        <li>The prove image the receipt came from. It was produced by the Docker runner in CI, and the receipt records the image digest.</li>
       </ul>
     </div>
   </section>

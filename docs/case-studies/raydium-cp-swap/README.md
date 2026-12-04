@@ -44,7 +44,7 @@ The run's statement audit compares each proved theorem with these macros, so a p
 - The spec definitions in `packages/amm-math/AmmMath/ConstantProduct.lean` (`tradeFee`, `swapOut`, `lpToTokensFloor`, `lpToTokensCeil`). They are short; read them.
 - For `swap_base_input_without_fees`, that callers stay inside the stated domain. That is checked by reading and is not proven.
 - That `crate/` holds the upstream bytes. `UPSTREAM.json` records each file's upstream git blob id and the kept line ranges; `EXTRACTION.md` has the `diff -u` for each file. A unit test checks the blob ids of the unmodified files offline, and a live test refetches every upstream file and compares bytes.
-- The committed `receipt.json` comes from the WSL runner (`runner: "local-unisolated"`), which runs translation and checking without container isolation. See [Receipt](#receipt).
+- The prove image. `receipt.json` comes from the Docker runner in CI, and its `toolchains.images` field records the image digest. See [Receipt](#receipt).
 
 ## Not covered
 
@@ -75,7 +75,7 @@ To check the extraction by hand, download each upstream file at the commit, run 
 
 ## Receipt
 
-`receipt.json` is the receipt from a WSL run on a laptop (`runner: "local-unisolated"`). Its `note` key and the shortened `targetDir` were added by hand; every other field is the run's output. `.github/workflows/prove.yml` produces the same receipt with the Docker runner as `prove-receipt-raydium-cp-swap.json`, and that Docker receipt replaces this file once CI has run.
+`receipt.json` is the unedited receipt from the Docker runner in CI (`runner: "docker"`), the `prove-receipt-raydium-cp-swap.json` artifact of `.github/workflows/prove.yml` at commit 62c8961. An earlier WSL run on a laptop gave the same `sourceSha256`, obligations and axioms.
 
 ## check_program record
 

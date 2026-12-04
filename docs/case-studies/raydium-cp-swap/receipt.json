@@ -1,16 +1,19 @@
 {
-  "note": "WSL receipt (runner local-unisolated) from a laptop run on 2026-12-04. targetDir was shortened to the repo-relative path; every other field is the run output. The Docker receipt from .github/workflows/prove.yml (prove-receipt-raydium-cp-swap.json) replaces this file once CI has run.",
   "ok": true,
   "mode": "aeneas-core-extract",
-  "runner": "local-unisolated",
-  "targetDir": "docs/case-studies/raydium-cp-swap/crate",
-  "gitCommit": "40de1517396407525e77e39caf97b255b25a1375",
+  "runner": "docker",
+  "targetDir": "/home/runner/work/lean-directory/lean-directory/docs/case-studies/raydium-cp-swap/crate",
+  "gitCommit": "62c8961004feea016da7bb8f5768279374cd3e7b",
   "toolchains": {
     "charon": "0.1.332 (c15e066e00d7e4968a743d5095aa8e14e5a7c530)",
     "aeneas": "aeneas nightly-2026.12.03-bdd300b",
     "lean": "leanprover/lean4:v4.36.0",
     "requiresMathlib": true,
-    "mathlibRev": "v4.36.0@fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+    "mathlibRev": "v4.36.0@fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
+    "images": {
+      "translate": "sha256:a32a7edc67588e6a76346336ada6cd8dce006eb280061735b77d09d0dfac428a",
+      "check": "sha256:a32a7edc67588e6a76346336ada6cd8dce006eb280061735b77d09d0dfac428a"
+    }
   },
   "buildConfig": {
     "crateType": "lib",
