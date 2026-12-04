@@ -2,209 +2,39 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir, homedir } from 'node:os';
-import { join, delimiter } from 'node:path';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
-  BONDING_CURVE_DISCRIMINATOR,
   BPS_DENOMINATOR,
-  FEE_SHARING_DISCRIMINATOR,
   MAX_SHAREHOLDERS,
   PRESET_MINTS,
   SPL_TOKEN_PROGRAM_ID,
   TOKEN_2022_PROGRAM_ID,
+  PUMP_FEE_PROGRAM_ID,
   decodeBase58,
   decodeBase64,
   decodeBondingCurve,
   decodeFeeSharingConfig,
   decodeMintAccount,
+  deriveSharingConfigAddress,
   encodeBase58,
   generateLeanProof,
   inspectLiveMint,
   isValidSolanaAddress,
   scanToken2022Extensions
 } from '../src/index.mjs';
-
-const ELAN_BIN = join(homedir(), '.elan', 'bin');
-const LEAN_BIN = existsSync(join(ELAN_BIN, 'lean.exe')) ? join(ELAN_BIN, 'lean.exe') : 'lean';
-
-const PKG_DIR = join(import.meta.dirname, '..');
-
-function buildSyntheticMint({
-  size = 82,
-  mintAuthorityOption = 0,
-  mintAuthorityFill = 0,
-  supply = 1_000_000_000n,
-  decimals = 6,
-  isInitialized = 1,
-  freezeAuthorityOption = 0,
-  freezeAuthorityFill = 0
-} = {}) {
-  const buf = new Uint8Array(size);
-  const view = new DataView(buf.buffer);
-  view.setUint32(0, mintAuthorityOption, true);
-  buf.fill(mintAuthorityFill, 4, 36);
-  view.setBigUint64(36, supply, true);
-  buf[44] = decimals;
-  buf[45] = isInitialized;
-  view.setUint32(46, freezeAuthorityOption, true);
-  buf.fill(freezeAuthorityFill, 50, 82);
-  return buf;
-}
-
-function buildToken2022MintWithTlv({
-  mintOptions = {},
-  accountType = 1,
-  entries = [],
-  trailingZeroPad = 0,
-  rawTlvTail = null
-} = {}) {
-  let tlvLen = 0;
-  if (rawTlvTail) {
-    tlvLen = rawTlvTail.length;
-  } else {
-    for (const entry of entries) {
-      tlvLen += 4 + (entry.payload?.length ?? entry.declaredLength ?? 0);
-    }
-    tlvLen += trailingZeroPad;
-  }
-
-  const totalSize = 166 + tlvLen;
-  const buf = buildSyntheticMint({ ...mintOptions, size: totalSize });
-  buf[165] = accountType;
-
-  if (rawTlvTail) {
-    buf.set(rawTlvTail, 166);
-    return buf;
-  }
-
-  const view = new DataView(buf.buffer);
-  let off = 166;
-  for (const entry of entries) {
-    const payload = entry.payload ?? new Uint8Array(entry.declaredLength ?? 0);
-    const declaredLength = entry.declaredLength ?? payload.length;
-    view.setUint16(off, entry.type, true);
-    view.setUint16(off + 2, declaredLength, true);
-    buf.set(payload, off + 4);
-    off += 4 + payload.length;
-  }
-  return buf;
-}
-
-function buildSyntheticBondingCurve({
-  discriminator = BONDING_CURVE_DISCRIMINATOR,
-  virtualTokenReserves = 1_073_000_000_000_000n,
-  virtualSolReserves = 30_000_000_000n,
-  realTokenReserves = 793_100_000_000_000n,
-  realSolReserves = 0n,
-  tokenTotalSupply = 1_000_000_000_000_000n,
-  complete = 0,
-  creatorFill = 0x42,
-  size = 81
-} = {}) {
-  const buf = new Uint8Array(size);
-  const view = new DataView(buf.buffer);
-  for (let i = 0; i < Math.min(8, discriminator.length, buf.length); i++) {
-    buf[i] = discriminator[i];
-  }
-  if (buf.length >= 16) view.setBigUint64(8, virtualTokenReserves, true);
-  if (buf.length >= 24) view.setBigUint64(16, virtualSolReserves, true);
-  if (buf.length >= 32) view.setBigUint64(24, realTokenReserves, true);
-  if (buf.length >= 40) view.setBigUint64(32, realSolReserves, true);
-  if (buf.length >= 48) view.setBigUint64(40, tokenTotalSupply, true);
-  if (buf.length >= 49) buf[48] = complete;
-  if (buf.length >= 81) buf.fill(creatorFill, 49, 81);
-  return buf;
-}
-
-function buildSyntheticFeeConfig({
-  discriminator = FEE_SHARING_DISCRIMINATOR,
-  active = 1,
-  mintFill = 0x11,
-  adminFill = 0x22,
-  adminRevoked = 1,
-  shareholders = [
-    { fill: 0xaa, bps: 7000 },
-    { fill: 0xbb, bps: 3000 }
-  ],
-  declaredCount = null,
-  truncateBytes = 0
-} = {}) {
-  const count = declaredCount ?? shareholders.length;
-  const fullLen = 80 + shareholders.length * 34;
-  const buf = new Uint8Array(Math.max(0, fullLen - truncateBytes));
-  const view = new DataView(buf.buffer);
-
-  for (let i = 0; i < Math.min(8, discriminator.length, buf.length); i++) {
-    buf[i] = discriminator[i];
-  }
-  if (buf.length > 10) buf[10] = active;
-  if (buf.length >= 43) buf.fill(mintFill, 11, 43);
-  if (buf.length >= 75) buf.fill(adminFill, 43, 75);
-  if (buf.length > 75) buf[75] = adminRevoked;
-  if (buf.length >= 80) view.setUint32(76, count, true);
-
-  for (let i = 0; i < shareholders.length; i++) {
-    const off = 80 + i * 34;
-    if (off + 34 > buf.length) break;
-    buf.fill(shareholders[i].fill, off, off + 32);
-    view.setUint16(off + 32, shareholders[i].bps, true);
-  }
-  return buf;
-}
-
-function makeMockFetch(accountsByAddress, slot = 480000000) {
-  return async (_url, init) => {
-    const body = JSON.parse(init.body);
-    const address = body.params[0];
-    const value = accountsByAddress[address] ?? null;
-    return {
-      ok: true,
-      status: 200,
-      async json() {
-        return {
-          jsonrpc: '2.0',
-          id: body.id,
-          result: {
-            context: { slot },
-            value
-          }
-        };
-      }
-    };
-  };
-}
-
-function assertLeanKernelCompiles(label, source) {
-  assert.equal(/\bsorry\b/.test(source), false, `${label} must not contain sorry`);
-  assert.equal(/\baxiom\b/.test(source), false, `${label} must not contain axiom`);
-
-  const proc = spawnSync(LEAN_BIN, ['--stdin'], {
-    input: source,
-    encoding: 'utf8',
-    env: {
-      ...process.env,
-      PATH: `${ELAN_BIN}${delimiter}${process.env.PATH ?? ''}`
-    }
-  });
-
-  assert.equal(
-    proc.status,
-    0,
-    `lean.exe failed on ${label} (status=${proc.status}):\nSTDOUT:\n${proc.stdout}\nSTDERR:\n${proc.stderr}`
-  );
-  assert.equal(proc.stderr.trim(), '', `lean.exe emitted stderr on ${label}: ${proc.stderr}`);
-}
-
-/** Simple deterministic xorshift32 PRNG for reproducible fuzz tests. */
-function makePrng(seed) {
-  let state = seed >>> 0;
-  return () => {
-    state ^= state << 13;
-    state ^= state >>> 17;
-    state ^= state << 5;
-    return state >>> 0;
-  };
-}
+import {
+  LEAN_ENV,
+  PKG_DIR,
+  assertLeanKernelCompiles,
+  buildSyntheticBondingCurve,
+  buildSyntheticFeeConfig,
+  buildSyntheticMint,
+  buildToken2022MintWithTlv,
+  makePrng,
+  makeRpcMock,
+  rpcAccount
+} from './helpers.mjs';
 
 test('1. Base58 encode/decode roundtrips Solana addresses and rejects invalid chars', () => {
   for (const preset of Object.values(PRESET_MINTS)) {
@@ -352,7 +182,7 @@ test('7. Token-2022 TLV scanner: accounts <=165B and clean Token-2022 with benig
   const cleanTlv = buildToken2022MintWithTlv({
     entries: [
       { type: 18, payload: new Uint8Array(64) }, // MetadataPointer
-      { type: 3, payload: new Uint8Array(32) } // MintCloseAuthority
+      { type: 7, payload: new Uint8Array(32) } // ImmutableOwner tag, payload size irrelevant to scan
     ],
     trailingZeroPad: 4
   });
@@ -366,35 +196,28 @@ test('7. Token-2022 TLV scanner: accounts <=165B and clean Token-2022 with benig
   assert.equal(scan.extensions[0].type, 18);
   assert.equal(scan.extensions[0].offset, 166);
   assert.equal(scan.extensions[0].length, 64);
-  assert.equal(scan.extensions[1].type, 3);
+  assert.equal(scan.extensions[1].type, 7);
   assert.equal(scan.extensions[1].offset, 234);
   assert.equal(scan.extensions[1].length, 32);
 });
 
-test('8. Token-2022 TLV scanner: flags Permanent Delegate (type 35 and TLV type 12) with exact offsets', () => {
-  const withPerm35 = buildToken2022MintWithTlv({
+test('8. Token-2022 TLV scanner: flags Permanent Delegate (TLV type 12 only) with exact offsets and decoded delegate', () => {
+  const delegate = new Uint8Array(32).fill(0x5a);
+  const withPerm12 = buildToken2022MintWithTlv({
     entries: [
       { type: 18, payload: new Uint8Array(16) }, // offset 166..185 (20 bytes)
-      { type: 35, payload: new Uint8Array(32) } // offset 186..221 (36 bytes)
+      { type: 12, payload: delegate } // offset 186..221 (36 bytes)
     ]
   });
-  const scan35 = scanToken2022Extensions(withPerm35);
-  assert.equal(scan35.malformed, false);
-  assert.equal(scan35.safe, false);
-  assert.equal(scan35.dangerous.length, 1);
-  assert.equal(scan35.dangerous[0].type, 35);
-  assert.equal(scan35.dangerous[0].label, 'Permanent Delegate');
-  assert.equal(scan35.dangerous[0].offset, 186);
-  assert.equal(scan35.dangerous[0].byteRange, '186..221');
-
-  const withPerm12 = buildToken2022MintWithTlv({
-    entries: [{ type: 12, payload: new Uint8Array(32) }]
-  });
   const scan12 = scanToken2022Extensions(withPerm12);
+  assert.equal(scan12.malformed, false);
   assert.equal(scan12.safe, false);
   assert.equal(scan12.dangerous.length, 1);
   assert.equal(scan12.dangerous[0].type, 12);
-  assert.equal(scan12.dangerous[0].offset, 166);
+  assert.equal(scan12.dangerous[0].label, 'Permanent Delegate');
+  assert.equal(scan12.dangerous[0].offset, 186);
+  assert.equal(scan12.dangerous[0].byteRange, '186..221');
+  assert.equal(scan12.dangerous[0].decoded.delegate, encodeBase58(delegate));
 });
 
 test('9. Token-2022 TLV scanner: flags Transfer Fee (type 1) and Default Account State (type 6)', () => {
@@ -652,10 +475,10 @@ test('18. Fuzz/property test: 50 deterministic randomized binary layouts match s
   }
 });
 
-test('19. inspectLiveMint integrates Token-2022 TLV scanning automatically (clean and dangerous) + FeeSharingConfig', async () => {
+test('19. inspectLiveMint: one batched RPC call, Token-2022 flags, and a valid canonical fee config', async () => {
   const bonkAddr = 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263';
   const jupAddr = 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN';
-  const feeAddr = '11111111111111111111111111111112';
+  const feeAddr = await deriveSharingConfigAddress(bonkAddr);
 
   const cleanT22 = buildToken2022MintWithTlv({
     mintOptions: { mintAuthorityOption: 0, freezeAuthorityOption: 0, isInitialized: 1, supply: 1_000_000n },
@@ -664,61 +487,50 @@ test('19. inspectLiveMint integrates Token-2022 TLV scanning automatically (clea
   const dangerousT22 = buildToken2022MintWithTlv({
     mintOptions: { mintAuthorityOption: 0, freezeAuthorityOption: 0, isInitialized: 1, supply: 1_000_000n },
     entries: [
-      { type: 35, payload: new Uint8Array(32) }, // Permanent Delegate
-      { type: 14, payload: new Uint8Array(64) } // Transfer Hook
+      { type: 12, payload: new Uint8Array(32).fill(7) }, // Permanent Delegate
+      { type: 14, payload: new Uint8Array(64).fill(9) } // Transfer Hook
     ]
   });
   const feeBytes = buildSyntheticFeeConfig({
+    mintBytes: decodeBase58(bonkAddr),
     active: 1,
     adminRevoked: 1,
     shareholders: [{ fill: 0x55, bps: 10000 }]
   });
 
-  const mockFetch = makeMockFetch(
+  const mockFetch = makeRpcMock(
     {
-      [bonkAddr]: {
-        data: [Buffer.from(cleanT22).toString('base64'), 'base64'],
-        owner: TOKEN_2022_PROGRAM_ID,
-        lamports: 1000000,
-        executable: false
-      },
-      [jupAddr]: {
-        data: [Buffer.from(dangerousT22).toString('base64'), 'base64'],
-        owner: TOKEN_2022_PROGRAM_ID,
-        lamports: 1000000,
-        executable: false
-      },
-      [feeAddr]: {
-        data: [Buffer.from(feeBytes).toString('base64'), 'base64'],
-        owner: 'pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ',
-        lamports: 1000000,
-        executable: false
-      }
+      [bonkAddr]: rpcAccount(cleanT22, TOKEN_2022_PROGRAM_ID),
+      [jupAddr]: rpcAccount(dangerousT22, TOKEN_2022_PROGRAM_ID),
+      [feeAddr]: rpcAccount(feeBytes, PUMP_FEE_PROGRAM_ID)
     },
-    481234567
+    { slot: 481234567 }
   );
 
-  const cleanReport = await inspectLiveMint(bonkAddr, {
-    fetchImpl: mockFetch,
-    feeConfigAddress: feeAddr
-  });
+  const cleanReport = await inspectLiveMint(bonkAddr, { fetchImpl: mockFetch });
+  assert.equal(mockFetch.calls.length, 1, 'mint and fee config come from one getMultipleAccounts call');
+  assert.deepEqual(mockFetch.calls[0].params[0], [bonkAddr, feeAddr]);
   assert.equal(cleanReport.ok, true);
   assert.equal(cleanReport.program, 'Token-2022');
-  assert.equal(cleanReport.extensionsDecoded.safe, true);
-  assert.equal(cleanReport.feeConfigDecoded.validSum, true);
-  assert.equal(cleanReport.checks.length, 9);
-  assert.ok(cleanReport.checks.every((c) => c.passed));
+  assert.equal(cleanReport.slot, 481234567);
+  assert.equal(cleanReport.extensionScanStatus, 'clean');
+  assert.equal(cleanReport.feeConfigStatus, 'valid');
+  assert.equal(cleanReport.pumpFeeSharing.canonicalPdaVerified, true);
+  assert.equal(cleanReport.pumpFeeSharing.decoded.totalBps, 10000);
+  assert.deepEqual(cleanReport.flags, []);
   assert.ok(cleanReport.leanSource.includes('theorem observed_strict_token2022_safe'));
   assert.ok(cleanReport.leanSource.includes('theorem observed_fee_admin_locked'));
+  assert.equal('verdict' in cleanReport, false);
 
   const dangerReport = await inspectLiveMint(jupAddr, { fetchImpl: mockFetch });
   assert.equal(dangerReport.ok, true);
-  assert.equal(dangerReport.extensionsDecoded.safe, false);
-  assert.equal(dangerReport.extensionsDecoded.dangerous.length, 2);
-  const extCheck = dangerReport.checks.find((c) => c.id === 'token2022_extensions');
-  assert.equal(extCheck.passed, false);
-  assert.match(extCheck.detail, /Permanent Delegate/);
-  assert.match(extCheck.detail, /Transfer Hook/);
+  assert.equal(dangerReport.extensionScanStatus, 'flagged');
+  assert.equal(dangerReport.feeConfigStatus, 'absent');
+  assert.equal(dangerReport.extensions.permanentDelegate.active, true);
+  assert.equal(dangerReport.extensions.transferHook.programId, encodeBase58(new Uint8Array(32).fill(9)));
+  const ids = dangerReport.flags.map((f) => f.id);
+  assert.ok(ids.includes('permanent_delegate_active'));
+  assert.ok(ids.includes('transfer_hook_active'));
   assert.ok(dangerReport.leanSource.includes('theorem observed_permanent_delegate_flagged'));
   assert.ok(dangerReport.leanSource.includes('theorem observed_transfer_hook_flagged'));
 });
@@ -733,21 +545,30 @@ test('20. inspectLiveMint falls back explicitly to cached-snapshot for presets w
   assert.equal(fallback.ok, true);
   assert.equal(fallback.source, 'cached-snapshot');
   assert.equal(fallback.program, 'SPL Token');
-  assert.equal(fallback.mintDecoded.mintRevoked, false);
-  assert.equal(fallback.mintDecoded.freezeRevoked, false);
-  assert.match(fallback.fallbackReason, /ECONNREFUSED/);
+  assert.equal(fallback.mint.mintAuthorityRevoked, false);
+  assert.equal(fallback.mint.freezeAuthorityRevoked, false);
+  assert.equal(fallback.feeConfigStatus, 'fetch-failed');
+  assert.match(fallback.fallbackReason, /network error/);
+
+  const strict = await inspectLiveMint(usdcAddr, { fetchImpl: failingFetch, fallback: 'none' });
+  assert.equal(strict.ok, false);
+  assert.equal(strict.errorCode, 'RPC_UNAVAILABLE');
+  assert.equal(strict.httpStatus, 503);
+  assert.equal(strict.retryAfter, 5);
 
   const nonPreset = await inspectLiveMint(SPL_TOKEN_PROGRAM_ID, { fetchImpl: failingFetch });
   assert.equal(nonPreset.ok, false);
-  assert.equal(nonPreset.source, 'error');
+  assert.equal(nonPreset.httpStatus, 503);
 
   const invalid = await inspectLiveMint('bad-address', { fetchImpl: failingFetch });
   assert.equal(invalid.ok, false);
+  assert.equal(invalid.errorCode, 'INVALID_ADDRESS');
+  assert.equal(invalid.httpStatus, 400);
 
-  const notFound = await inspectLiveMint(SPL_TOKEN_PROGRAM_ID, {
-    fetchImpl: makeMockFetch({})
-  });
+  const notFound = await inspectLiveMint(SPL_TOKEN_PROGRAM_ID, { fetchImpl: makeRpcMock({}) });
   assert.equal(notFound.ok, false);
+  assert.equal(notFound.errorCode, 'MINT_NOT_FOUND');
+  assert.equal(notFound.httpStatus, 404);
   assert.match(notFound.error, /not found/i);
 });
 
@@ -813,7 +634,7 @@ test('22. Real lean.exe --stdin kernel verification: Token-2022 extension proofs
   const dangerBuf = buildToken2022MintWithTlv({
     mintOptions: { mintAuthorityOption: 0, freezeAuthorityOption: 0, isInitialized: 1 },
     entries: [
-      { type: 35, payload: new Uint8Array(32) },
+      { type: 12, payload: new Uint8Array(32).fill(3) },
       { type: 1, payload: new Uint8Array(108) },
       { type: 6, payload: new Uint8Array(1) },
       { type: 14, payload: new Uint8Array(64) }
@@ -857,7 +678,8 @@ test('23. CLI --emit-lean writes valid Lean proof file against unreachable RPC f
     );
     assert.equal(proc.status, 0, `CLI failed: ${proc.stderr}`);
     assert.match(proc.stdout, /Source:\s+cached-snapshot/);
-    assert.match(proc.stdout, /\[PASS\] Mint authority revoked/);
+    assert.match(proc.stdout, /Mint authority:\s+revoked/);
+    assert.doesNotMatch(proc.stdout, /\[(PASS|FAIL)\]/);
     assert.equal(existsSync(outFile), true);
     const leanText = readFileSync(outFile, 'utf8');
     assert.match(leanText, /theorem observed_mint_safe/);
@@ -879,11 +701,11 @@ test('24. CLI --json prints valid machine-readable CI report', () => {
   assert.equal(proc.status, 0, `CLI --json failed: ${proc.stderr}`);
   const parsed = JSON.parse(proc.stdout);
   assert.equal(parsed.ok, true);
-  assert.equal(parsed.mint, 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v');
+  assert.equal(parsed.address, 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v');
   assert.equal(parsed.source, 'cached-snapshot');
-  assert.equal(parsed.mintDecoded.mintRevoked, false);
-  assert.equal(parsed.mintDecoded.freezeRevoked, false);
-  assert.ok(Array.isArray(parsed.checks));
+  assert.equal(parsed.mint.mintAuthorityRevoked, false);
+  assert.equal(parsed.mint.freezeAuthorityRevoked, false);
+  assert.ok(Array.isArray(parsed.flags));
   assert.ok(parsed.leanSource.includes('theorem observed_mint_not_fully_revoked'));
 });
 
@@ -894,10 +716,7 @@ test('25. CLI --verify executes real lean.exe kernel and reports exitCode=0 and 
     {
       cwd: PKG_DIR,
       encoding: 'utf8',
-      env: {
-        ...process.env,
-        PATH: `${ELAN_BIN}${delimiter}${process.env.PATH ?? ''}`
-      }
+      env: LEAN_ENV
     }
   );
   assert.equal(procText.status, 0, `CLI --verify failed: ${procText.stderr}`);
@@ -909,10 +728,7 @@ test('25. CLI --verify executes real lean.exe kernel and reports exitCode=0 and 
     {
       cwd: PKG_DIR,
       encoding: 'utf8',
-      env: {
-        ...process.env,
-        PATH: `${ELAN_BIN}${delimiter}${process.env.PATH ?? ''}`
-      }
+      env: LEAN_ENV
     }
   );
   assert.equal(procJson.status, 0, `CLI --verify --json failed: ${procJson.stderr}`);

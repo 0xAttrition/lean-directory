@@ -1,6 +1,6 @@
 {
   "name": "@leansvm/agent-guard",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "Lean 4 formal verification guardrails and MCP server for Solana AI-agent money math.",
   "license": "MIT",
   "type": "module",

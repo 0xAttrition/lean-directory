@@ -83,6 +83,7 @@ async function boot() {
   document.body.dataset.phase = 'ready';
   example();
   templates();
+  programs();
 }
 
 function down(reason) {
@@ -191,6 +192,28 @@ async function templates() {
   }));
 }
 $('init-btn').addEventListener('click', () => copy($('init-cmd').textContent));
+
+/* ---------------- attested programs: GET /v1/programs, the empty state shown as it is ---------------- */
+async function programs() {
+  let list = null;
+  try { list = (await get('/v1/programs')).programs; } catch { /* the row below says so */ }
+  const attested = list ? list.filter((p) => p.ciReproduced).length : 0;
+  const count = plural(attested, 'attested program', 'attested programs');
+  $('ep-programs').textContent = list
+    ? `${plural(list.length, 'submitted program', 'submitted programs')}, ${attested} reproduced by CI. Each entry carries ciReproduced true or false.`
+    : 'Submitted program attestations. Each entry carries ciReproduced true or false.';
+  const rows = (list ?? []).map((p) => `<li data-q="${esc([p.name, p.programId, p.method, 'program'].join(' ').toLowerCase())}"><a class="row" href="${esc(`${API}/v1/programs/${encodeURIComponent(p.programId)}`)}" target="_blank" rel="noopener" data-label="${esc(p.name)}">
+      <span class="c-name"><span class="leaf">${esc(p.name)}</span></span>
+      <span class="c-desc mono">${esc(p.programId)}</span>
+      <span class="c-cat">${esc(p.method)}</span>
+      <span class="c-num">${p.ciReproduced ? 'CI' : 'self-attested'}</span>
+    </a></li>`);
+  $('prog-rows').innerHTML = rows.join('') || `<li data-q="attested programs"><div class="row">
+      <span class="c-name">${list ? count : 'Could not load programs'}</span>
+      <span class="c-desc">${list ? 'Submit one with registry/CONTRIBUTING-PROGRAM.md' : ''}</span>
+    </div></li>`;
+  filter();
+}
 
 /* ---------------- search ---------------- */
 function filter() {

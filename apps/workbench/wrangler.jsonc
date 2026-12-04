@@ -10,8 +10,11 @@
     "binding": "ASSETS",
     "not_found_handling": "404-page"
   },
+  // SOLANA_RPC_URL is a secret (wrangler secret put SOLANA_RPC_URL), never a var; without it the
+  // Worker falls back to the public mainnet endpoint.
   "vars": {
     "PUBLIC_ORIGIN": "https://lean.directory",
-    "SOLANA_RPC_URL": "https://api.mainnet-beta.solana.com"
+    "SOLANA_CLUSTER": "mainnet-beta",
+    "OTTERSEC_VERIFY_API_URL": "https://verify.osec.io"
   }
 }

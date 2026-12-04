@@ -1,10 +1,12 @@
-// Local Node 24 dev server for LeanSVM Workbench (serves public/ + identical /api/* routes)
+// Local Node 24 dev server for Lean Directory: serves public/ and hands /api/*, /v1/* and /mcp to the
+// same handleApiRequest the Worker runs. Bodies are streamed through, so the Worker's body-limit.mjs
+// caps (64 KB API, 128 KB MCP) apply here too, with or without Content-Length.
 import http from 'node:http';
-import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { Readable } from 'node:stream';
+import { readFileSync, existsSync, statSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
-import { handleApiRequest } from '../src/worker.mjs';
+import { handleApiRequest, isApiPath } from '../src/worker.mjs';
 
-const ROOT = resolve(import.meta.dirname, '..', '..', '..');
 const PUBLIC_DIR = resolve(import.meta.dirname, '..', 'public');
 const PORT = Number(process.env.PORT || 4321);
 
@@ -18,48 +20,18 @@ const MIME = {
   '.png': 'image/png',
 };
 
-function countTheoremsIn(relDir) {
-  let n = 0;
-  const dir = join(ROOT, relDir);
-  if (!existsSync(dir)) return 0;
-  const walk = (d) => {
-    for (const entry of readdirSync(d)) {
-      if (entry === '.lake' || entry === 'node_modules' || entry === 'mutations') continue;
-      const p = join(d, entry);
-      const st = statSync(p);
-      if (st.isDirectory()) walk(p);
-      else if (entry.endsWith('.lean')) {
-        const src = readFileSync(p, 'utf8').replace(/\/-[\s\S]*?-\//g, '').replace(/--.*$/gm, '');
-        const m = src.match(/^\s*(?:theorem|lemma)\s+/gm);
-        if (m) n += m.length;
-      }
-    }
-  };
-  walk(dir);
-  return n;
-}
-
-const theoremCounts = {
-  mintProof: countTheoremsIn('packages/mint-proof'),
-  agentGuard: countTheoremsIn('packages/agent-guard'),
-  vaultSpecs: countTheoremsIn('packages/vault-specs'),
-  borshLean: countTheoremsIn('packages/borsh-lean'),
-  svmModel: countTheoremsIn('packages/svm-model'),
-};
-
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || '/', `http://127.0.0.1:${PORT}`);
 
-  if (url.pathname.startsWith('/api/') || url.pathname === '/v1' || url.pathname.startsWith('/v1/')) {
-    const chunks = [];
-    for await (const c of req) chunks.push(c);
-    const body = chunks.length ? Buffer.concat(chunks) : undefined;
+  if (isApiPath(url.pathname)) {
+    const hasBody = req.method !== 'GET' && req.method !== 'HEAD';
     const webReq = new Request(url.toString(), {
       method: req.method,
-      headers: req.headers,
-      body: req.method === 'GET' || req.method === 'HEAD' ? undefined : body,
+      headers: Object.entries(req.headers).flatMap(([k, v]) => (Array.isArray(v) ? v.map((x) => [k, x]) : [[k, v]])),
+      body: hasBody ? Readable.toWeb(req) : undefined,
+      duplex: hasBody ? 'half' : undefined,
     });
-    const webRes = await handleApiRequest(webReq, process.env, { theoremCounts });
+    const webRes = await handleApiRequest(webReq, process.env);
     res.writeHead(webRes.status, Object.fromEntries(webRes.headers.entries()));
     res.end(Buffer.from(await webRes.arrayBuffer()));
     return;
@@ -83,5 +55,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, '127.0.0.1', () => {
-  console.log(`LeanSVM Workbench listening at http://127.0.0.1:${PORT} (theorems: ${JSON.stringify(theoremCounts)})`);
+  console.log(`Lean Directory dev server listening at http://127.0.0.1:${PORT}`);
 });

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lean Directory · The permissionless API for Lean on Solana.</title>
 <meta property="og:title" content="Lean Directory">
-<meta property="og:description" content="The permissionless API for Lean on Solana. Build verified Solana programs on proven Lean libraries.">
+<meta property="og:description" content="The permissionless API for Lean on Solana. Kernel-checked Lean 4 specs for Solana and live on-chain checks, served by one open API.">
 <meta property="og:url" content="https://lean.directory/">
 <meta property="og:image" content="https://lean.directory/og.png">
 <meta property="og:type" content="website">
@@ -42,7 +42,7 @@
   </nav>
   <div class="hero">
     <h1 class="headline" id="headline"><span class="sk sk-h1"></span><span class="sk sk-h1 sk-short"></span></h1>
-    <p class="lede" id="lede">Build verified Solana programs on proven Lean libraries, served by one open API.</p>
+    <p class="lede" id="lede">Kernel-checked Lean 4 specs for Solana and live on-chain checks, served by one open API.</p>
     <div class="down-help" id="down-help" hidden>
       <button class="btn" type="button" id="retry">Try again</button>
     </div>
@@ -115,7 +115,7 @@
   <section class="sec" id="endpoints" aria-labelledby="ep-h">
     <div class="sec-head">
       <h2 class="sec-h" id="ep-h">Endpoints</h2>
-      <p class="sec-p">Each one is a GET request that returns JSON. Base URL <code id="base-url"></code></p>
+      <p class="sec-p">Most are GET requests that return JSON. The firewall check and MCP take a POST body. Base URL <code id="base-url"></code></p>
     </div>
     <ul class="table eps">
       <li><a class="row" data-href="/v1" target="_blank" rel="noopener"><span class="c-name mono">/v1</span><span class="c-what">The index: toolchain, totals, registry digest and template names.</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a></li>
@@ -125,6 +125,12 @@
       <li><a class="row" data-href="/v1/init?template=full" target="_blank" rel="noopener"><span class="c-name mono">/v1/init?template=</span><span class="c-what">A starter Lake project as a list of files, pinned to Core source hashes.</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a></li>
       <li><a class="row" data-href="/v1/diff/svm-model" target="_blank" rel="noopener"><span class="c-name mono">/v1/diff/:slug</span><span class="c-what">Changes between two versions, with a breaking flag and migration notes.</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a></li>
       <li><a class="row" data-href="/v1/schema" target="_blank" rel="noopener"><span class="c-name mono">/v1/schema</span><span class="c-what">The JSON Schema for a tool manifest, with the acceptance rules.</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a></li>
+      <li><a class="row" data-href="/v1/mint/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" target="_blank" rel="noopener"><span class="c-name mono">/v1/mint/:address</span><span class="c-what">Live SPL Token and Token-2022 mint facts and risk flags, read over RPC by a JS mirror of MintProof. Add <code>includeLean=1</code> for a certificate you compile with <code>lean</code>.</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a></li>
+      <li><a class="row" data-href="/v1/programs" target="_blank" rel="noopener"><span class="c-name mono">/v1/programs</span><span class="c-what" id="ep-programs">Submitted program attestations. Each entry carries ciReproduced true or false.</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a></li>
+      <li><a class="row" data-href="/v1/programs/TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA" target="_blank" rel="noopener"><span class="c-name mono">/v1/programs/:programId</span><span class="c-what">OtterSec verified-build status, on-chain upgrade authority, and whether a CI-reproduced proof matches the live bytecode.</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a></li>
+      <li><a class="row" data-href="/v1/programs/TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA/badge.svg" target="_blank" rel="noopener"><span class="c-name mono">/v1/programs/:programId/badge.svg</span><span class="c-what">Status badge naming the proven scope and whether the program is upgradeable. Never green without a CI-reproduced proof.</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a></li>
+      <li><div class="row"><span class="c-name mono">POST /v1/firewall/check</span><span class="c-what">Static pre-sign check on top-level Solana transaction instructions. No RPC; prefer <code>lean-solana firewall</code> to keep transactions local.</span><span></span></div></li>
+      <li><div class="row"><span class="c-name mono">POST /mcp</span><span class="c-what">Stateless Streamable HTTP MCP server with the registry, mint, program and transaction tools.</span><span></span></div></li>
     </ul>
   </section>
 
@@ -141,6 +147,8 @@
         <span class="c-num">Theorems</span>
       </div>
       <ul class="table" id="core-rows">
+        <li class="row-sk"><span class="sk sk-name"></span><span class="sk sk-num"></span></li>
+        <li class="row-sk"><span class="sk sk-name"></span><span class="sk sk-num"></span></li>
         <li class="row-sk"><span class="sk sk-name"></span><span class="sk sk-num"></span></li>
         <li class="row-sk"><span class="sk sk-name"></span><span class="sk sk-num"></span></li>
         <li class="row-sk"><span class="sk sk-name"></span><span class="sk sk-num"></span></li>
@@ -175,6 +183,17 @@
         <li class="row-sk"><span class="sk sk-name"></span><span class="sk sk-num"></span></li>
         <li class="row-sk"><span class="sk sk-name"></span><span class="sk sk-num"></span></li>
         <li class="row-sk"><span class="sk sk-name"></span><span class="sk sk-num"></span></li>
+        <li class="row-sk"><span class="sk sk-name"></span><span class="sk sk-num"></span></li>
+      </ul>
+    </div>
+
+    <div class="group" data-list="prog">
+      <div class="group-head">
+        <div class="group-title"><h3>Attested programs</h3><p id="prog-sub">Submitted programs. CI means CI reproduced the build and the <code>lean-solana prove</code> run; self-attested means it has not</p></div>
+        <span class="c-cat">Method</span>
+        <span class="c-num">Status</span>
+      </div>
+      <ul class="table" id="prog-rows">
         <li class="row-sk"><span class="sk sk-name"></span><span class="sk sk-num"></span></li>
       </ul>
     </div>

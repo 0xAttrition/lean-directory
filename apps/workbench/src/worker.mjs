@@ -1,22 +1,25 @@
 // Lean Directory Cloudflare Worker & shared API router
-import { inspectLiveMint } from '../../../packages/mint-proof/src/index.mjs';
 import {
-  INVARIANTS,
   DEMO_BUGGY_DIFFS,
   checkMoneyInvariants,
   verifyTxPolicy,
   scanSourceForMoneyBugs,
   generateMcpConfig,
+  evaluateTxFirewall,
 } from '../../../packages/agent-guard/src/index.mjs';
-import {
-  VAULT_SPECS,
-  VAULT_MUTATIONS,
-  THEOREM_COUNT as VAULT_THEOREM_COUNT,
-  evaluateVaultConfig,
-} from '../../../packages/vault-specs/src/index.mjs';
+import { VAULT_SPECS, VAULT_MUTATIONS, evaluateVaultConfig } from '../../../packages/vault-specs/src/index.mjs';
+import { handleMcpRequest } from '../../../packages/mcp/src/index.mjs';
 import { REGISTRY } from '../../../registry/index.mjs';
+import { PROGRAMS_INDEX } from '../../../registry/programs.index.mjs';
 import { TOOL_SCHEMA } from '../../../registry/schema.mjs';
 import { VALID_TEMPLATES, buildStarterProject, buildToolDiff } from '../../../registry/templates.mjs';
+import { readJsonLimited } from './body-limit.mjs';
+import { handleMintRequest, mintCacheKey } from './mint-route.mjs';
+import { handleProgramsRequest, programCacheKey } from './programs.mjs';
+import { createUpstreamBudget } from './upstream-budget.mjs';
+
+// One upstream budget per isolate, shared by /v1/mint, /api/inspect, /v1/programs and /mcp.
+let isolateBudget = null;
 
 const JSON_HEADERS = {
   'content-type': 'application/json; charset=utf-8',
@@ -31,14 +34,24 @@ function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: JSON_HEADERS });
 }
 
-export function buildPackagesPayload({ theoremCounts } = {}) {
-  const core = REGISTRY.tools.filter((t) => t.tier === 'core');
-  const totalTheorems = theoremCounts
-    ? Object.values(theoremCounts).reduce((a, b) => a + b, 0)
-    : REGISTRY.stats.totalTheorems;
+/** Paths the Worker answers itself; everything else is a static asset. dev-server.mjs uses the same test. */
+export const isApiPath = (p) => p === '/mcp' || p === '/v1' || p.startsWith('/v1/') || p.startsWith('/api/');
 
+const DEMO_POST_ROUTES = {
+  '/api/vault-check': (body) =>
+    json({ ok: true, ...evaluateVaultConfig(Array.isArray(body.mutations) ? body.mutations.map(String) : []) }),
+  '/api/guard-check': (body) => json(checkMoneyInvariants(body)),
+  '/api/guard-scan': (body) =>
+    typeof body.source !== 'string'
+      ? json({ ok: false, error: 'Provide { source: string, filename?: string }' }, 400)
+      : json(scanSourceForMoneyBugs(body.source, typeof body.filename === 'string' ? body.filename : 'input.ts')),
+  '/api/tx-policy': (body) => json(verifyTxPolicy(body)),
+};
+
+export function buildPackagesPayload() {
+  const core = REGISTRY.tools.filter((t) => t.tier === 'core');
   return {
-    totalTheorems,
+    totalTheorems: REGISTRY.stats.totalTheorems,
     totalTools: REGISTRY.stats.totalTools,
     coreTools: REGISTRY.stats.coreTools,
     ecosystemTools: REGISTRY.stats.ecosystemTools,
@@ -64,11 +77,6 @@ export function buildPackagesPayload({ theoremCounts } = {}) {
         stage: 'Spec phase',
       },
       {
-        name: '@leansvm/tx-verify',
-        summary: 'Formal Solana v0/v1 transaction byte parser proving an unsigned tx cannot silently drain SOL or grant delegates.',
-        stage: 'Spec phase',
-      },
-      {
         name: '@leansvm/invariant-wallet',
         summary: 'Prompt-injection-proof spending policies compiled to Lean 4 for autonomous Solana agent wallets and x402 payments.',
         stage: 'Research',
@@ -84,9 +92,34 @@ export function buildPackagesPayload({ theoremCounts } = {}) {
 export async function handleApiRequest(request, env = {}, opts = {}) {
   const url = new URL(request.url);
   const path = url.pathname;
+  const upstream = {
+    fetchImpl: opts.fetchImpl ?? (isolateBudget ??= createUpstreamBudget()),
+    cache: opts.cache ?? globalThis.caches?.default ?? null,
+    entries: PROGRAMS_INDEX.entries,
+  };
+
+  // Before the generic OPTIONS answer: the MCP preflight must allow the protocol header.
+  if (path === '/mcp') {
+    return handleMcpRequest(request, env, { ...upstream, readJsonLimited, mintCacheKey, programCacheKey });
+  }
 
   if (request.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: JSON_HEADERS });
+  }
+
+  // GET /v1/mint/:address and the legacy GET /api/inspect?mint= share one handler.
+  const mintRes = await handleMintRequest(request, env, upstream);
+  if (mintRes) return mintRes;
+
+  const programsRes = await handleProgramsRequest(request, env, upstream);
+  if (programsRes) return programsRes;
+
+  if (path === '/v1/firewall/check' && request.method === 'POST') {
+    const body = await readJsonLimited(request);
+    if (!body.ok) return json({ ok: false, error: body.error }, body.status);
+    // Stateless and RPC-free: resolveAltsViaRpc is refused by the validator.
+    const result = evaluateTxFirewall(body.value);
+    return json(result, result.inputError ? 400 : 200);
   }
 
   // =========================================================================
@@ -179,7 +212,7 @@ export async function handleApiRequest(request, env = {}, opts = {}) {
   }
 
   if (path === '/api/health' && request.method === 'GET') {
-    const payload = buildPackagesPayload({ theoremCounts: opts.theoremCounts });
+    const payload = buildPackagesPayload();
     return json({
       ok: true,
       packages: payload.packages.length,
@@ -190,69 +223,16 @@ export async function handleApiRequest(request, env = {}, opts = {}) {
   }
 
   if (path === '/api/packages' && request.method === 'GET') {
-    return json(buildPackagesPayload({ theoremCounts: opts.theoremCounts }));
+    return json(buildPackagesPayload());
   }
 
-  if (path === '/api/inspect' && request.method === 'GET') {
-    const mint = (url.searchParams.get('mint') || '').trim();
-    if (!mint || mint.length < 32 || mint.length > 48) {
-      return json({ ok: false, error: 'Provide a valid base58 Solana mint address (32–48 chars).' }, 400);
-    }
-    const rpcUrl = env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com';
-    try {
-      const result = await inspectLiveMint(mint, { rpcUrl, fetchImpl: opts.fetchImpl || fetch });
-      return json(result, result.ok ? 200 : 400);
-    } catch (err) {
-      return json({ ok: false, error: err?.message || 'RPC inspection failed' }, 502);
-    }
-  }
-
-  if (path === '/api/vault-check' && request.method === 'POST') {
-    let body = {};
-    try {
-      body = await request.json();
-    } catch {
-      return json({ ok: false, error: 'Invalid JSON body' }, 400);
-    }
-    const mutations = Array.isArray(body.mutations) ? body.mutations.map(String) : [];
-    const result = evaluateVaultConfig(mutations);
-    return json({ ok: true, ...result });
-  }
-
-  if (path === '/api/guard-check' && request.method === 'POST') {
-    let body = {};
-    try {
-      body = await request.json();
-    } catch {
-      return json({ ok: false, error: 'Invalid JSON body' }, 400);
-    }
-    const result = checkMoneyInvariants(body);
-    return json(result);
-  }
-
-  if (path === '/api/guard-scan' && request.method === 'POST') {
-    let body = {};
-    try {
-      body = await request.json();
-    } catch {
-      return json({ ok: false, error: 'Invalid JSON body' }, 400);
-    }
-    if (typeof body.source !== 'string') {
-      return json({ ok: false, error: 'Provide { source: string, filename?: string }' }, 400);
-    }
-    const result = scanSourceForMoneyBugs(body.source, typeof body.filename === 'string' ? body.filename : 'input.ts');
-    return json(result);
-  }
-
-  if (path === '/api/tx-policy' && request.method === 'POST') {
-    let body = {};
-    try {
-      body = await request.json();
-    } catch {
-      return json({ ok: false, error: 'Invalid JSON body' }, 400);
-    }
-    const result = verifyTxPolicy(body);
-    return json(result);
+  // Workbench demo POST routes: every body goes through the streamed 64 KB cap before JSON parsing.
+  const demoRoute = DEMO_POST_ROUTES[path];
+  if (demoRoute && request.method === 'POST') {
+    const body = await readJsonLimited(request);
+    if (!body.ok) return json({ ok: false, error: body.error }, body.status);
+    const value = body.value && typeof body.value === 'object' ? body.value : {};
+    return demoRoute(value);
   }
 
   return json({ ok: false, error: 'Not found' }, 404);
@@ -261,7 +241,7 @@ export async function handleApiRequest(request, env = {}, opts = {}) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname.startsWith('/api/') || url.pathname === '/v1' || url.pathname.startsWith('/v1/')) {
+    if (isApiPath(url.pathname)) {
       return handleApiRequest(request, env);
     }
     if (env.ASSETS) {

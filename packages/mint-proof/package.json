@@ -1,6 +1,6 @@
 {
   "name": "@leansvm/mint-proof",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "Lean 4 verified binary decoders and safety theorems for Solana SPL Token / Token-2022 Mints, TLV extensions, and pump.fun BondingCurve / FeeSharingConfig accounts.",
   "type": "module",
   "license": "MIT",
@@ -12,7 +12,7 @@
     "leansvm-mint-proof": "./bin/cli.mjs"
   },
   "scripts": {
-    "test": "node --test test/mint-proof.test.mjs",
+    "test": "node --test test/*.test.mjs",
     "build:lean": "lake build"
   },
   "keywords": [

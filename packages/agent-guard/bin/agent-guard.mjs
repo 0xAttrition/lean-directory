@@ -14,6 +14,8 @@ import {
   inspectAiDiff,
   generatePreCommitHook,
   generateMcpConfig,
+  evaluateTxFirewall,
+  FIREWALL_DEFAULT_POLICY,
 } from "../src/index.mjs";
 
 const MCP_PROTOCOL_VERSION = "2024-11-05";
@@ -489,7 +491,7 @@ const MCP_TOOLS = [
       properties: {
         category: {
           type: "string",
-          enum: ["money-math", "slippage", "lease", "transaction", "reconciliation"],
+          enum: ["money-math", "slippage", "lease", "transaction", "reconciliation", "wire-format", "firewall"],
           description: "Optional invariant category filter.",
         },
       },
@@ -557,6 +559,36 @@ const MCP_TOOLS = [
       required: ["amountLamports", "maxTxLamports", "programId", "allowedPrograms", "dest", "withdrawTo"],
     },
   },
+  {
+    name: "check_transaction_firewall",
+    description:
+      "Decode a serialized legacy or v0 Solana transaction (base64, base58 or hex, max 2048 bytes) and check its top-level instructions against a pre-sign policy backed by AgentGuard.Firewall: durable nonce plus an authority operation or upgrade always blocks, unknown or malformed instructions on System/Stake/Loader/Token/Token-2022/ComputeBudget always block, lamport outflow from tracked accounts (transfers, account creation, payer rent, withdrawals, splits, merges, native-token transfers, closes and sweeps) is capped, debits whose amount depends on on-chain state block unless debitBounds supplies a bound, the signer keeps the rent floor, and by default only those six programs are allowed and authority changes, authority initialisation, closes, approvals and burns block. Trust limits: top-level instructions only, CPI inner instructions are not inspected; lookup table contents, debit bounds and signer balance are taken from the caller; fees and token amounts are not modelled. Best verdict is no_top_level_violation, never safe. Runs locally with no RPC.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        transaction: { type: "string", description: "Serialized transaction (signed or with zeroed signatures)." },
+        encoding: { type: "string", enum: ["base64", "base58", "hex"], description: "Default base64." },
+        signer: { type: "string", description: "Signer whose funds are protected; defaults to the fee payer." },
+        signerBalanceLamports: { type: ["string", "integer"], description: "Signer balance; required for the rent-floor check when the signer pays lamports." },
+        trackedAccounts: { type: "array", items: { type: "string" }, description: "Extra accounts whose debits count toward the cap (nonce, stake or token accounts, multisig authorities). Max 16." },
+        debitBounds: {
+          type: "object",
+          additionalProperties: { type: ["string", "integer"] },
+          description: "Instruction index -> upper bound in lamports for a debit whose amount depends on on-chain state (closes, sweeps, merges, payer rent). The response lists which instructions need one under needsDebitBounds. Max 64.",
+        },
+        addressLookupTables: {
+          type: "object",
+          additionalProperties: { type: "array", items: { type: "string" } },
+          description: "Lookup table address -> its full ordered address list. Max 16 tables x 256 addresses.",
+        },
+        policy: {
+          type: "object",
+          description: `Policy overrides. Defaults: ${JSON.stringify(FIREWALL_DEFAULT_POLICY)}. Unknown keys are rejected.`,
+        },
+      },
+      required: ["transaction"],
+    },
+  },
 ];
 
 function handleToolCall(name, args = {}) {
@@ -622,6 +654,14 @@ function handleToolCall(name, args = {}) {
         content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
         structuredContent: result,
         isError: false,
+      };
+    }
+    case "check_transaction_firewall": {
+      const result = evaluateTxFirewall(args);
+      return {
+        content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
+        structuredContent: result,
+        isError: result.inputError === true,
       };
     }
     default:
@@ -793,6 +833,73 @@ function cmdMcp() {
   });
 }
 
+const FIREWALL_VALUE_FLAGS = ["request", "encoding", "signer", "balance", "track", "alts", "max-outflow", "min-rent", "allow"];
+
+export function cmdFirewall(args) {
+  // --json is boolean: strip it first so parseFlags cannot take the next token as its value.
+  const flags = parseFlags(args.filter((a) => a !== "--json"));
+  if (args.includes("--json")) flags.json = true;
+  // A misspelled policy flag must not silently fall back to the default policy.
+  for (const [key, value] of Object.entries(flags)) {
+    if (key === "_") continue;
+    const err = key === "json"
+      ? (value === true ? null : `--json takes no value`)
+      : !FIREWALL_VALUE_FLAGS.includes(key) ? `unknown option --${key}`
+      : typeof value !== "string" ? `--${key} needs a value` : null;
+    if (err) {
+      process.stderr.write(`FAIL ${err}\n`);
+      return 1;
+    }
+  }
+  if (flags._.length > 1) {
+    process.stderr.write(`FAIL unexpected argument ${flags._[1]}\n`);
+    return 1;
+  }
+  let request;
+  try {
+    request = typeof flags.request === "string" ? JSON.parse(fs.readFileSync(flags.request, "utf8")) : {};
+    if (flags._[0]) request.transaction = flags._[0];
+    if (typeof flags.encoding === "string") request.encoding = flags.encoding;
+    if (typeof flags.signer === "string") request.signer = flags.signer;
+    if (typeof flags.balance === "string") request.signerBalanceLamports = flags.balance;
+    if (typeof flags.track === "string") request.trackedAccounts = flags.track.split(",");
+    if (typeof flags.alts === "string") request.addressLookupTables = JSON.parse(fs.readFileSync(flags.alts, "utf8"));
+    const policy = { ...(request.policy ?? {}) };
+    if (typeof flags["max-outflow"] === "string") policy.maxTotalOutflowLamports = flags["max-outflow"];
+    if (typeof flags["min-rent"] === "string") policy.minRentFloorLamports = flags["min-rent"];
+    // Replaces the default allowlist (the six decoded programs).
+    if (typeof flags.allow === "string") policy.allowedPrograms = flags.allow.split(",");
+    request.policy = policy;
+  } catch (err) {
+    process.stderr.write(`FAIL could not read firewall request: ${err.message}\n`);
+    return 1;
+  }
+
+  const result = evaluateTxFirewall(request);
+  if (flags.json) {
+    process.stdout.write(JSON.stringify(result, null, 2) + "\n");
+    return result.ok ? 0 : 1;
+  }
+  if (result.inputError) {
+    for (const e of result.errors) process.stderr.write(`FAIL ${e}\n`);
+    return 1;
+  }
+  process.stdout.write(`${result.version} transaction, ${result.instructions.length} top-level instruction(s), signer ${result.signer}\n`);
+  for (const ix of result.instructions) {
+    const amount = ix.lamportsOut ?? "an unknown amount (pass debitBounds)";
+    const out = ix.lamportsOut !== "0" ? ` debits ${amount} from ${ix.sourceAccount ?? "unresolved account"}` : "";
+    process.stdout.write(`  #${ix.index} ${ix.kind} (${ix.programId})${out}${ix.flags.length ? ` [${ix.flags.join(", ")}]` : ""}\n`);
+  }
+  process.stdout.write(`Tracked outflow: ${result.trackedLamportOutflow} lamports (cap ${result.policy.maxTotalOutflowLamports})\n`);
+  if (result.ok) {
+    process.stdout.write(`PASS ${result.summary}\n`);
+    return 0;
+  }
+  for (const v of result.violations) process.stderr.write(`BLOCK [${v.rule}] ${v.detail} (${v.theorem})\n`);
+  process.stderr.write(`${result.summary}\n`);
+  return 1;
+}
+
 function printUsage() {
   process.stdout.write(
     [
@@ -802,6 +909,9 @@ function printUsage() {
       "  leansvm-guard init [--dir <path>] [--write-hook] [--json]",
       "  leansvm-guard check [--dir <path>] [--files <a.lean,b.lean>] [--no-lake] [--json]",
       "  leansvm-guard scan [path] [--json]",
+      "  leansvm-guard firewall <tx> [--encoding base64|base58|hex] [--signer <pubkey>] [--balance <lamports>]",
+      "                 [--max-outflow <lamports>] [--min-rent <lamports>] [--allow <id,id>] [--track <pubkey,pubkey>]",
+      "                 [--alts <tables.json>] [--request <request.json>] [--json]",
       "  leansvm-guard mcp",
       "",
     ].join("\n")
@@ -820,6 +930,8 @@ if (isMain) {
     process.exitCode = cmdCheck(rest);
   } else if (command === "scan") {
     process.exitCode = cmdScan(rest);
+  } else if (command === "firewall") {
+    process.exitCode = cmdFirewall(rest);
   } else if (command === "mcp") {
     cmdMcp();
   } else if (!command || command === "-h" || command === "--help" || command === "help") {

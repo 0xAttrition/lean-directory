@@ -1,6 +1,6 @@
 import { REGISTRY } from './index.mjs';
 
-export const VALID_TEMPLATES = ['svm-model', 'borsh-lean', 'mint-proof', 'vault-specs', 'agent-guard', 'full'];
+export const VALID_TEMPLATES = ['svm-model', 'borsh-lean', 'mint-proof', 'vault-specs', 'agent-guard', 'share-math', 'amm-math', 'full'];
 
 function sanitizeProjectName(raw) {
   const cleaned = String(raw || 'solana-lean-starter')
@@ -196,6 +196,36 @@ theorem bps_split_exact (amount bps : Nat) (h : bps ≤ 10000) :
     exact Nat.div_le_of_le_mul (by simpa [Nat.mul_comm] using hMul)
   unfold bpsNet
   omega
+
+end ${libName}
+`
+    );
+  }
+
+  if (template === 'share-math') {
+    return (
+      header +
+      `open ShareMath in
+/-- With the library's vault, a deposit followed by an immediate redeem never returns more than was deposited. -/
+theorem deposit_redeem_no_profit_example (assets totalAssets totalShares : Nat) :
+    previewRedeem (previewDeposit assets totalAssets totalShares 1 1000)
+      (totalAssets + assets)
+      (totalShares + previewDeposit assets totalAssets totalShares 1 1000) 1 1000 ≤ assets :=
+  deposit_then_redeem_no_profit assets totalAssets totalShares 1 1000
+
+end ${libName}
+`
+    );
+  }
+
+  if (template === 'amm-math') {
+    return (
+      header +
+      `open AmmMath.ConstantProduct in
+/-- A constant-product exact-in swap at a 0.25% fee never pays out the whole output reserve. -/
+theorem swap_keeps_reserve_example (x y amountIn : Nat) (hx : 0 < x) (hy : 0 < y) :
+    swapOut x y amountIn 2500 < y :=
+  swap_out_lt_reserve x y amountIn 2500 hx hy
 
 end ${libName}
 `

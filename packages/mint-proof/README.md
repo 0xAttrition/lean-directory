@@ -1,201 +1,159 @@
 # `@leansvm/mint-proof`
 
-`@leansvm/mint-proof` decodes Solana SPL Token / Token-2022 `Mint` accounts, Token-2022 TLV extensions, pump.fun `BondingCurve` accounts, and pump.fun `FeeSharingConfig` accounts, then emits standalone Lean 4 proofs that the Lean 4 kernel checks directly.
+`@leansvm/mint-proof` reads Solana SPL Token and Token-2022 mint accounts, Token-2022 TLV extensions, pump.fun `BondingCurve` accounts and pump.fun fee-sharing (`SharingConfig`) accounts, and reports facts and named flags about them. It can also emit a standalone Lean 4 certificate for the observed account.
 
-- **Lean 4 library (`MintProof`)**: 29 kernel-checked theorems on pure Lean 4 (`leanprover/lean4:v4.36.0`), zero Mathlib dependency, zero `sorry`, zero custom `axiom`.
-- **JavaScript runtime (`src/index.mjs`)**: Pure ESM for Node 24 and Cloudflare Workers, zero external runtime dependencies.
-- **CLI (`bin/cli.mjs`)**: Inspects live Solana RPC accounts, emits standalone `.lean` proofs (`--emit-lean`), verifies them through the local Lean 4 kernel (`--verify`), and outputs machine-readable CI JSON (`--json`).
+- **Lean 4 library (`MintProof`)**: 37 public theorems in 5 modules on `leanprover/lean4:v4.36.0`, no Mathlib, no `sorry`, no custom `axiom`. `#print axioms` on every public theorem shows only `propext`, `Classical.choice` and `Quot.sound` (checked by `test/transfer-fee.test.mjs`).
+- **JavaScript (`src/index.mjs`, `src/pda.mjs`)**: ESM for Node 24 and Cloudflare Workers, no runtime dependencies. The JS decoders mirror the Lean definitions; the JS is what runs on a live request.
+- **CLI (`bin/cli.mjs`)**: inspects a mint over RPC, prints facts and flags, writes the certificate (`--emit-lean`) and compiles it with the local Lean kernel (`--verify`).
 
-## Binary Account Layouts
+## What is checked by the kernel, and what is trusted
 
-### 1. SPL Token / Token-2022 Mint (82-byte base layout)
+The Lean kernel checks the theorems below about our model of the account layouts and of the Token-2022 and pump.fun rules. A live response is computed by the JS mirror from bytes an RPC node returned. The kernel checks a specific account only when you compile its certificate (`includeLean` / `--verify`), and even then it checks the predicates on the observed values: the bytes themselves are RPC data and are trusted.
 
-| Byte Offset | Size | Type | Field | Semantics |
-| --- | --- | --- | --- | --- |
-| `0..3` | 4 | `u32 LE` | `mintAuthorityOption` | `0` = `COption::None` (revoked), `1` = `COption::Some` (active) |
-| `4..35` | 32 | `[u8; 32]` | `mintAuthority` | Mint authority public key (active when option is `1`) |
-| `36..43` | 8 | `u64 LE` | `supply` | Current raw token supply (`0` to `2^64 - 1`) |
-| `44` | 1 | `u8` | `decimals` | Base-10 decimal places |
-| `45` | 1 | `u8` | `isInitialized` | `0` = uninitialized, `1` = initialized |
-| `46..49` | 4 | `u32 LE` | `freezeAuthorityOption` | `0` = `COption::None` (revoked), `1` = `COption::Some` (active) |
-| `50..81` | 32 | `[u8; 32]` | `freezeAuthority` | Freeze authority public key (active when option is `1`) |
+Trusted, not proven:
 
-### 2. Token-2022 TLV Extension Area (accounts > 165 bytes)
+- RPC node honesty at the reported slot (commitment `confirmed`). No signatures, bank hashes or Merkle proofs are checked.
+- That the Lean model matches the deployed SPL Token, Token-2022 and pump.fun programs (`applyMintTo`, `applySetTransferFee`, `applyAdminUpdate`, `applyBondingBuy` are models, not compiled SBF code).
+- Parity between the JS decoders and the Lean definitions (the JS is stricter in places: it also rejects a fee-sharing status byte above 1 and fixed-size extension payloads of the wrong length).
+- The pump.fun `SharingConfig` layout and PDA seeds, taken from pump.fun's published IDL and confirmed against three live accounts (see `docs/plan/tools-wave-1/PROBES-MINT.md`). The PDA itself is derived in JS (`src/pda.mjs`, SHA-256 via WebCrypto); Lean takes the expected address as an input.
+- Future program upgrades, holder concentration, liquidity, and anything else outside the inspected accounts.
 
-| Byte Offset | Size | Type | Field | Semantics |
-| --- | --- | --- | --- | --- |
-| `0..81` | 82 | Base Mint | Base layout | Identical to SPL Token Mint above |
-| `82..164` | 83 | `[u8; 83]` | Padding | Zero padding up to SPL Token Account length (165 bytes) |
-| `165` | 1 | `u8` | `AccountType` | `1` = `AccountType::Mint` (any other value is flagged malformed) |
-| `166..` | Variable | TLV stream | `[u16 LE type][u16 LE len][len bytes value]` | Terminates at end-of-buffer or `type = 0` (`Uninitialized`) |
+## Account layouts
 
-Flagged dangerous Token-2022 extension types:
+### SPL Token / Token-2022 mint (82-byte base)
 
-| TLV Type ID | Extension Name | Risk |
+| Bytes | Type | Field |
 | --- | --- | --- |
-| `1` | `TransferFeeConfig` (Transfer Fee) | Protocol-level fee can tax every transfer |
-| `6` | `DefaultAccountState` (Default Account State) | New holder accounts can initialize frozen |
-| `12` | `PermanentDelegate` (canonical SPL TLV tag) | Delegate can transfer or burn tokens from any holder account |
-| `14` | `TransferHook` (Transfer Hook) | External program executes on every transfer and can revert moves |
-| `35` | `PermanentDelegate` (tag `35`) | Delegate can transfer or burn tokens from any holder account |
+| `0..3` | `u32 LE` | `mintAuthorityOption` (`0` = none, `1` = some) |
+| `4..35` | `[u8; 32]` | `mintAuthority` |
+| `36..43` | `u64 LE` | `supply` |
+| `44` | `u8` | `decimals` |
+| `45` | `u8` | `isInitialized` |
+| `46..49` | `u32 LE` | `freezeAuthorityOption` |
+| `50..81` | `[u8; 32]` | `freezeAuthority` |
 
-Both type `35` and the canonical SPL Token-2022 TLV tag `12` are flagged as `PermanentDelegate` in Lean (`MintProof/Extensions.lean`) and JS (`scanToken2022Extensions`).
+The account owner must be SPL Token or Token-2022 (`INVALID_MINT_OWNER`, HTTP 422 otherwise). SPL Token mints are exactly 82 bytes. Token-2022 mints are 82 bytes, or longer with `AccountType::Mint` (`1`) at byte 165; anything else (for example a 165-byte token account) is `MALFORMED_MINT` (422).
 
-### 3. pump.fun `BondingCurve` (81 bytes minimum)
+### Token-2022 TLV area (bytes `166..`)
 
-| Byte Offset | Size | Type | Field | Semantics |
-| --- | --- | --- | --- | --- |
-| `0..7` | 8 | `[u8; 8]` | `discriminator` | Anchor `sha256("account:BondingCurve")[0..8]` = `[23, 183, 248, 55, 96, 216, 172, 96]` |
-| `8..15` | 8 | `u64 LE` | `virtualTokenReserves` | Virtual token reserve balance |
-| `16..23` | 8 | `u64 LE` | `virtualSolReserves` | Virtual SOL reserve balance (lamports) |
-| `24..31` | 8 | `u64 LE` | `realTokenReserves` | Remaining real token reserves on the curve |
-| `32..39` | 8 | `u64 LE` | `realSolReserves` | Accumulated real SOL reserves (lamports) |
-| `40..47` | 8 | `u64 LE` | `tokenTotalSupply` | Total token supply for the curve |
-| `48` | 1 | `u8` | `complete` | `0` = active bonding curve, `1` = graduated to AMM |
-| `49..80` | 32 | `[u8; 32]` | `creator` | Creator public key (trailing bytes such as mayhem flag are permitted) |
+Entries are `[u16 LE type][u16 LE length][value]`, ending at the buffer end or at type `0`. Tags come from `ExtensionType` in `solana-program/token-2022` (`interface/src/extension/mod.rs`, read 3 Dec 2026): `1..28` are known. Any other tag, including `35`, is reported as unknown. `35` is the `InitializePermanentDelegate` instruction tag, not an extension type; versions before 0.3.0 wrongly treated it as `PermanentDelegate`.
 
-### 4. pump.fun `FeeSharingConfig` (80-byte header + 34-byte entries)
+Decoded payloads and flags:
 
-| Byte Offset | Size | Type | Field | Semantics |
-| --- | --- | --- | --- | --- |
-| `0..7` | 8 | `[u8; 8]` | `discriminator` | `[216, 74, 9, 0, 56, 140, 93, 75]` |
-| `10` | 1 | `u8` | `active` | Non-zero = active fee config |
-| `11..42` | 32 | `[u8; 32]` | `mint` | Target mint public key |
-| `43..74` | 32 | `[u8; 32]` | `admin` | Fee config admin public key |
-| `75` | 1 | `u8` | `adminRevoked` | Non-zero = admin permanently revoked (immutable split) |
-| `76..79` | 4 | `u32 LE` | `shareholderCount` | Number of shareholder entries (0 to 10; values > 10 are rejected) |
-| `80 + 34*i .. +31` | 32 | `[u8; 32]` | `shareholders[i].pubkey` | Recipient public key |
-| `80 + 34*i + 32..33` | 2 | `u16 LE` | `shareholders[i].bps` | Share in basis points (valid total = `10000`) |
+| Type | Extension | Payload | Flag (when) |
+| --- | --- | --- | --- |
+| `1` | `TransferFeeConfig` | 108 B: config authority (32), withdraw authority (32), withheld `u64`, older fee, newer fee (each `epoch u64`, `maximumFee u64`, `bps u16`) | `transfer_fee_active` (fee in force > 0), `scheduled_transfer_fee` (a higher fee starts at a later epoch), `transfer_fee_authority_active` |
+| `3` | `MintCloseAuthority` | 32 B authority | `mint_close_authority_active` |
+| `6` | `DefaultAccountState` | 1 B (`0` uninitialized, `1` initialized, `2` frozen) | `default_account_state_frozen` |
+| `9` | `NonTransferable` | 0 B | `non_transferable` |
+| `12` | `PermanentDelegate` | 32 B delegate | `permanent_delegate_active` |
+| `14` | `TransferHook` | 32 B authority, 32 B program id | `transfer_hook_active` |
+| `26` | `Pausable` | 32 B authority, 1 B paused | `mint_paused`, `pause_authority_active` |
+| other unknown | | | `unknown_token2022_extension` |
 
-## Verified Theorem Index (29 Theorems)
+All-zero 32-byte authorities mean "none" (`MaybeNull<Pubkey>`). The active transfer fee follows `get_epoch_fee`: the newer fee applies once the current epoch is at least `newer.epoch`; the current epoch comes from one `getEpochInfo` call, made only when a `TransferFeeConfig` is present.
 
-Every theorem below is checked by Lean 4 with zero `sorry` and zero custom axioms.
+`extensionScanStatus` is `malformed`, else `unknown-extensions`, else `flagged` (any of types 1, 3, 6, 9, 12, 14, 26 present, mirroring `isDangerousExtensionType`), else `clean`.
 
-### `MintProof/Layout.lean` (1 theorem)
-- `readBytes_size`: Every successful `readBytes bytes off len = some out` produces a buffer with `out.size = len`.
+### pump.fun `SharingConfig` (fees program `pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ`)
 
-### `MintProof/Safety.lean` (15 theorems)
-- `mint_authority_revoked_iff`: `isMintAuthorityRevoked m = true ↔ m.mintAuthorityOption = 0`.
-- `freeze_authority_revoked_iff`: `isFreezeAuthorityRevoked m = true ↔ m.freezeAuthorityOption = 0`.
-- `mint_authority_revoked`: Revoked mint authority implies `¬ canMintTokens m`.
-- `freeze_authority_revoked`: Revoked freeze authority implies `¬ canFreezeAccount m`.
-- `mint_initialized_valid`: Successful `decodeMintAccount` guarantees `bytes.size ≥ 82`, 32-byte authority buffers, and `isInitialized = true ↔ isInitializedRaw ≠ 0`.
-- `safe_mint_implies_fixed_supply`: Under `isMintSafe m = true`, `(applyMintTo m amount).supply = m.supply` for all `amount : UInt64`.
-- `fee_shares_valid_sum`: `hasValidFeeShares cfg = true` implies `totalBps cfg.shareholders = 10000`.
-- `shareholder_bps_le_total`: Every member `s ∈ shares` satisfies `s.bps.toNat ≤ totalBps shares`.
-- `fee_shares_sum_valid_bounded`: When `totalBps shares = 10000`, every shareholder satisfies `s.bps.toNat ≤ 10000`.
-- `fee_admin_locked`: When `cfg.adminRevoked = true`, `applyAdminUpdate cfg newAdmin newShares = cfg`.
-- `fee_admin_locked_immutable`: Under `isFeeConfigSafe cfg = true`, `applyAdminUpdate` leaves `admin`, `shareholders`, and the `10000` bps sum unchanged.
-- `empty_shares_sum_zero`: `totalBps [] = 0`.
-- `single_shareholder_full_bps`: A valid single-shareholder config assigns all `10000` bps to that shareholder.
-- `mint_safety_sound`: `isMintSafe m = true` implies initialized, both options equal `0`, `¬ canMintTokens m`, and `¬ canFreezeAccount m`.
-- `combined_launch_safety`: `isLaunchSafe m cfg = true` implies fixed supply under `applyMintTo`, no account freezing, active fee config, immutable admin/shareholders, and `totalBps = 10000`.
+| Bytes | Type | Field |
+| --- | --- | --- |
+| `0..7` | `[u8; 8]` | discriminator `[216, 74, 9, 0, 56, 140, 93, 75]` |
+| `8` | `u8` | `bump` |
+| `9` | `u8` | `version` |
+| `10` | `u8` | `status` (`0` paused, `1` active) |
+| `11..42` | `[u8; 32]` | `mint` |
+| `43..74` | `[u8; 32]` | `admin` |
+| `75` | `u8` | `adminRevoked` |
+| `76..79` | `u32 LE` | shareholder count (at most 10) |
+| `80 + 34*i ..` | `[u8; 32]` + `u16 LE` | shareholder address and bps |
 
-### `MintProof/Curve.lean` (6 theorems)
-- `curve_complete_iff`: Successful `decodeBondingCurve` sets `c.complete = true ↔ c.completeRaw ≠ 0`.
-- `curve_decoded_layout_valid`: Successful `decodeBondingCurve` guarantees `bytes.size ≥ 81` and `c.creator.size = 32`.
-- `curve_active_has_reserves`: `hasActiveReserves c = true` implies `c.complete = false`, strictly positive virtual/real reserves, and `canBondingTrade c`.
-- `curve_supply_positive_valid`: `hasValidSupply c = true` implies `c.tokenTotalSupply.toNat > 0` and `c.realTokenReserves.toNat ≤ c.tokenTotalSupply.toNat`.
-- `curve_graduated_no_bonding_trades`: When `c.complete = true`, `¬ canBondingTrade c` and `applyBondingBuy c solIn tokenOut = c`.
-- `curve_safe_sound`: `isCurveSafe c = true` implies valid positive supply and either `c.complete = true` or `canBondingTrade c`.
+The checked address is the PDA `["sharing-config", mint]` under the fees program. A config is used only if it sits at that address, is owned by the fees program, starts with the discriminator, decodes, and its `mint` equals the queried mint. `feeConfigStatus` is `valid`, `absent` (no account), `invalid` with a reason (`non-canonical-address`, `wrong-owner`, `bad-discriminator`, `malformed`, `wrong-mint`), `fetch-failed` (served from the offline snapshot), or `unknown` (only if the seeds were unconfirmed). A caller-supplied `feeConfigAddress` that is not the canonical PDA is never fetched and is reported `invalid: non-canonical-address`.
 
-### `MintProof/Extensions.lean` (7 theorems)
-- `no_dangerous_extensions_iff`: `hasNoDangerousExtensions exts = true ↔ ∀ e ∈ exts, isDangerousExtension e = false`.
-- `permanent_delegate_unsafe`: Any list containing Permanent Delegate (`extPermanentDelegate = 35`) yields `hasNoDangerousExtensions exts = false`.
-- `permanent_delegate_tlv_unsafe`: Any list containing canonical TLV Permanent Delegate (`extPermanentDelegateTlv = 12`) yields `hasNoDangerousExtensions exts = false`.
-- `transfer_hook_flagged`: Any list containing Transfer Hook (`extTransferHook = 14`) classifies `e` as dangerous, includes `e ∈ dangerousExtensions exts`, and yields `hasNoDangerousExtensions exts = false`.
-- `transfer_fee_unsafe`: Any list containing Transfer Fee (`extTransferFee = 1`) yields `hasNoDangerousExtensions exts = false`.
-- `default_account_state_unsafe`: Any list containing Default Account State (`extDefaultAccountState = 6`) yields `hasNoDangerousExtensions exts = false`.
-- `strict_token2022_safety_sound`: `isStrictToken2022Safe m exts = true` implies initialized mint, revoked mint and freeze authorities, fixed supply under `applyMintTo`, no minting/freezing, and absence of Permanent Delegate (`35`/`12`), Transfer Fee (`1`), Default Account State (`6`), and Transfer Hook (`14`).
+### pump.fun `BondingCurve` (81 bytes minimum)
 
-## CLI Usage
+Discriminator `[23, 183, 248, 55, 96, 216, 172, 96]`, then `virtualTokenReserves`, `virtualSolReserves`, `realTokenReserves`, `realSolReserves`, `tokenTotalSupply` (each `u64 LE`, bytes `8..47`), `complete` (`48`) and `creator` (`49..80`).
 
-```bash
-# Inspect a mainnet preset or arbitrary mint address
-node bin/cli.mjs BONK
+## Theorems (37 public, counted from `MintProof/*.lean`)
 
-# Write a standalone Lean 4 proof to disk
-node bin/cli.mjs BONK --emit-lean bonk-proof.lean
+### `MintProof/Layout.lean` (1)
+- `readBytes_size`: a successful `readBytes bytes off len` returns exactly `len` bytes.
 
-# Run the local Lean 4 kernel on the generated proof and report exit code + elapsed ms
-node bin/cli.mjs BONK --verify
+### `MintProof/Safety.lean` (16)
+- `mint_authority_revoked_iff`, `freeze_authority_revoked_iff`: the revoked predicates hold iff the COption tag is `0`.
+- `mint_authority_revoked`, `freeze_authority_revoked`: a revoked authority rules out minting / freezing.
+- `mint_initialized_valid`: a decoded mint came from at least 82 bytes, has 32-byte authorities, and `isInitialized` iff byte 45 is non-zero.
+- `safe_mint_implies_fixed_supply`, `mint_safety_sound`: a mint with both authorities revoked has fixed supply under `MintTo` and cannot freeze accounts.
+- `fee_shares_valid_sum`, `shareholder_bps_le_total`, `fee_shares_sum_valid_bounded`, `empty_shares_sum_zero`, `single_shareholder_full_bps`: shareholder bps arithmetic.
+- `fee_admin_locked`, `fee_admin_locked_immutable`: with the admin revoked, admin updates change nothing.
+- `combined_launch_safety`: the mint and fee-config properties together.
+- `fee_config_binding_sound`: a fee-sharing config passing `feeConfigBindingValid` is owned by the expected program, sits at the expected address, and decodes to a config for the queried mint.
 
-# Machine-readable CI output (combine with --verify to gate CI on kernel exit 0)
-node bin/cli.mjs EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v --verify --json
+### `MintProof/Curve.lean` (6)
+- `curve_complete_iff`, `curve_decoded_layout_valid`, `curve_active_has_reserves`, `curve_supply_positive_valid`, `curve_graduated_no_bonding_trades`, `curve_safe_sound`.
 
-# Custom RPC and optional pump.fun FeeSharingConfig inspection
-node bin/cli.mjs <mint-address> --rpc https://api.mainnet-beta.solana.com --fee-config <fee-config-address> --verify
-```
+### `MintProof/Extensions.lean` (7)
+- `no_dangerous_extensions_iff`: no dangerous extension iff every entry is non-dangerous.
+- `permanent_delegate_unsafe`, `transfer_fee_unsafe`, `default_account_state_unsafe`: a list containing type 12, 1 or 6 is not free of dangerous extensions.
+- `transfer_hook_flagged`: type 14 is dangerous, is listed by `dangerousExtensions`, and fails the check.
+- `unknown_extension_blocks_clean_classification`: any entry with an unknown tag (such as `35`) sets `hasUnknownExtensions` and makes `isStrictToken2022Safe` false.
+- `strict_token2022_safety_sound`: a strictly clean Token-2022 mint is initialized, has both authorities revoked and fixed supply, carries only known tags, and has none of types 1, 3, 6, 9, 12, 14, 26.
 
-Supported preset shortcuts: `USDC`, `BONK`, `JUP`, `WIF`. When the configured RPC is unreachable, those four presets fall back explicitly with `source: "cached-snapshot"` and `fallbackReason`. Non-preset addresses return an error.
+### `MintProof/TransferFee.lean` (7)
+- `transfer_fee_config_payload_size`: a decoded `TransferFeeConfig` payload is exactly 108 bytes with 32-byte authorities.
+- `transfer_fee_bounded`: with bps at most 10,000, the fee is at most `maximumFee` and at most the amount (fee = `min(ceil(amount * bps / 10000), maximumFee)`, as in `calculate_fee`).
+- `transfer_net_plus_fee_exact`: credit what you received. The recipient gets `amount - fee`, `received + fee = amount`, and when the fee is positive `received < amount`, so a program that credits the sent amount for a Token-2022 deposit over-credits by the fee.
+- `scheduled_fee_detected`: when the current fee charges nothing (0 bps or a 0 cap) and the scheduled fee has positive bps and a positive cap, every transfer now pays 0 and every positive transfer at or after `newer.epoch` pays a positive fee. The API treats a 0 cap as no fee in both the active and the scheduled flags.
+- `fee_authority_revoked_immutable`: with the fee authority revoked, `SetTransferFee` changes nothing.
+- `set_transfer_fee_delayed_two_epochs`: after an accepted `SetTransferFee` at epoch `e`, epochs `e` and `e + 1` charge the fee that was effective at `e`. A pending schedule that had not started by `e` is replaced, so a fee due at `e + 1` under the old config can be cancelled. The theorem assumes `e + 2 < 2^64`; at the u64 limit the program saturates and the theorem says nothing.
+- `transfer_fee_safe_sound`: a config with zero fees in both slots and no authority charges 0 at every epoch and cannot be changed.
 
-## Programmatic JavaScript API
+Mutations in `mutations/` (dropping the revoked-authority guard in `SetTransferFee`, dropping the `maximumFee` cap) are rejected by the kernel; the test suite checks this.
 
-The package is not published to npm yet. Until it is, import from `packages/mint-proof/src/index.mjs` in this repo.
+## JavaScript API
+
+The package is not published to npm yet; import from `packages/mint-proof/src/index.mjs`.
 
 ```js
-import {
-  PRESET_MINTS,
-  decodeMintAccount,
-  scanToken2022Extensions,
-  decodeBondingCurve,
-  decodeFeeSharingConfig,
-  generateLeanProof,
-  inspectLiveMint
-} from '@leansvm/mint-proof';
+import { inspectLiveMint, buildMintReport, evaluateFeeConfig } from './src/index.mjs';
 
-// 1. Live RPC inspection + automatic Token-2022 TLV scan + Lean 4 proof emission
-const report = await inspectLiveMint('DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263');
-console.log(report.checks);
-console.log(report.extensionsDecoded); // populated for Token-2022 mints
-console.log(report.leanSource);
-
-// 2. Direct binary decoders (Uint8Array / Buffer / ArrayBuffer)
-const mint = decodeMintAccount(mintBytes);
-const tlv = scanToken2022Extensions(token2022MintBytes);
-const curve = decodeBondingCurve(bondingCurveBytes);
-const feeCfg = decodeFeeSharingConfig(feeSharingBytes);
-
-// 3. Standalone Lean 4 proof generation (zero imports, compiles with `lean --stdin`)
-const leanSource = generateLeanProof({
-  mint: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263',
-  programLabel: 'Token-2022',
-  mintDecoded: mint,
-  extensionsDecoded: tlv,
-  feeConfigDecoded: feeCfg,
-  bondingCurveDecoded: curve,
-  slot: 481234567
+// One getMultipleAccounts call (mint + canonical SharingConfig PDA), plus getEpochInfo
+// only for transfer-fee mints. Never retries; HTTP 429 returns errorCode RPC_RATE_LIMITED.
+const report = await inspectLiveMint('2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo', {
+  rpcUrl: 'https://api.mainnet-beta.solana.com',
+  fallback: 'none', // default 'snapshot' serves bundled bytes for USDC/BONK/JUP/WIF on an outage
+  includeLean: true // adds leanSource
 });
+// report: { ok, apiVersion: 'v1', address, slot, epoch, program, source, extensionScanStatus,
+//           feeConfigStatus, summary, mint, extensions, pumpFeeSharing, flags, proven, trusted }
+// errors: { ok: false, errorCode, httpStatus, retryAfter? } with codes INVALID_ADDRESS (400),
+//         MINT_NOT_FOUND (404), INVALID_MINT_OWNER / MALFORMED_MINT (422),
+//         RPC_RATE_LIMITED / RPC_UNAVAILABLE (503)
 ```
 
-## Security Scope
+`buildMintReport` builds the same report from bytes you already fetched, and `evaluateFeeConfig` runs the fee-config binding on its own. Payload decoders (`decodeTransferFeeConfig`, `decodePermanentDelegate`, `decodeMintCloseAuthority`, `decodeDefaultAccountState`, `decodeTransferHook`, `decodePausable`), fee helpers (`calculateTransferFee`, `getEpochFee`) and PDA helpers (`findProgramAddress`, `isOnCurve`, `deriveSharingConfigAddress`) are exported too.
 
-### What this proves
-- Exact binary decoding of SPL Token / Token-2022 `Mint` base bytes (`0..81`), Token-2022 TLV headers (`165..`), pump.fun `BondingCurve` bytes (`0..80`), and pump.fun `FeeSharingConfig` bytes (`0..79` plus up to 10 shareholder entries).
-- That within the modeled SPL Token, Token-2022, and pump.fun state transitions (`applyMintTo`, `applyAdminUpdate`, `applyBondingBuy`), revoked authorities prevent supply inflation, account freezing, admin reassignment, and post-graduation bonding buys.
-- That a Token-2022 mint passing `isStrictToken2022Safe` contains zero Permanent Delegate (`35` or `12`), Transfer Fee (`1`), Default Account State (`6`), or Transfer Hook (`14`) TLV entries.
-- That every generated `.lean` certificate type-checks in the Lean 4 kernel for the concrete account state decoded at the reported slot.
+There is no pass/fail verdict. Each flag carries an `id`, a `severity` (`info`, `warning`, `high`, `critical`), the related theorem and a factual detail; the caller's policy decides what to do with them.
 
-### What this does NOT prove
-- **RPC honesty or consensus finality**: The proof binds to the account bytes returned by the RPC node at the observed slot. It does not verify Solana validator signatures, Merkle proofs, or bank hashes.
-- **Rust / SBF bytecode equivalence**: The Lean models (`applyMintTo`, `applyAdminUpdate`, `applyBondingBuy`) formalize the on-chain program semantics rather than verifying compiled Solana eBPF/SBF binaries.
-- **Off-account economic risks**: A mint with revoked authorities and no dangerous extensions can still have concentrated holder supply, thin DEX liquidity, or ruggable LP tokens.
-- **Future program upgrades**: Upgradeable Solana programs (if their upgrade authority is not revoked) could change runtime behavior after the inspected slot.
-- **Uncataloged extensions**: Benign or future Token-2022 extension IDs outside `{1, 6, 12, 14, 35}` are recorded by offset and type ID but not flagged dangerous unless explicitly listed above.
-
-## Verification Steps
-
-Build the Lean 4 library from a clean state (requires Lean 4 via `elan`):
+## CLI
 
 ```bash
-lake clean && lake build
+node bin/cli.mjs BONK                                  # preset or any mint address
+node bin/cli.mjs <mint> --strict                       # no snapshot fallback on RPC failure
+node bin/cli.mjs <mint> --emit-lean cert.lean --verify # write and compile the certificate
+node bin/cli.mjs <mint> --json                         # the v1 report as JSON
 ```
 
-Run the full Node.js test suite (25 tests covering binary edge cases, TLV scanning, bonding curves, fee configs, 50-case deterministic fuzzing, real `lean --stdin` kernel checks, and CLI `--verify` / `--json` / `--emit-lean`):
+## Tests
 
 ```bash
-node --test
+lake build
+node --test test/*.test.mjs
+MINT_PROOF_LIVE=1 node --test test/transfer-fee.test.mjs   # adds 3 live mainnet mints (read-only RPC)
 ```
+
+The suite covers binary edge cases, the TLV decoders, tag 35 and other unknown tags, Fix 1 regressions (wrong owner, wrong mint, substituted config, absent, fetch failure, non-mint owner), fee maths against `calculate_fee` vectors and 2,000 random cases, scheduled fees, 20 PDA vectors cross-checked against `@solana/web3.js`, a real mainnet `SharingConfig` and a real Token-2022 mint (PYUSD) as fixtures, single-call 429 handling, the axiom audit, the mutation files, and `lean --stdin` compilation of generated certificates.
 
 ## License
 

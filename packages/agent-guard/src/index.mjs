@@ -6,7 +6,7 @@
 
 export const PACKAGE_META = Object.freeze({
   name: "@leansvm/agent-guard",
-  version: "0.1.0",
+  version: "0.3.0",
   leanToolchain: "leanprover/lean4:v4.36.0",
   leanLibrary: "AgentGuard",
   sorryCount: 0,
@@ -340,7 +340,55 @@ export const INVARIANTS = Object.freeze([
     summary: "Derived carry never exceeds claimed revenue minus the gas reserve.",
     statement: "derivedCarry claimed reserve paidLines ≤ claimed - reserve",
   },
+
+  // AgentGuard.WireFormat (4 theorems)
+  ...[
+    ["compact_u16_roundtrip", "Every length up to 65535 survives compact-u16 encode then decode, whatever bytes follow.", "n ≤ 65535 → decodeCompactU16 (encodeCompactU16 n ++ rest) = some (n, (encodeCompactU16 n).length)"],
+    ["compact_u16_canonical", "Any compact-u16 prefix the decoder accepts is the unique encoding of its value, which fits in u16.", "decodeCompactU16 bs = some (n, len) → bs.take len = encodeCompactU16 n ∧ n ≤ 65535"],
+    ["message_version_dispatch_sound", "High bit clear means legacy, 0x80 means v0, every other versioned prefix (including version 1) is rejected.", "(parseMsgVersion b0 = some .legacy ↔ b0 < 128) ∧ (parseMsgVersion b0 = some .v0 ↔ b0 = 128) ∧ (parseMsgVersion b0 = none ↔ 128 < b0)"],
+    ["alt_index_bounds_sound", "Account indexes resolve only inside static plus lookup-table keys, and static keys keep their positions.", "(resolveAccountKey s l i = none ↔ s.length + l.length ≤ i) ∧ (i < s.length → resolveAccountKey s l i = s[i]?)"],
+  ].map(([shortName, summary, statement]) => ({
+    id: shortName,
+    theorem: `AgentGuard.WireFormat.${shortName}`,
+    shortName,
+    module: "AgentGuard.WireFormat",
+    category: "wire-format",
+    summary,
+    statement,
+  })),
+
+  // AgentGuard.Firewall (7 theorems)
+  ...[
+    ["durable_nonce_with_admin_blocked", "A transaction with AdvanceNonceAccount plus any authority change, authority initialisation or program upgrade is never allowed, under every policy.", "(∃ ix ∈ tx.instructions, ix.kind = .advanceNonce) → (∃ ix ∈ tx.instructions, ix.kind ∈ authorityChangeKinds ∨ ix.kind ∈ authorityInitKinds ∨ ix.kind = .programUpgrade) → evalFirewall p tx = false"],
+    ["unknown_discriminant_blocked", "An unrecognised or malformed instruction for a recognised program is never allowed (fail closed).", "ix ∈ tx.instructions → ix.kind = .unknownDiscriminant → evalFirewall p tx = false"],
+    ["unlisted_program_blocked", "With the allowlist on (the default), one top-level call to an unlisted program blocks the transaction.", "p.enforceAllowlist = true → ix ∈ tx.instructions → ix.programId ∉ p.allowedPrograms → evalFirewall p tx = false"],
+    ["authority_operations_blocked", "With the authority flags on (the default), any instruction that replaces, removes or establishes an authority blocks the transaction.", "ix ∈ tx.instructions → (p.blockAuthorityChanges = true ∧ ix.kind ∈ authorityChangeKinds) ∨ (p.blockAuthorityInit = true ∧ ix.kind ∈ authorityInitKinds) → evalFirewall p tx = false"],
+    ["allowed_outflow_within_cap", "An allowed transaction debits at most the cap from tracked accounts and leaves the signer at or above the rent floor.", "evalFirewall p tx = true → ownedOutflow tx ≤ p.maxOutflowLamports ∧ (∀ b, tx.signerBalance = some b → signerOutflow tx + 890880 ≤ b ∧ signerOutflow tx + p.minRentFloorLamports ≤ b) ∧ (tx.signerBalance = none → signerOutflow tx = 0)"],
+    ["allowed_debit_within_cap", "In an allowed transaction every modelled debit touching a tracked account (as source or controller) carries an amount within the cap, read from the bytes or from caller-trusted debitBounds; state-dependent debits block unless bounded. It does not prove the classifier finds every debit or that bounds cover real balances.", "evalFirewall p tx = true → ix ∈ tx.instructions → ix.kind ∈ debitKinds → ((∃ s, ix.source = some s ∧ s ∈ trackedAccounts tx) ∨ ∃ c ∈ ix.controllers, c ∈ trackedAccounts tx) → ∃ n, ix.lamports = some n ∧ n ≤ p.maxOutflowLamports"],
+    ["adding_instructions_never_unblocks", "If a transaction is allowed, so is any sub-list of its instructions; adding instructions never turns a block into an allow.", "ixs.Sublist tx.instructions → evalFirewall p tx = true → evalFirewall p { tx with instructions := ixs } = true"],
+  ].map(([shortName, summary, statement]) => ({
+    id: shortName,
+    theorem: `AgentGuard.Firewall.${shortName}`,
+    shortName,
+    module: "AgentGuard.Firewall",
+    category: "firewall",
+    summary,
+    statement,
+  })),
 ]);
+
+export {
+  decodeSolanaTransaction,
+  decodeAddressLookupTable,
+  decodeTxString,
+  classifyInstruction,
+  encodeCompactU16,
+  decodeCompactU16,
+  parseMsgVersion,
+  TxDecodeError,
+} from "./tx-decoder.mjs";
+export { validateFirewallInput, FIREWALL_DEFAULT_POLICY, FIREWALL_LIMITS } from "./firewall-validate.mjs";
+export { evaluateTxFirewall, firewallViolations, buildFirewallLeanSnippet } from "./firewall.mjs";
 
 /**
  * Safely parse a non-negative integer into BigInt.

@@ -1,9 +1,11 @@
 use anchor_lang::prelude::*;
+use vault_specs_core::escrow as core;
 
 declare_id!("Escro11111111111111111111111111111111111111");
 
 /// Reference Anchor program corresponding to `VaultSpecs/Escrow.lean`.
-/// Enforces single-use atomic swap settlement and maker-only cancellation refunds.
+/// Enforces single-use atomic swap settlement and maker-only cancellation refunds. Every guard and
+/// state change is computed by `vault_specs_core::escrow`; handlers only move lamports.
 #[program]
 pub mod escrow {
     use super::*;
@@ -14,34 +16,17 @@ pub mod escrow {
     // @lean-theorem VaultSpecs.Escrow.settle_conserves_value
     // @lean-theorem VaultSpecs.Escrow.no_cancel_after_settle
     pub fn settle(ctx: Context<SettleEscrow>) -> Result<()> {
-        let escrow = &mut ctx.accounts.escrow;
-
         // @lean-theorem VaultSpecs.Escrow.no_double_settle
         // Removing this guard triggers mutation `escrow_double_claim`.
-        require!(!escrow.settled, EscrowError::AlreadySettled);
-
         // @lean-theorem VaultSpecs.Escrow.no_settle_after_cancel
-        require!(!escrow.cancelled, EscrowError::AlreadyCancelled);
-
         // Only the designated taker may finalize the swap.
-        require_keys_eq!(
-            ctx.accounts.taker.key(),
-            escrow.taker,
-            EscrowError::UnauthorizedTaker
-        );
-
-        let to_maker = escrow.taker_deposit;
-        let to_taker = escrow.maker_deposit;
-
         // @lean-theorem VaultSpecs.Escrow.settle_conserves_value
-        escrow.maker_deposit = 0;
-        escrow.taker_deposit = 0;
-        escrow.settled = true;
+        let taker = ctx.accounts.taker.key();
+        let (to_maker, to_taker) = apply_settle(&mut ctx.accounts.escrow, taker)?;
 
-        **escrow.to_account_info().try_borrow_mut_lamports()? -= to_maker + to_taker;
-        **ctx.accounts.maker.to_account_info().try_borrow_mut_lamports()? += to_maker;
-        **ctx.accounts.taker.to_account_info().try_borrow_mut_lamports()? += to_taker;
-        Ok(())
+        let escrow = ctx.accounts.escrow.to_account_info();
+        pay(&escrow, &ctx.accounts.maker.to_account_info(), to_maker)?;
+        pay(&escrow, &ctx.accounts.taker.to_account_info(), to_taker)
     }
 
     /// Cancel an unsettled escrow and refund the maker deposit exclusively to the maker.
@@ -50,30 +35,19 @@ pub mod escrow {
     // @lean-theorem VaultSpecs.Escrow.cancel_conserves_value
     // @lean-theorem VaultSpecs.Escrow.no_settle_after_cancel
     pub fn cancel(ctx: Context<CancelEscrow>) -> Result<()> {
-        let escrow = &mut ctx.accounts.escrow;
+        let maker = ctx.accounts.maker.key();
+        let refund = apply_cancel(&mut ctx.accounts.escrow, maker)?;
 
-        // @lean-theorem VaultSpecs.Escrow.no_cancel_after_settle
-        require!(!escrow.settled, EscrowError::AlreadySettled);
-        require!(!escrow.cancelled, EscrowError::AlreadyCancelled);
-
-        // @lean-theorem VaultSpecs.Escrow.cancel_refunds_maker_only
-        require_keys_eq!(
-            ctx.accounts.maker.key(),
-            escrow.maker,
-            EscrowError::UnauthorizedMaker
-        );
-
-        let refund_to_maker = escrow.maker_deposit;
-
-        // @lean-theorem VaultSpecs.Escrow.cancel_refunds_maker_only
-        // @lean-theorem VaultSpecs.Escrow.cancel_conserves_value
-        escrow.maker_deposit = 0;
-        escrow.cancelled = true;
-
-        **escrow.to_account_info().try_borrow_mut_lamports()? -= refund_to_maker;
-        **ctx.accounts.maker.to_account_info().try_borrow_mut_lamports()? += refund_to_maker;
-        Ok(())
+        pay(&ctx.accounts.escrow.to_account_info(), &ctx.accounts.maker.to_account_info(), refund)
     }
+}
+
+fn pay(from: &AccountInfo, to: &AccountInfo, lamports: u64) -> Result<()> {
+    **from.try_borrow_mut_lamports()? =
+        from.lamports().checked_sub(lamports).ok_or(ProgramError::ArithmeticOverflow)?;
+    **to.try_borrow_mut_lamports()? =
+        to.lamports().checked_add(lamports).ok_or(ProgramError::ArithmeticOverflow)?;
+    Ok(())
 }
 
 #[account]
@@ -115,4 +89,137 @@ pub enum EscrowError {
     UnauthorizedTaker,
     #[msg("Signer does not match escrow maker")]
     UnauthorizedMaker,
+}
+
+impl From<core::EscrowError> for EscrowError {
+    fn from(e: core::EscrowError) -> Self {
+        match e {
+            core::EscrowError::AlreadySettled => EscrowError::AlreadySettled,
+            core::EscrowError::AlreadyCancelled => EscrowError::AlreadyCancelled,
+            core::EscrowError::UnauthorizedTaker => EscrowError::UnauthorizedTaker,
+            core::EscrowError::UnauthorizedMaker => EscrowError::UnauthorizedMaker,
+        }
+    }
+}
+
+fn core_err(e: core::EscrowError) -> Error {
+    EscrowError::from(e).into()
+}
+
+fn to_core(e: &EscrowState) -> core::Escrow {
+    core::Escrow {
+        maker: e.maker.to_bytes(),
+        taker: e.taker.to_bytes(),
+        maker_deposit: e.maker_deposit,
+        taker_deposit: e.taker_deposit,
+        settled: e.settled,
+        cancelled: e.cancelled,
+    }
+}
+
+fn store(e: &mut EscrowState, next: core::Escrow) {
+    e.maker_deposit = next.maker_deposit;
+    e.taker_deposit = next.taker_deposit;
+    e.settled = next.settled;
+    e.cancelled = next.cancelled;
+}
+
+/// Returns `(to_maker, to_taker)` lamports.
+pub fn apply_settle(e: &mut EscrowState, signer: Pubkey) -> Result<(u64, u64)> {
+    let out = core::settle(to_core(e), signer.to_bytes()).map_err(core_err)?;
+    store(e, out.escrow);
+    Ok((out.to_maker, out.to_taker))
+}
+
+/// Returns the lamports refunded to the maker.
+pub fn apply_cancel(e: &mut EscrowState, signer: Pubkey) -> Result<u64> {
+    let out = core::cancel(to_core(e), signer.to_bytes()).map_err(core_err)?;
+    store(e, out.escrow);
+    Ok(out.refund_to_maker)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn escrow(maker: Pubkey, taker: Pubkey) -> EscrowState {
+        EscrowState { maker, taker, maker_deposit: 5, taker_deposit: 8, settled: false, cancelled: false }
+    }
+
+    fn is(e: Error, want: EscrowError) -> bool {
+        e == Error::from(want)
+    }
+
+    #[test]
+    fn settle_swaps_deposits_for_the_taker_only() {
+        let (m, t) = (Pubkey::new_unique(), Pubkey::new_unique());
+        let mut e = escrow(m, t);
+        let before = to_core(&e);
+        assert!(is(apply_settle(&mut e, m).unwrap_err(), EscrowError::UnauthorizedTaker));
+        assert_eq!(to_core(&e), before);
+        assert_eq!(apply_settle(&mut e, t).unwrap(), (8, 5));
+        assert_eq!((e.maker_deposit, e.taker_deposit, e.settled), (0, 0, true));
+    }
+
+    #[test]
+    fn cancel_refunds_the_maker_only() {
+        let (m, t) = (Pubkey::new_unique(), Pubkey::new_unique());
+        let mut e = escrow(m, t);
+        let before = to_core(&e);
+        assert!(is(apply_cancel(&mut e, t).unwrap_err(), EscrowError::UnauthorizedMaker));
+        assert_eq!(to_core(&e), before);
+        assert_eq!(apply_cancel(&mut e, m).unwrap(), 5);
+        assert_eq!((e.maker_deposit, e.taker_deposit, e.cancelled), (0, 8, true));
+    }
+
+    #[test]
+    fn terminal_states_map_and_state_is_unchanged() {
+        let (m, t) = (Pubkey::new_unique(), Pubkey::new_unique());
+        let mut e = escrow(m, t);
+        apply_settle(&mut e, t).unwrap();
+        let settled = to_core(&e);
+        assert!(is(apply_settle(&mut e, t).unwrap_err(), EscrowError::AlreadySettled));
+        assert!(is(apply_cancel(&mut e, m).unwrap_err(), EscrowError::AlreadySettled));
+        assert_eq!(to_core(&e), settled);
+
+        let mut c = escrow(m, t);
+        apply_cancel(&mut c, m).unwrap();
+        let cancelled = to_core(&c);
+        assert!(is(apply_settle(&mut c, t).unwrap_err(), EscrowError::AlreadyCancelled));
+        assert!(is(apply_cancel(&mut c, m).unwrap_err(), EscrowError::AlreadyCancelled));
+        assert_eq!(to_core(&c), cancelled);
+    }
+
+    /// Hand-built `AccountInfo`s through the derived `SettleEscrow::try_accounts` (owner,
+    /// discriminator, `address = escrow.maker` and `Signer` checks), then `apply_settle` with the
+    /// taker key the handler passes.
+    fn settle_via_accounts(maker_key: Pubkey, taker_signs: bool) -> Result<(u64, u64)> {
+        use std::collections::BTreeSet;
+        let (m, t) = (Pubkey::new_unique(), Pubkey::new_unique());
+        let mut data = Vec::new();
+        escrow(m, t).try_serialize(&mut data).unwrap();
+        let (escrow_key, program_id, system) = (Pubkey::new_unique(), crate::ID, Pubkey::default());
+        let (mut l1, mut l2, mut l3) = (1_000_000u64, 1u64, 1u64);
+        let (mut e1, mut e2): (Vec<u8>, Vec<u8>) = (Vec::new(), Vec::new());
+        let maker_key = if maker_key == Pubkey::default() { m } else { maker_key };
+        let infos = [
+            AccountInfo::new(&escrow_key, false, true, &mut l1, &mut data, &program_id, false, 0),
+            AccountInfo::new(&maker_key, false, true, &mut l2, &mut e1, &system, false, 0),
+            AccountInfo::new(&t, taker_signs, true, &mut l3, &mut e2, &system, false, 0),
+        ];
+        let mut slice: &[AccountInfo] = &infos;
+        let (mut bumps, mut reallocs) = (SettleEscrowBumps::default(), BTreeSet::new());
+        let mut accts = SettleEscrow::try_accounts(&program_id, &mut slice, &[], &mut bumps, &mut reallocs)?;
+        let key = accts.taker.key();
+        apply_settle(&mut accts.escrow, key)
+    }
+
+    #[test]
+    fn settle_accounts_flow() {
+        assert_eq!(settle_via_accounts(Pubkey::default(), true).unwrap(), (8, 5));
+        let not_signer: Error = ErrorCode::AccountNotSigner.into();
+        assert_eq!(settle_via_accounts(Pubkey::default(), false).unwrap_err(), not_signer);
+        let wrong_address: Error = ErrorCode::ConstraintAddress.into();
+        assert_eq!(settle_via_accounts(Pubkey::new_unique(), true).unwrap_err(), wrong_address);
+    }
 }

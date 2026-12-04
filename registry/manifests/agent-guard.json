@@ -1,10 +1,10 @@
 {
   "slug": "agent-guard",
   "packageName": "@leansvm/agent-guard",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "tier": "core",
   "category": "agent",
-  "summary": "Lean 4 money-math, rent-floor, slippage, lease, and reconciliation proofs paired with a static JS/TS money-bug scanner and a 6-tool stdio MCP server for AI coding agents.",
+  "summary": "Lean 4 money-math, rent-floor, slippage, lease, reconciliation, Solana wire-format and transaction-firewall proofs paired with a static JS/TS money-bug scanner, a pre-sign transaction firewall, and a 7-tool stdio MCP server for AI coding agents.",
   "license": "MIT",
   "repository": {
     "url": "https://github.com/kaylum54/lean-directory",
@@ -20,7 +20,10 @@
     "programs": [
       "11111111111111111111111111111111",
       "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
-      "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+      "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+      "BPFLoaderUpgradeab1e11111111111111111111111",
+      "Stake11111111111111111111111111111111111111",
+      "ComputeBudget111111111111111111111111111111"
     ],
     "anchorCompat": ">=0.30.0",
     "rpcRequired": false
@@ -39,9 +42,22 @@
         }
       }
     },
-    "lakeRequire": "[[require]]\nname = \"agent-guard\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/agent-guard\"\nrev = \"v0.2.2\""
+    "lakeRequire": "[[require]]\nname = \"agent-guard\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/agent-guard\"\nrev = \"v0.3.0\""
   },
   "changelog": [
+    {
+      "version": "0.3.0",
+      "date": "2026-12-03",
+      "breaking": false,
+      "changes": [
+        "Added AgentGuard.WireFormat (4 theorems: compact-u16 round-trip and canonical encoding, version dispatch, lookup-table index bounds)",
+        "Added AgentGuard.Firewall (7 theorems: durable nonce plus an authority operation or upgrade always blocked, unknown discriminants always blocked, allowlist, authority changes and initialisations blocked, outflow cap and rent floor, every tracked debit quantified and within the cap, adding instructions never unblocks)",
+        "Added zero-dependency legacy and v0 transaction decoder, instruction classifier with payload and account-count validation (System, Loader-v3, Stake, SPL Token, Token-2022, ComputeBudget) and evaluateTxFirewall with shared input limits and caller-supplied debitBounds",
+        "Firewall defaults block everything optional: six-program allowlist, authority changes and initialisation, upgrades, closes, approvals and burns, zero outflow cap",
+        "Added CLI firewall subcommand and check_transaction_firewall MCP tool (7 tools)"
+      ],
+      "migration": "Drop-in minor upgrade from 0.2.0. INVARIANTS catalog expanded from 35 to 46 entries; existing MCP tool names unchanged."
+    },
     {
       "version": "0.2.0",
       "date": "2026-12-03",

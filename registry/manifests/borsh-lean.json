@@ -27,7 +27,7 @@
   "install": {
     "cli": "npx lean-solana init borsh-lean",
     "npm": "npm i @leansvm/borsh-lean",
-    "lakeRequire": "[[require]]\nname = \"borsh-lean\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/borsh-lean\"\nrev = \"v0.2.2\""
+    "lakeRequire": "[[require]]\nname = \"borsh-lean\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/borsh-lean\"\nrev = \"v0.3.0\""
   },
   "changelog": [
     {

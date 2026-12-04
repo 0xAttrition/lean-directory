@@ -20,7 +20,7 @@ export const TOOL_SCHEMA = {
   acceptanceRules: {
     sorryCount: 0,
     customAxiomCount: 0,
-    allowedAxioms: ['propext', 'Quot.sound', 'Classical.choice', 'Lean.ofReduceBool', 'Lean.trustCompiler'],
+    allowedAxioms: ['propext', 'Quot.sound', 'Classical.choice'],
     lakeBuildExitCode: 0,
     licenses: ['MIT', 'Apache-2.0', 'BSD-3-Clause'],
   },

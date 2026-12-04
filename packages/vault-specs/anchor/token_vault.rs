@@ -1,10 +1,12 @@
 use anchor_lang::prelude::*;
 use anchor_lang::system_program::{self, Transfer};
+use vault_specs_core::token_vault as core;
 
-declare_id!("Vault11111111111111111111111111111111111111");
+declare_id!("Vau1t11111111111111111111111111111111111111");
 
 /// Reference Anchor program corresponding to `VaultSpecs/TokenVault.lean` and `VaultSpecs/Traces.lean`.
-/// Each `require!` guard and state update maps directly to a Lean 4 theorem.
+/// Every guard and state change is computed by `vault_specs_core::token_vault`; handlers only map
+/// accounts to core types and move lamports.
 // @lean-theorem VaultSpecs.Traces.vault_trace_preserves_authority
 // @lean-theorem VaultSpecs.Traces.vault_trace_conserves_solvency
 // @lean-theorem VaultSpecs.Traces.vault_trace_lock_is_permanent
@@ -15,10 +17,8 @@ pub mod token_vault {
 
     /// Initialize a vault PDA controlled by `authority`.
     pub fn initialize(ctx: Context<Initialize>) -> Result<()> {
-        let vault = &mut ctx.accounts.vault;
-        vault.authority = ctx.accounts.authority.key();
-        vault.balance = 0;
-        vault.locked = false;
+        let authority = ctx.accounts.authority.key();
+        init_vault(&mut ctx.accounts.vault, authority);
         Ok(())
     }
 
@@ -26,6 +26,7 @@ pub mod token_vault {
     // @lean-theorem VaultSpecs.TokenVault.deposit_preserves_authority
     // @lean-theorem VaultSpecs.TokenVault.deposit_then_withdraw_roundtrip
     pub fn deposit(ctx: Context<Deposit>, amount: u64) -> Result<()> {
+        apply_deposit(&mut ctx.accounts.vault, amount)?;
         let cpi_ctx = CpiContext::new(
             ctx.accounts.system_program.to_account_info(),
             Transfer {
@@ -33,15 +34,7 @@ pub mod token_vault {
                 to: ctx.accounts.vault.to_account_info(),
             },
         );
-        system_program::transfer(cpi_ctx, amount)?;
-
-        let vault = &mut ctx.accounts.vault;
-        // @lean-theorem VaultSpecs.TokenVault.deposit_preserves_authority
-        vault.balance = vault
-            .balance
-            .checked_add(amount)
-            .ok_or(VaultError::BalanceOverflow)?;
-        Ok(())
+        system_program::transfer(cpi_ctx, amount)
     }
 
     /// Authority-gated withdrawal from the vault.
@@ -50,30 +43,19 @@ pub mod token_vault {
     // @lean-theorem VaultSpecs.TokenVault.withdraw_never_overdraws
     // @lean-theorem VaultSpecs.TokenVault.withdraw_conserves_total
     pub fn withdraw(ctx: Context<Withdraw>, amount: u64) -> Result<()> {
-        let vault = &mut ctx.accounts.vault;
+        let signer = ctx.accounts.signer.key();
+        let paid = apply_withdraw(&mut ctx.accounts.vault, signer, amount)?;
 
-        // @lean-theorem VaultSpecs.TokenVault.locked_vault_blocks_withdraw
-        require!(!vault.locked, VaultError::VaultLocked);
-
-        // @lean-theorem VaultSpecs.TokenVault.withdraw_requires_authority
-        // Removing this guard triggers mutation `skip_signer_check`.
-        require_keys_eq!(
-            ctx.accounts.signer.key(),
-            vault.authority,
-            VaultError::Unauthorized
-        );
-
-        // @lean-theorem VaultSpecs.TokenVault.withdraw_never_overdraws
-        // @lean-theorem VaultSpecs.TokenVault.withdraw_conserves_total
-        require!(amount <= vault.balance, VaultError::InsufficientFunds);
-
-        vault.balance = vault
-            .balance
-            .checked_sub(amount)
-            .ok_or(VaultError::InsufficientFunds)?;
-
-        **vault.to_account_info().try_borrow_mut_lamports()? -= amount;
-        **ctx.accounts.signer.to_account_info().try_borrow_mut_lamports()? += amount;
+        let from = ctx.accounts.vault.to_account_info();
+        let to = ctx.accounts.signer.to_account_info();
+        **from.try_borrow_mut_lamports()? = from
+            .lamports()
+            .checked_sub(paid)
+            .ok_or(ProgramError::ArithmeticOverflow)?;
+        **to.try_borrow_mut_lamports()? = to
+            .lamports()
+            .checked_add(paid)
+            .ok_or(ProgramError::ArithmeticOverflow)?;
         Ok(())
     }
 
@@ -81,14 +63,8 @@ pub mod token_vault {
     // @lean-theorem VaultSpecs.TokenVault.locked_vault_blocks_withdraw
     // @lean-theorem VaultSpecs.Traces.vault_trace_lock_is_permanent
     pub fn lock(ctx: Context<LockVault>) -> Result<()> {
-        let vault = &mut ctx.accounts.vault;
-        require_keys_eq!(
-            ctx.accounts.authority.key(),
-            vault.authority,
-            VaultError::Unauthorized
-        );
-        vault.locked = true;
-        Ok(())
+        let authority = ctx.accounts.authority.key();
+        apply_lock(&mut ctx.accounts.vault, authority)
     }
 }
 
@@ -142,4 +118,145 @@ pub enum VaultError {
     InsufficientFunds,
     #[msg("Vault balance overflow")]
     BalanceOverflow,
+}
+
+impl From<core::VaultError> for VaultError {
+    fn from(e: core::VaultError) -> Self {
+        match e {
+            core::VaultError::VaultLocked => VaultError::VaultLocked,
+            core::VaultError::Unauthorized => VaultError::Unauthorized,
+            core::VaultError::InsufficientFunds => VaultError::InsufficientFunds,
+            core::VaultError::BalanceOverflow => VaultError::BalanceOverflow,
+        }
+    }
+}
+
+fn core_err(e: core::VaultError) -> Error {
+    VaultError::from(e).into()
+}
+
+fn to_core(v: &VaultState) -> core::Vault {
+    core::Vault { authority: v.authority.to_bytes(), balance: v.balance, locked: v.locked }
+}
+
+fn store(v: &mut VaultState, next: core::Vault) {
+    v.balance = next.balance;
+    v.locked = next.locked;
+}
+
+pub fn init_vault(v: &mut VaultState, authority: Pubkey) {
+    v.authority = authority;
+    v.balance = 0;
+    v.locked = false;
+}
+
+pub fn apply_deposit(v: &mut VaultState, amount: u64) -> Result<()> {
+    store(v, core::deposit(to_core(v), amount).map_err(core_err)?);
+    Ok(())
+}
+
+/// Returns the lamports to pay out.
+pub fn apply_withdraw(v: &mut VaultState, signer: Pubkey, amount: u64) -> Result<u64> {
+    let out = core::withdraw(to_core(v), signer.to_bytes(), amount).map_err(core_err)?;
+    store(v, out.vault);
+    Ok(out.paid)
+}
+
+pub fn apply_lock(v: &mut VaultState, signer: Pubkey) -> Result<()> {
+    store(v, core::lock(to_core(v), signer.to_bytes()).map_err(core_err)?);
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn vault(authority: Pubkey, balance: u64, locked: bool) -> VaultState {
+        VaultState { authority, balance, locked }
+    }
+
+    fn is(e: Error, want: VaultError) -> bool {
+        e == Error::from(want)
+    }
+
+    #[test]
+    fn init_sets_authority_and_zero_state() {
+        let auth = Pubkey::new_unique();
+        let mut v = vault(Pubkey::default(), 9, true);
+        init_vault(&mut v, auth);
+        assert_eq!(to_core(&v), core::Vault { authority: auth.to_bytes(), balance: 0, locked: false });
+    }
+
+    #[test]
+    fn withdraw_passes_signer_and_amount_to_core() {
+        let (auth, other) = (Pubkey::new_unique(), Pubkey::new_unique());
+        let mut v = vault(auth, 10, false);
+        assert_eq!(apply_withdraw(&mut v, auth, 4).unwrap(), 4);
+        assert_eq!(v.balance, 6);
+        // the same signer, a different party, gets the core's Unauthorized
+        assert!(is(apply_withdraw(&mut v, other, 1).unwrap_err(), VaultError::Unauthorized));
+        assert_eq!(v.balance, 6);
+    }
+
+    #[test]
+    fn core_errors_map_and_state_is_unchanged() {
+        let (auth, other) = (Pubkey::new_unique(), Pubkey::new_unique());
+        let mut v = vault(auth, 10, true);
+        let before = to_core(&v);
+        assert!(is(apply_withdraw(&mut v, auth, 1).unwrap_err(), VaultError::VaultLocked));
+        v.locked = false;
+        let before_unlocked = to_core(&v);
+        assert!(is(apply_withdraw(&mut v, other, 1).unwrap_err(), VaultError::Unauthorized));
+        assert!(is(apply_withdraw(&mut v, auth, 11).unwrap_err(), VaultError::InsufficientFunds));
+        assert_eq!(to_core(&v), before_unlocked);
+        assert_ne!(before, before_unlocked);
+
+        let mut full = vault(auth, u64::MAX, false);
+        assert!(is(apply_deposit(&mut full, 1).unwrap_err(), VaultError::BalanceOverflow));
+        assert_eq!(full.balance, u64::MAX);
+        assert!(is(apply_lock(&mut full, other).unwrap_err(), VaultError::Unauthorized));
+        assert!(!full.locked);
+    }
+
+    #[test]
+    fn deposit_and_lock_write_back() {
+        let auth = Pubkey::new_unique();
+        let mut v = vault(auth, 1, false);
+        apply_deposit(&mut v, 2).unwrap();
+        assert_eq!(v.balance, 3);
+        apply_lock(&mut v, auth).unwrap();
+        assert!(v.locked);
+        assert!(is(apply_withdraw(&mut v, auth, 1).unwrap_err(), VaultError::VaultLocked));
+    }
+
+    /// Hand-built `AccountInfo`s through the derived `Withdraw::try_accounts` (owner, discriminator,
+    /// `mut` and `Signer` checks), then the same `apply_withdraw` the handler calls with the signer key.
+    fn withdraw_via_accounts(stored: Pubkey, signer: Pubkey, signs: bool, amount: u64) -> Result<u64> {
+        use std::collections::BTreeSet;
+        let mut data = Vec::new();
+        vault(stored, 10, false).try_serialize(&mut data).unwrap();
+        let (vault_key, program_id, system) = (Pubkey::new_unique(), crate::ID, Pubkey::default());
+        let (mut l1, mut l2) = (1_000_000u64, 1_000_000u64);
+        let mut empty: Vec<u8> = Vec::new();
+        let infos = [
+            AccountInfo::new(&vault_key, false, true, &mut l1, &mut data, &program_id, false, 0),
+            AccountInfo::new(&signer, signs, true, &mut l2, &mut empty, &system, false, 0),
+        ];
+        let mut slice: &[AccountInfo] = &infos;
+        let (mut bumps, mut reallocs) = (WithdrawBumps::default(), BTreeSet::new());
+        let mut accts = Withdraw::try_accounts(&program_id, &mut slice, &[], &mut bumps, &mut reallocs)?;
+        let key = accts.signer.key();
+        apply_withdraw(&mut accts.vault, key, amount)
+    }
+
+    #[test]
+    fn withdraw_accounts_flow() {
+        let auth = Pubkey::new_unique();
+        assert_eq!(withdraw_via_accounts(auth, auth, true, 4).unwrap(), 4);
+        let not_signer: Error = ErrorCode::AccountNotSigner.into();
+        assert_eq!(withdraw_via_accounts(auth, auth, false, 4).unwrap_err(), not_signer);
+        let other = Pubkey::new_unique();
+        assert!(is(withdraw_via_accounts(auth, other, true, 4).unwrap_err(), VaultError::Unauthorized));
+        assert!(is(withdraw_via_accounts(auth, auth, true, 11).unwrap_err(), VaultError::InsufficientFunds));
+    }
 }

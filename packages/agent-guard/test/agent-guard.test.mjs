@@ -93,13 +93,15 @@ function createRng(seedBigInt) {
 // 1. Lean Library Parity & Proof Integrity
 // ============================================================================
 
-test("100% parity between INVARIANTS catalog and all 5 Lean modules (zero sorry/axiom)", () => {
+test("100% parity between INVARIANTS catalog and all 7 Lean modules (zero sorry/axiom)", () => {
   const leanModules = [
     { file: "MoneyMath.lean", module: "AgentGuard.MoneyMath", expectedCount: 12 },
     { file: "Slippage.lean", module: "AgentGuard.Slippage", expectedCount: 6 },
     { file: "Lease.lean", module: "AgentGuard.Lease", expectedCount: 5 },
     { file: "Transaction.lean", module: "AgentGuard.Transaction", expectedCount: 7 },
     { file: "Reconciliation.lean", module: "AgentGuard.Reconciliation", expectedCount: 5 },
+    { file: "WireFormat.lean", module: "AgentGuard.WireFormat", expectedCount: 4 },
+    { file: "Firewall.lean", module: "AgentGuard.Firewall", expectedCount: 7 },
   ];
 
   const diskLeanFiles = fs
@@ -133,7 +135,7 @@ test("100% parity between INVARIANTS catalog and all 5 Lean modules (zero sorry/
     }
   }
 
-  assert.equal(foundQualified.length, 35);
+  assert.equal(foundQualified.length, 46);
   assert.equal(INVARIANTS.length, foundQualified.length);
   const catalogQualified = INVARIANTS.map((i) => i.theorem).sort();
   assert.deepEqual(catalogQualified, [...foundQualified].sort());
@@ -149,7 +151,7 @@ test("100% parity between INVARIANTS catalog and all 5 Lean modules (zero sorry/
   assert.equal(PACKAGE_META.customAxiomCount, 0);
 });
 
-test("AgentGuard.lean root file imports all 5 formal modules", () => {
+test("AgentGuard.lean root file imports all 7 formal modules", () => {
   const rootSrc = fs.readFileSync(path.join(PKG_ROOT, "AgentGuard.lean"), "utf8");
   for (const mod of [
     "AgentGuard.MoneyMath",
@@ -157,6 +159,8 @@ test("AgentGuard.lean root file imports all 5 formal modules", () => {
     "AgentGuard.Lease",
     "AgentGuard.Transaction",
     "AgentGuard.Reconciliation",
+    "AgentGuard.WireFormat",
+    "AgentGuard.Firewall",
   ]) {
     assert.match(rootSrc, new RegExp(`^import\\s+${mod.replace(".", "\\.")}$`, "m"));
   }
@@ -697,7 +701,7 @@ test("CLI init writes .leansvm-guard.json and optional pre-commit hook", () => {
     assert.ok(fs.existsSync(path.join(tmpDir, ".git", "hooks", "pre-commit")));
     const cfg = JSON.parse(fs.readFileSync(path.join(tmpDir, ".leansvm-guard.json"), "utf8"));
     assert.equal(cfg.forbidSorry, true);
-    assert.equal(cfg.invariantsCount, 35);
+    assert.equal(cfg.invariantsCount, 46);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -713,7 +717,7 @@ test("CLI check passes on package Lean files and blocks sorry/axiom in target fi
   const cleanJson = JSON.parse(cleanRes.stdout);
   assert.equal(cleanJson.ok, true);
   assert.equal(cleanJson.violations.length, 0);
-  assert.equal(cleanJson.scannedFiles.length, 6);
+  assert.equal(cleanJson.scannedFiles.length, 8);
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "leansvm-guard-check-"));
   try {
@@ -832,7 +836,7 @@ test("CLI scan recursively scans JS/TS/Lean files with human and --json output a
 // 6. MCP Server (Newline JSON-RPC 2.0 + LSP Content-Length Framing)
 // ============================================================================
 
-test("MCP stdio server handles newline JSON-RPC 2.0 across all 6 tools and error paths", async () => {
+test("MCP stdio server handles newline JSON-RPC 2.0 across all 7 tools and error paths", async () => {
   const child = spawn(process.execPath, [BIN_PATH, "mcp"], {
     stdio: ["pipe", "pipe", "pipe"],
   });
@@ -900,6 +904,7 @@ test("MCP stdio server handles newline JSON-RPC 2.0 across all 6 tools and error
     const toolNames = listRes.result.tools.map((t) => t.name).sort();
     assert.deepEqual(toolNames, [
       "check_slippage_guard",
+      "check_transaction_firewall",
       "inspect_ai_diff",
       "list_invariants",
       "scan_code_for_money_bugs",
@@ -908,7 +913,7 @@ test("MCP stdio server handles newline JSON-RPC 2.0 across all 6 tools and error
     ]);
 
     const invAll = await rpc(4, "tools/call", { name: "list_invariants", arguments: {} });
-    assert.equal(JSON.parse(invAll.result.content[0].text).count, 35);
+    assert.equal(JSON.parse(invAll.result.content[0].text).count, 46);
 
     const invTx = await rpc(5, "tools/call", {
       name: "list_invariants",

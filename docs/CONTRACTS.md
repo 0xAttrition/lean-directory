@@ -1,8 +1,8 @@
 # Lean Directory Package Contracts
 
-Lean Directory was formerly called LeanSVM, and the Lean packages keep their `@leansvm/*` names. This file lists what each workspace exposes. Theorem tables and byte layouts are in each package README. Counts are computed by `scripts/build-registry.mjs` and served at `GET /v1` (`stats`).
+Lean Directory was formerly called LeanSVM, and the packages keep their `@leansvm/*` names. This file lists what each workspace exposes. Theorem tables and byte layouts are in each package README. Counts are computed by `scripts/build-registry.mjs` and served at `GET /v1` (`stats`).
 
-All five Lean packages pin `leanprover/lean4:v4.36.0` in `lean-toolchain`, use no Mathlib, and have no `sorry` and no custom `axiom`. The JS side is Node ESM (`.mjs`) with no npm dependencies. The packages are not on npm yet, so import them from this checkout.
+All seven Lean libraries pin `leanprover/lean4:v4.36.0` in `lean-toolchain`, use no Mathlib, and have no `sorry` and no custom `axiom`. The JS side is Node ESM (`.mjs`) with no npm dependencies. The packages are not on npm individually; import them from this checkout or use the `lean-solana` CLI, which bundles the runtime files.
 
 ## `packages/svm-model` (`@leansvm/svm-model`)
 - Lean library `SvmModel` (`Account.lean`, `Execution.lean`): rent minimum `(128 + dataLen) * 6960`, owner/signer/writable/executable guards, CPI privilege non-escalation, single and batch lamport conservation.
@@ -13,39 +13,58 @@ All five Lean packages pin `leanprover/lean4:v4.36.0` in `lean-toolchain`, use n
 - JS (`src/index.mjs`): `encodeU16LE`, `decodeU16LE`, `encodeU32LE`, `decodeU32LE`, `encodeU64LE`, `decodeU64LE`, `encodeCOptionPubkey`, `decodeCOptionPubkey`, `checkAnchorDiscriminator`, `BORSH_THEOREMS`. Decoders take an optional `offset` and throw `RangeError` on bad input.
 
 ## `packages/mint-proof` (`@leansvm/mint-proof`)
-- Lean library `MintProof` (`Layout`, `Safety`, `Curve`, `Extensions`): SPL Mint (82 bytes), Token-2022 TLV extensions, pump.fun `BondingCurve` and `FeeSharingConfig` safety predicates.
-- JS (`src/index.mjs`) includes `decodeMintAccount`, `scanToken2022Extensions`, `decodeBondingCurve`, `decodeFeeSharingConfig`, `generateLeanProof`, `inspectLiveMint`, `PRESET_MINTS`.
-  - `decodeMintAccount(bytes)` returns `{ initialized, mintAuthorityOption, mintAuthorityHex, mintAuthorityBase58, supply, decimals, freezeAuthorityOption, freezeAuthorityHex, freezeAuthorityBase58, mintRevoked, freezeRevoked, byteLength }`.
-  - `decodeFeeSharingConfig(bytes)` returns `{ active, mintHex, mintBase58, adminHex, adminBase58, adminRevoked, shareholders: [{ pubkeyHex, pubkeyBase58, bps }], totalBps, validSum }`.
-  - `inspectLiveMint(address, { rpcUrl, fetchImpl, timeoutMs, feeConfigAddress })` returns `{ ok, mint, slot, program, programId, source, mintDecoded, extensionsDecoded, feeConfigDecoded, checks: [{ id, label, passed, detail, offset }], leanSource, fetchedAt }`, plus `fallbackReason` when it used a cached preset snapshot.
-- CLI: `packages/mint-proof/bin/cli.mjs` (bin `leansvm-mint-proof`).
+- Lean library `MintProof`: SPL Mint (82 bytes), Token-2022 TLV extensions with payloads and transfer-fee schedules, pump.fun `BondingCurve` and `FeeSharingConfig` safety predicates.
+- JS (`src/index.mjs`) includes `decodeMintAccount`, `scanToken2022Extensions`, `extensionScanStatus`, `decodeTransferFeeConfig`, `decodeBondingCurve`, `decodeFeeSharingConfig`, `deriveSharingConfigAddress`, `evaluateFeeConfig`, `buildMintReport`, `generateLeanProof`, `inspectLiveMint`, `PRESET_MINTS`.
+- The live report has no overall pass or fail. It carries `extensionScanStatus` (`clean`, `flagged`, `unknown-extensions`, `malformed`), `feeConfigStatus` and `flags[]`. The facts are computed by the JS mirror from the RPC node's answer at the reported slot; `includeLean=1` adds a certificate you compile with `lean`.
+- CLI: `packages/mint-proof/bin/cli.mjs` (bin `leansvm-mint-proof`, also `lean-solana mint`).
 
 ## `packages/vault-specs` (`@leansvm/vault-specs`)
-- Lean library `VaultSpecs` (`TokenVault`, `FeeSplitter`, `Escrow`, `TimeLockVault`, `Traces`), Anchor references in `anchor/` (4 programs), exploit mutations in `mutations/` (6 files that `lean` must reject).
-- JS (`src/index.mjs`): `LEAN_TOOLCHAIN`, `VAULT_SPECS`, `VAULT_MUTATIONS` (ids: `skip_signer_check`, `bps_exceeds_10000`, `leak_rounding_dust`, `escrow_double_claim`, `early_cliff_drain`, `fee_splitter_zero_share`), `THEOREM_COUNT`, `evaluateVaultConfig(ids)` returning `{ verified, activeBugs, unknownMutationIds, leanSource, kernelOutput, theoremCount, passedCount, failedTheorems }`.
-- CLI: `packages/vault-specs/bin/verify-mutations.mjs` (bin `leansvm-verify-mutations`, script `verify:mutations`).
+- Lean library `VaultSpecs` (`TokenVault`, `FeeSplitter`, `Escrow`, `TimeLockVault`, `Traces`), Anchor references in `anchor/`, plain-Rust reference logic in `rust-core/`, exploit mutations in `mutations/`.
+- JS (`src/index.mjs`): `LEAN_TOOLCHAIN`, `VAULT_SPECS`, `VAULT_MUTATIONS` (ids: `skip_signer_check`, `bps_exceeds_10000`, `leak_rounding_dust`, `escrow_double_claim`, `early_cliff_drain`, `fee_splitter_zero_share`, each with its measured `affectedTheorems`), `THEOREM_COUNT`, `evaluateVaultConfig(ids)` returning `{ verified, activeBugs, unknownMutationIds, leanSource, kernelOutput, theoremCount, passedCount, failedTheorems }`.
+- CLI: `packages/vault-specs/bin/verify-mutations.mjs` (bin `leansvm-verify-mutations`). Each mutation file is the production module with one line changed. The script compiles the unmodified control first, then requires every kernel error to fall inside a theorem the mutation names. `--write` regenerates the files from the production modules.
 
 ## `packages/agent-guard` (`@leansvm/agent-guard`)
-- Lean library `AgentGuard` (`MoneyMath`, `Slippage`, `Lease`, `Transaction`, `Reconciliation`).
-- JS (`src/index.mjs`): `PACKAGE_META`, `RENT_EXEMPT_MIN_LAMPORTS`, `INVARIANTS`, `checkMoneyInvariants`, `checkSlippageGuard`, `verifyTxPolicy`, `scanSourceForMoneyBugs`, `inspectAiDiff`, `DEMO_BUGGY_DIFFS` (alias `demoBuggyDiffs`), `generatePreCommitHook`, `generateMcpConfig`. `checkMoneyInvariants` and `verifyTxPolicy` return `{ ok, checks, leanSnippet, metrics }`; `scanSourceForMoneyBugs` returns `{ ok, filename, findings }`.
-- CLI: `packages/agent-guard/bin/agent-guard.mjs` (bin `leansvm-guard`): `init`, `check`, `scan`, `mcp`. The `mcp` command is a stdio JSON-RPC server with 6 tools: `verify_money_math`, `verify_tx_policy`, `scan_code_for_money_bugs`, `check_slippage_guard`, `list_invariants`, `inspect_ai_diff`.
+- Lean library `AgentGuard` (`MoneyMath`, `Slippage`, `Lease`, `Transaction`, `Reconciliation`, `WireFormat`, `Firewall`).
+- JS (`src/index.mjs`): `PACKAGE_META`, `RENT_EXEMPT_MIN_LAMPORTS`, `INVARIANTS`, `checkMoneyInvariants`, `checkSlippageGuard`, `verifyTxPolicy`, `scanSourceForMoneyBugs`, `inspectAiDiff`, `DEMO_BUGGY_DIFFS`, `generatePreCommitHook`, `generateMcpConfig`, and the firewall: `evaluateTxFirewall`, `validateFirewallInput`, `firewallViolations`, `buildFirewallLeanSnippet`, `FIREWALL_DEFAULT_POLICY`, `FIREWALL_LIMITS`.
+- `evaluateTxFirewall(request)` decodes a legacy or v0 transaction and checks its top-level instructions only. Verdicts are `no_top_level_violation` or `block`. CPI inner instructions are not inspected; `signerBalanceLamports`, `debitBounds` and lookup-table contents are taken from the caller as given.
+- CLI: `packages/agent-guard/bin/agent-guard.mjs` (bin `leansvm-guard`): `init`, `check`, `scan`, `firewall`, `mcp`. Its `mcp` command is a separate stdio server with the agent-guard tools listed in its README.
+
+## `packages/share-math` (`@leansvm/share-math`)
+- Lean library `ShareMath`: virtual-offset share conversion for deposit, mint, withdraw and redeem, rounding toward the vault, share price over traces, and the first-depositor attack bound.
+- JS (`src/index.mjs`): `mulDivFloor`, `mulDivCeil` and checked variants, `previewDeposit`, `previewMint`, `previewWithdraw`, `previewRedeem`, `deposit`, `mint`, `withdraw`, `redeem`, `donate`, `emptyVault`, `applyOp`, `runOps`, `SHARE_MATH_THEOREMS`, `SHARE_MATH_MUTATIONS`.
+- `rust-core/` and `anchor/` are the reference crate and program that `prove` checks against `share-math.deposit` and `share-math.redeem`.
+
+## `packages/amm-math` (`@leansvm/amm-math`)
+- Lean library `AmmMath`: constant-product swap, LP and fee maths pinned to Raydium CP-Swap, and CLMM step and tick maths pinned to Raydium CLMM, each at a recorded commit (`REFERENCE`, `CLMM_REFERENCE`).
+- JS (`src/index.mjs`): `swapOut`, `swapOutChecked`, `swapInBeforeFee`, `swapInExactOut`, `tradeFee`, `lpToTokensFloor`, `lpToTokensCeil`, `deposit`, `withdraw`, the CLMM helpers, `MIN_TICK`, `MAX_TICK`, `FEE_DENOM`, `AMM_THEOREMS`, `AMM_MUTATIONS`.
+
+## `packages/prove` (`@leansvm/prove`)
+- `bin/prove.mjs` (bin `leansvm-prove`, also `lean-solana prove` and `lean-solana audit-annotations`): `prove <crateDir> --spec <slug>`, `prove doctor`, `prove setup`.
+- It checks that plain-Rust logic functions refine a Lean Directory spec (`SPECS`: six VaultSpecs obligations and two ShareMath obligations). Charon and Aeneas translate the crate; the Lean kernel checks one refinement theorem per obligation. Charon, Aeneas, the Aeneas std-function models, the Lean kernel and the Anchor glue around the checked functions are trusted. The Aeneas Lean library needs Mathlib, which the receipt records.
+- Exit codes: `0` every obligation proven and the wrapper lint is clean, `1` a failure or invalid input, `2` no toolchain. Live pipeline tests run only with `LEANSVM_PROVE_LIVE=1`.
+
+## `packages/mcp` (`@leansvm/mcp`)
+- `handleMcpRequest`, `handleMcpPreflight`, `makeContext`, `runStdio`, `TOOLS`, `validateArgs`. Eight tools: `search_tools`, `get_tool`, `verify_tool`, `init_project`, `diff_tool`, `check_mint`, `check_program`, `check_transaction`.
+- The body reader, the budgeted fetch and the mint and program cache-key builders are injected, so the package imports nothing from `apps/workbench`.
 
 ## `packages/cli` (`@leansvm/cli`)
-- `bin/leansvm.mjs` (bins `leansvm`, `lean-solana`): `init`, `list`, `verify`, `diff`. It reads the bundled `registry/` and calls `/v1/init` only when `--api <url>` is given.
+- `bin/leansvm.mjs` (bins `leansvm`, `lean-solana`): `init`, `list`, `verify`, `diff`, `doctor`, plus `prove`, `audit-annotations`, `mint`, `program`, `firewall` and `mcp`, which run the package code above. It reads the bundled `registry/` and calls the API only when `--api <url>` is given (`init`) or a live check needs RPC (`mint`, `program`).
+- `pack.mjs` builds `packages/cli/npm/` with every runtime file at its repo-relative path and nothing from `apps/`.
 
 ## `registry/`
-- `manifests/*.json`: one per core package. `ecosystem.json`: indexed external tools. `index.json` and `index.mjs`: generated by `npm run build:registry`, do not edit by hand.
-- `schema.mjs` (served at `/v1/schema`), `tool.schema.json`, `templates.mjs` (`VALID_TEMPLATES`, `buildStarterProject`, `buildToolDiff`).
+- `manifests/*.json`: one per core library. `ecosystem.json`: indexed external tools. `programs/*.json`: submitted program attestations (see `CONTRIBUTING-PROGRAM.md`).
+- Generated by `npm run build:registry`, do not edit by hand: `index.json`/`index.mjs` and `programs.index.json`/`programs.index.mjs`.
+- `schema.mjs` (served at `/v1/schema`; `allowedAxioms` is `propext`, `Quot.sound`, `Classical.choice`), `tool.schema.json`, `program-schema.mjs`, `program.schema.json`, `programs-client.mjs` (`STATUS`, program status), `templates.mjs` (`VALID_TEMPLATES`, `buildStarterProject`, `buildToolDiff`).
 
 ## `apps/workbench`
-- Cloudflare Worker (`wrangler.jsonc`, `src/worker.mjs`) with static assets from `public/`. Vars: `PUBLIC_ORIGIN`, `SOLANA_RPC_URL`.
-- `scripts/dev-server.mjs` serves `public/` and the same routes on `http://127.0.0.1:4321` (`PORT` overrides), with no Wrangler login.
+- Cloudflare Worker (`wrangler.jsonc`, `src/worker.mjs`) with static assets from `public/`. Vars: `PUBLIC_ORIGIN`, `SOLANA_CLUSTER`, `OTTERSEC_VERIFY_API_URL`. `SOLANA_RPC_URL` is a secret set with Wrangler by the operator, never committed.
+- `scripts/dev-server.mjs` streams each request into the same `handleApiRequest` on `http://127.0.0.1:4321` (`PORT` overrides), with no Wrangler login.
 - Routes (`handleApiRequest`):
   - `GET /v1`, `/v1/tools`, `/v1/tools/:slug`, `/v1/tools/:slug/verify`, `/v1/init`, `/v1/diff/:slug`, `/v1/schema`
-  - `GET /api/health` returns `{ ok, packages, theorems, sorrys, toolchain }`
-  - `GET /api/packages` returns package metadata, vault specs and mutations, guard demo diffs, MCP config and a roadmap list
-  - `GET /api/inspect?mint=<address>` calls `inspectLiveMint` against `SOLANA_RPC_URL`
-  - `POST /api/vault-check` body `{ mutations: [ids] }` calls `evaluateVaultConfig`
-  - `POST /api/guard-check` calls `checkMoneyInvariants`
-  - `POST /api/guard-scan` body `{ source, filename? }` calls `scanSourceForMoneyBugs`
-  - `POST /api/tx-policy` calls `verifyTxPolicy`
+  - `GET /v1/mint/:address` and the legacy `GET /api/inspect?mint=`: one handler, one cache key, status from the result's `httpStatus`
+  - `GET /v1/programs`, `GET /v1/programs/:programId`, `GET /v1/programs/:programId/badge.svg`
+  - `POST /v1/firewall/check`: `evaluateTxFirewall`, no RPC (`resolveAltsViaRpc` is refused with `400`)
+  - `OPTIONS /mcp` and `POST /mcp`: MCP Streamable HTTP; `GET /mcp` answers `405`
+  - `GET /api/health`, `GET /api/packages`
+  - `POST /api/vault-check`, `/api/guard-check`, `/api/guard-scan`, `/api/tx-policy`: site demos
+- Every request body passes `body-limit.mjs` before parsing: 64 KB for API routes, 128 KB for `/mcp`, `413` above that.

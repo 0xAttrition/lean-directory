@@ -245,4 +245,37 @@ theorem combined_launch_safety (m : MintAccount) (cfg : FeeSharingConfig)
   have hSum := fee_shares_valid_sum cfg h.2.2
   exact ⟨hMint.1, hSupply, hMint.2.2.2.2, h.2.1.1, hLock, hSum⟩
 
+/--
+Fee-config binding check run before any fee-sharing account is used: the account is
+owned by the pump.fun fees program, sits at the canonical address (the PDA derived from
+`["sharing-config", mint]`, computed outside Lean), and decodes (discriminator included)
+to a config for the queried mint.
+-/
+def feeConfigBindingValid (expectedProgram expectedAddress expectedMint : ByteArray)
+    (owner address data : ByteArray) : Bool :=
+  decide (owner = expectedProgram) && decide (address = expectedAddress) &&
+    match decodeFeeSharingConfig data with
+    | some cfg => decide (cfg.mint = expectedMint)
+    | none => false
+
+/--
+Theorem 15: A fee-sharing config that passes `feeConfigBindingValid` is owned by the
+expected program, lives at the expected address, and decodes to a config whose `mint`
+is the queried mint. A substituted, foreign-owned or other-mint account is rejected.
+-/
+theorem fee_config_binding_sound (expectedProgram expectedAddress expectedMint : ByteArray)
+    (owner address data : ByteArray)
+    (h : feeConfigBindingValid expectedProgram expectedAddress expectedMint owner address data = true) :
+    owner = expectedProgram ∧ address = expectedAddress ∧
+    ∃ cfg, decodeFeeSharingConfig data = some cfg ∧ cfg.mint = expectedMint := by
+  unfold feeConfigBindingValid at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨hOwner, hAddr⟩, hDecode⟩ := h
+  refine ⟨hOwner, hAddr, ?_⟩
+  cases hd : decodeFeeSharingConfig data with
+  | none => rw [hd] at hDecode; contradiction
+  | some cfg =>
+    rw [hd] at hDecode
+    exact ⟨cfg, rfl, of_decide_eq_true hDecode⟩
+
 end MintProof

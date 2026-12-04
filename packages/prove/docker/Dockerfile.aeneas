@@ -1,0 +1,10 @@
+# Pre-warmed prove toolchain: Charon c15e066, Aeneas nightly-2026.12.03-bdd300b, Lean v4.36.0 + Mathlib
+# oleans, Node 24. Same pins as install.sh. Build: docker build -f Dockerfile.aeneas -t leansvm-prove:bdd300b .
+# `prove` runs two containers from this image, both with --network none (see packages/prove/README.md).
+# shortcut: base pinned by tag only (no daemon was available to read its digest); pin @sha256 on first build.
+FROM ubuntu:24.04
+ENV PROVE_HOME=/opt/leansvm-prove HOME=/root
+COPY install.sh /tmp/install.sh
+RUN bash /tmp/install.sh && rm -rf /root/.cache/mathlib /opt/leansvm-prove/src/charon/charon/target/release/build \
+    /opt/leansvm-prove/src/charon/charon/target/release/deps
+ENV PATH=/opt/leansvm-prove/bin:/root/.elan/bin:/root/.cargo/bin:$PATH

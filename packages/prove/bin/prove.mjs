@@ -1,0 +1,71 @@
+#!/usr/bin/env node
+// lean-solana prove <dir> --spec <slugs> [--json] [--proofs <dir>] [--features <list>] [--no-default-features]
+//                   [--wrappers <anchor-dir>] [--emit-attestation <path>] [--runner wsl|local|docker]
+// lean-solana prove doctor | setup | audit-annotations <dir>
+// Exit: 0 all obligations proven, 1 a proof, lint or input failed, 2 the toolchain is unavailable.
+import { pathToFileURL } from 'node:url';
+import { auditAnnotations, DEFAULT_LEAN_DIRS, doctor, proveProgram, setup } from '../src/index.mjs';
+
+const USAGE = `usage:
+  lean-solana prove <crate-dir> --spec <slug[,slug]> [--json] [--proofs <dir>]
+                    [--features <list>] [--no-default-features] [--wrappers <anchor-dir>]
+                    [--emit-attestation <path>] [--runner wsl|local|docker]
+  lean-solana prove doctor
+  lean-solana prove setup [--runner wsl|local|docker] [--image <ref>]
+  lean-solana audit-annotations <dir> [--json]`;
+
+export function parseArgs(argv) {
+  const o = { positional: [], features: [] };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    const next = () => { if (i + 1 >= argv.length || argv[i + 1].startsWith('--')) throw new Error(`${a} needs a value`); return argv[++i]; };
+    if (a === '--json') o.json = true;
+    else if (a === '--no-default-features') o.noDefaultFeatures = true;
+    else if (a === '--spec') o.spec = next();
+    else if (a === '--proofs') o.proofs = next();
+    else if (a === '--features') o.features.push(next());
+    else if (a === '--wrappers') o.wrappers = next();
+    else if (a === '--emit-attestation') o.emitAttestation = next();
+    else if (a === '--runner') o.runner = next();
+    else if (a === '--image') o.image = next();
+    else if (a === '-h' || a === '--help') o.help = true;
+    else if (a.startsWith('-')) throw new Error(`unknown option ${a}`);
+    else o.positional.push(a);
+  }
+  return o;
+}
+
+function human(receipt) {
+  const lines = receipt.obligations.map((o) => `${o.status.padEnd(13)} ${o.spec.padEnd(22)} ${o.function}${o.reason ? `\n${o.reason.split('\n').filter((l) => l.startsWith('⊢') || l.startsWith(' ') || l.startsWith('not certified') || l.startsWith('the theorem')).slice(0, 8).map((l) => `    ${l}`).join('\n')}` : ''}`);
+  for (const e of receipt.coverage.wrapperLintErrors) lines.push(`wrapper lint: ${e}`);
+  const v = receipt.verification;
+  lines.push(`axioms: ${v.axioms.join(', ') || 'none'}; sorry: ${v.sorryCount}; custom axioms: ${v.customAxiomCount}; lake exit ${v.lakeBuildExitCode}; runner ${receipt.runner}`);
+  lines.push(receipt.ok ? 'all obligations proven' : 'not proven');
+  return lines.join('\n');
+}
+
+export async function main(argv = process.argv.slice(2)) {
+  let o;
+  try { o = parseArgs(argv); } catch (e) { console.error(`${e.message}\n${USAGE}`); return 1; }
+  if (o.help) { console.log(USAGE); return 0; }
+  const [cmd, arg] = o.positional;
+  if (cmd === 'doctor') { const d = doctor(); console.log(d.text); return d.exitCode; }
+  if (cmd === 'setup') return setup({ runner: o.runner, image: o.image });
+  if (cmd === 'audit-annotations') {
+    if (!arg) { console.error(USAGE); return 1; }
+    const r = auditAnnotations(arg, DEFAULT_LEAN_DIRS);
+    console.log(o.json ? JSON.stringify(r, null, 2)
+      : [`${r.annotationCount} annotations, ${r.unique} unique theorems`, ...r.unresolved.map((u) => `unresolved ${u.file}:${u.line} ${u.fqn}`)].join('\n'));
+    return r.ok ? 0 : 1;
+  }
+  if (!cmd || !o.spec) { console.error(USAGE); return 1; }
+  const r = proveProgram(cmd, { spec: o.spec, features: o.features, noDefaultFeatures: o.noDefaultFeatures, proofs: o.proofs,
+    runner: o.runner, wrappers: o.wrappers, emitAttestation: o.emitAttestation });
+  if (r.error) { console.error(`prove: ${r.error}`); return r.exitCode; }
+  console.log(o.json ? JSON.stringify(r.receipt, null, 2) : human(r.receipt));
+  return r.exitCode;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  process.exitCode = await main();
+}

@@ -1,10 +1,13 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
 import { join, resolve, delimiter } from 'node:path';
+import { REGISTRY } from '../../../registry/index.mjs';
+import { VALID_TEMPLATES } from '../../../registry/templates.mjs';
 
+const ROOT = resolve(import.meta.dirname, '..', '..', '..');
 const CLI = resolve(import.meta.dirname, '..', 'bin', 'leansvm.mjs');
 const ELAN_BIN = join(homedir(), '.elan', 'bin');
 const ENV = {
@@ -15,9 +18,21 @@ const LAKE_BIN =
   process.platform === 'win32' && existsSync(join(ELAN_BIN, 'lake.exe'))
     ? join(ELAN_BIN, 'lake.exe')
     : 'lake';
+const CORE = REGISTRY.tools.filter((t) => t.tier === 'core');
+const ECOSYSTEM = JSON.parse(readFileSync(join(ROOT, 'registry', 'ecosystem.json'), 'utf8'));
+const MAINNET_TX = JSON.parse(readFileSync(join(ROOT, 'packages/agent-guard/test/fixtures/mainnet-txs.json'), 'utf8'))
+  .transactions.find((t) => t.version === 'legacy').raw;
 
-function runCli(args, cwd) {
-  return spawnSync(process.execPath, [CLI, ...args], { cwd, env: ENV, encoding: 'utf8' });
+const runCli = (args, { cli = CLI, cwd, input } = {}) =>
+  spawnSync(process.execPath, [cli, ...args], { cwd, env: ENV, encoding: 'utf8', input });
+
+// Test-only: point every [[require]] at this checkout instead of the release tag, so packages that
+// are not in a published tag yet still build. Production templates are never rewritten.
+function localLakefile(lakefile) {
+  return lakefile.replace(
+    /\[\[require\]\]\nname = "([a-z0-9-]+)"\ngit = "[^"]+"\nsubDir = "([^"]+)"\nrev = "[^"]+"/g,
+    (_, name, subDir) => `[[require]]\nname = "${name}"\npath = "${join(ROOT, subDir).replace(/\\/g, '/')}"`
+  );
 }
 
 describe('@leansvm/cli (leansvm / lean-solana)', () => {
@@ -26,10 +41,10 @@ describe('@leansvm/cli (leansvm / lean-solana)', () => {
     assert.equal(r.status, 0, r.stderr);
     const data = JSON.parse(r.stdout);
     assert.equal(data.apiVersion, 'v1');
-    assert.equal(data.stats.coreTools, 5);
-    assert.equal(data.stats.ecosystemTools, JSON.parse(readFileSync(resolve(import.meta.dirname, '../../../registry/ecosystem.json'), 'utf8')).length);
-    assert.equal(data.stats.totalTools, 16);
-    assert.ok(data.stats.totalTheorems >= 120);
+    assert.equal(data.stats.coreTools, readdirSync(join(ROOT, 'registry', 'manifests')).filter((f) => f.endsWith('.json')).length);
+    assert.equal(data.stats.ecosystemTools, ECOSYSTEM.length);
+    assert.equal(data.stats.totalTools, data.stats.coreTools + ECOSYSTEM.length);
+    assert.equal(data.stats.totalTheorems, CORE.reduce((n, t) => n + t.verification.theoremCount, 0));
     assert.equal(data.stats.totalSorrys, 0);
     assert.equal(data.stats.totalCustomAxioms, 0);
   });
@@ -39,7 +54,7 @@ describe('@leansvm/cli (leansvm / lean-solana)', () => {
     assert.equal(r.status, 0, r.stderr);
     const data = JSON.parse(r.stdout);
     assert.equal(data.slug, 'vault-specs');
-    assert.equal(data.verification.theoremCount, 28);
+    assert.equal(data.verification.theoremCount, CORE.find((t) => t.slug === 'vault-specs').verification.theoremCount);
     assert.equal(data.verification.sorryCount, 0);
     assert.equal(data.verification.customAxiomCount, 0);
     assert.match(data.verification.sourceSha256, /^[0-9a-f]{64}$/);
@@ -56,30 +71,140 @@ describe('@leansvm/cli (leansvm / lean-solana)', () => {
     assert.ok(data.releases.length >= 1);
   });
 
-  it('scaffolds all 6 templates (svm-model, borsh-lean, mint-proof, vault-specs, agent-guard, full) and compiles each with real lake build', () => {
+  it('delegated subcommands reject unknown flags and flags missing a value with exit 1', () => {
+    const vault = join(ROOT, 'packages/vault-specs/rust-core');
+    const cases = [
+      // A misspelled policy flag used to fall back to the default rent floor and pass.
+      [['firewall', MAINNET_TX, '--balance', '1000000', '--max-outflow', '1', '--min-rnet', '2000000'], /unknown option --min-rnet/],
+      [['firewall', MAINNET_TX, '--balance'], /--balance needs a value/],
+      [['firewall', MAINNET_TX, '--min-rent', '--json'], /--min-rent needs a value/],
+      [['prove', vault, '--sepc', 'share-math'], /unknown option --sepc/],
+      [['prove', vault, '--spec', '--json'], /--spec needs a value/],
+      [['audit-annotations', vault, '--jsn'], /unknown option --jsn/],
+      [['mint', 'USDC', '--rcp', 'http://127.0.0.1:1'], /Unknown argument: --rcp/],
+      [['mint', 'USDC', '--rpc', '--json'], /--rpc needs a value/],
+      [['program', 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', '--clster', 'devnet'], /unknown option --clster/],
+      [['program', 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', '--cluster'], /--cluster needs mainnet-beta or devnet/],
+      [['mcp', '--http'], /takes no arguments/],
+    ];
+    for (const [args, message] of cases) {
+      const r = runCli(args);
+      assert.equal(r.status, 1, `${args.join(' ')}\n${r.stdout}${r.stderr}`);
+      assert.match(r.stderr, message, args.join(' '));
+    }
+  });
+
+  it('firewall --json is a boolean flag in any position', () => {
+    const before = runCli(['firewall', '--json', MAINNET_TX, '--balance', '1000000']);
+    const after = runCli(['firewall', MAINNET_TX, '--balance', '1000000', '--json']);
+    assert.equal(before.stderr, after.stderr);
+    assert.equal(before.status, after.status);
+    assert.deepEqual(JSON.parse(before.stdout), JSON.parse(after.stdout));
+  });
+
+  it('unmodified starters pin every library to its release tag on the public repo', () => {
+    for (const tmpl of VALID_TEMPLATES) {
+      const dest = mkdtempSync(join(tmpdir(), `leansvm-pin-${tmpl}-`));
+      try {
+        assert.equal(runCli(['init', tmpl, '--dir', dest, '--force', '--json']).status, 0);
+        const lakefile = readFileSync(join(dest, 'lakefile.toml'), 'utf8');
+        const requires = lakefile.match(/\[\[require\]\]/g) ?? [];
+        assert.equal(requires.length, tmpl === 'full' ? CORE.length : 1, tmpl);
+        assert.equal((lakefile.match(/git = "https:\/\/github\.com\/kaylum54\/lean-directory"\nsubDir = "packages\/[a-z-]+"\nrev = "v\d+\.\d+\.\d+"/g) ?? []).length, requires.length, lakefile);
+        assert.doesNotMatch(lakefile, /path = /);
+      } finally {
+        rmSync(dest, { recursive: true, force: true });
+      }
+    }
+  });
+
+  it(`scaffolds all ${VALID_TEMPLATES.length} templates and compiles each with real lake build against this checkout`, () => {
     const scratch = mkdtempSync(join(tmpdir(), 'leansvm-cli-test-'));
     try {
-      for (const tmpl of ['svm-model', 'borsh-lean', 'mint-proof', 'vault-specs', 'agent-guard', 'full']) {
+      for (const tmpl of VALID_TEMPLATES) {
         const dest = join(scratch, `starter-${tmpl}`);
         const initRes = runCli(['init', tmpl, '--dir', dest, '--name', `starter-${tmpl}`, '--json']);
         assert.equal(initRes.status, 0, `init ${tmpl} failed: ${initRes.stderr}`);
-        const parsed = JSON.parse(initRes.stdout);
-        assert.equal(parsed.ok, true);
-        assert.ok(existsSync(join(dest, 'lakefile.toml')));
-        assert.ok(existsSync(join(dest, 'lean-toolchain')));
-        assert.ok(existsSync(join(dest, 'leansvm.lock.json')));
-
+        assert.equal(JSON.parse(initRes.stdout).ok, true);
         const lock = JSON.parse(readFileSync(join(dest, 'leansvm.lock.json'), 'utf8'));
         assert.ok(lock.tools.length >= 1);
         assert.match(lock.registrySha256, /^[0-9a-f]{64}$/);
 
+        const lakefile = readFileSync(join(dest, 'lakefile.toml'), 'utf8');
+        const local = localLakefile(lakefile);
+        assert.doesNotMatch(local, /\brev = /, `every require must be substituted for ${tmpl}`);
+        writeFileSync(join(dest, 'lakefile.toml'), local);
+
         const buildRes = spawnSync(LAKE_BIN, ['build'], { cwd: dest, env: ENV, encoding: 'utf8' });
-        assert.equal(
-          buildRes.status,
-          0,
-          `lake build failed for generated ${tmpl} starter:\n${buildRes.stderr}\n${buildRes.stdout}`
-        );
+        assert.equal(buildRes.status, 0, `lake build failed for generated ${tmpl} starter:\n${buildRes.stderr}\n${buildRes.stdout}`);
       }
+    } finally {
+      rmSync(scratch, { recursive: true, force: true });
+    }
+  });
+
+  it('npm pack output, extracted outside the repo, runs list, verify, firewall, mint, program, mcp and prove', () => {
+    const pack = spawnSync(process.execPath, [join(ROOT, 'packages/cli/pack.mjs')], { encoding: 'utf8' });
+    assert.equal(pack.status, 0, pack.stderr);
+    const scratch = mkdtempSync(join(tmpdir(), 'lean-solana-pack-'));
+    try {
+      const npmPack = spawnSync('npm', ['pack', '--pack-destination', scratch, '--json'], {
+        cwd: join(ROOT, 'packages/cli/npm'),
+        encoding: 'utf8',
+        shell: process.platform === 'win32',
+      });
+      assert.equal(npmPack.status, 0, npmPack.stderr);
+      const [{ filename, files }] = JSON.parse(npmPack.stdout);
+      assert.ok(!files.some((f) => f.path.startsWith('apps/')), 'tarball must not ship apps/workbench');
+      // relative names: some tar builds read "C:" in an absolute path as a remote host
+      const tar = spawnSync('tar', ['-xzf', filename], { cwd: scratch, encoding: 'utf8' });
+      assert.equal(tar.status, 0, tar.stderr);
+      const pkg = join(scratch, 'package');
+      const bin = join(pkg, JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8')).bin['lean-solana']);
+      const run = (args, input) => runCli(args, { cli: bin, cwd: scratch, input });
+
+      const list = run(['list', '--json']);
+      assert.equal(list.status, 0, list.stderr);
+      assert.equal(JSON.parse(list.stdout).stats.coreTools, CORE.length);
+
+      const verify = run(['verify', 'share-math', '--json']);
+      assert.equal(verify.status, 0, verify.stderr);
+      assert.equal(JSON.parse(verify.stdout).verification.sorryCount, 0);
+
+      const fw = run(['firewall', MAINNET_TX, '--json']);
+      assert.ok(['no_top_level_violation', 'block'].includes(JSON.parse(fw.stdout).verdict), fw.stderr);
+
+      // No network in tests: invalid input exercises each command's full import graph and fails closed.
+      const mint = run(['mint', 'not-a-mint', '--json']);
+      assert.equal(mint.status, 1);
+      assert.equal(JSON.parse(mint.stdout).errorCode, 'INVALID_ADDRESS');
+      const program = run(['program', 'not-a-program']);
+      assert.equal(program.status, 1);
+      assert.equal(JSON.parse(program.stdout).ok, false);
+
+      const mcp = run(['mcp'], `${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' })}\n`);
+      assert.equal(mcp.status, 0, mcp.stderr);
+      assert.equal(JSON.parse(mcp.stdout.trim()).result.tools.length, 8);
+
+      // prove resolves its spec sources inside the package: every annotation in the reference Anchor programs resolves.
+      const audit = run(['audit-annotations', join(ROOT, 'packages/vault-specs/anchor'), '--json']);
+      assert.equal(audit.status, 0, audit.stdout + audit.stderr);
+      assert.equal(JSON.parse(audit.stdout).ok, true);
+      const prove = run(['prove', join(ROOT, 'packages/vault-specs/rust-core'), '--spec', 'no-such-spec']);
+      assert.equal(prove.status, 1);
+      assert.match(prove.stderr, /unknown spec/);
+      // prove's Lean workspace and runner assets ship at the paths its code reads them from.
+      for (const rel of ['docker/Dockerfile.aeneas', 'docker/install.sh', 'lean/Audit.lean', 'lean/ProveLib']) {
+        assert.ok(existsSync(join(pkg, 'packages/prove', rel)), rel);
+      }
+      // No toolchain on PATH: doctor and a real prove run (crate discovery, spec catalogue, wrapper lint) both end at exit 2.
+      const noTools = { env: { ...ENV, PATH: '', Path: '', LEANSVM_PROVE_RUNNER: 'none' } };
+      const doctor = spawnSync(process.execPath, [bin, 'prove', 'doctor'], { ...noTools, cwd: scratch, encoding: 'utf8' });
+      assert.equal(doctor.status, 2, doctor.stdout + doctor.stderr);
+      assert.match(doctor.stdout, /no runner is ready/);
+      const noRunner = spawnSync(process.execPath, [bin, 'prove', join(ROOT, 'packages/share-math/rust-core'), '--spec', 'share-math'], { ...noTools, cwd: scratch, encoding: 'utf8' });
+      assert.equal(noRunner.status, 2, noRunner.stdout + noRunner.stderr);
+      assert.match(noRunner.stderr, /no prove toolchain found/);
     } finally {
       rmSync(scratch, { recursive: true, force: true });
     }

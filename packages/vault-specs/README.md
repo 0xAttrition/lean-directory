@@ -94,7 +94,7 @@ Every `// @lean-theorem <FQN>` comment in `anchor/*.rs` is audited by `test/vaul
 
 ## Exploit Mutation Suite (`mutations/`)
 
-Each file in `mutations/` injects one Solana vulnerability into a standalone Lean 4 spec and runs the proof against the Lean 4 kernel. Every file must exit non-zero with a concrete kernel error.
+Each file in `mutations/` is its production module from `VaultSpecs/` with one line changed to inject one Solana vulnerability. `bin/verify-mutations.mjs` first compiles the reverted file (the production module) as a positive control, then requires the mutation to fail with every error inside a theorem the mutation names and at least one inside its broken theorem. `node bin/verify-mutations.mjs --write` regenerates the files.
 
 | Mutation ID | File | Broken Theorem | Vulnerability Modeled |
 | --- | --- | --- | --- |
@@ -103,7 +103,7 @@ Each file in `mutations/` injects one Solana vulnerability into a standalone Lea
 | `leak_rounding_dust` | `mutations/leak_rounding_dust.lean` | `VaultSpecs.FeeSplitter.split_conserves_lamports` | Drops integer-division remainder `dust`, stranding up to 1 lamport per split. |
 | `escrow_double_claim` | `mutations/escrow_double_claim.lean` | `VaultSpecs.Escrow.no_double_settle` | Drops `!e.settled`, letting the taker replay settlement. |
 | `early_cliff_drain` | `mutations/early_cliff_drain.lean` | `VaultSpecs.TimeLockVault.no_claim_before_cliff` | Drops `currentSlot >= v.cliffSlot`, allowing pre-cliff claims against linear accrual. |
-| `fee_splitter_zero_share` | `mutations/fee_splitter_zero_share.lean` | `VaultSpecs.FeeSplitter.split_multi_round_conserves_lamports` | Omits `+ creatorShare` from `creator`, zeroing creator payouts across split rounds. |
+| `fee_splitter_zero_share` | `mutations/fee_splitter_zero_share.lean` | `VaultSpecs.FeeSplitter.split_conserves_lamports` | Omits `+ creatorShare` from `creator`, zeroing creator payouts. |
 
 ## Running Verification
 

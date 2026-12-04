@@ -1,0 +1,85 @@
+name: prove (Charon + Aeneas + Lean)
+
+# Runs the real prove pipeline in Docker mode (two --network none containers per run) on the vault-specs
+# and share-math logic crates: reference crates and correct variants proven, every mutation variant
+# rejected, the statement-macro attack refused. The cold image build is ~41 min and ~16 GB, so this runs
+# only when prove inputs change, weekly, or by hand.
+on:
+  push:
+    branches: [main]
+    paths:
+      - packages/prove/**
+      - packages/vault-specs/rust-core/**
+      - packages/vault-specs/anchor/**
+      - packages/vault-specs/test/prove-variants/**
+      - packages/vault-specs/VaultSpecs/**
+      - packages/share-math/rust-core/**
+      - packages/share-math/anchor/**
+      - packages/share-math/ShareMath/**
+      - .github/workflows/prove.yml
+  pull_request:
+    paths:
+      - packages/prove/**
+      - packages/vault-specs/rust-core/**
+      - packages/vault-specs/anchor/**
+      - packages/vault-specs/test/prove-variants/**
+      - packages/vault-specs/VaultSpecs/**
+      - packages/share-math/rust-core/**
+      - packages/share-math/anchor/**
+      - packages/share-math/ShareMath/**
+      - .github/workflows/prove.yml
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+jobs:
+  prove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      LEANSVM_PROVE_RUNNER: docker
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Free disk for Mathlib and the Rust nightly (~16 GB)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Rust tests (logic crates and Anchor wrappers)
+        run: |
+          cargo test --manifest-path packages/vault-specs/rust-core/Cargo.toml
+          cargo test --manifest-path packages/share-math/rust-core/Cargo.toml
+          cargo test --manifest-path packages/vault-specs/anchor/Cargo.toml
+
+      - name: Build the pinned prove image
+        run: docker build -f packages/prove/docker/Dockerfile.aeneas -t leansvm-prove:bdd300b packages/prove/docker
+
+      - name: prove doctor
+        run: node packages/prove/bin/prove.mjs doctor
+
+      - name: prove tests, live in Docker mode
+        env:
+          LEANSVM_PROVE_LIVE: "1"
+        run: node --test --test-concurrency=1 packages/prove/test/prove.test.mjs
+
+      - name: Annotation audit
+        run: |
+          node packages/prove/bin/prove.mjs audit-annotations packages/vault-specs/anchor
+          node packages/prove/bin/prove.mjs audit-annotations packages/share-math/anchor
+
+      - name: Receipts for the reference crates
+        if: always()
+        run: |
+          node packages/prove/bin/prove.mjs packages/vault-specs/rust-core --spec vault-specs --json | tee prove-receipt-vault-specs.json
+          node packages/prove/bin/prove.mjs packages/share-math/rust-core --spec share-math --json | tee prove-receipt-share-math.json
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prove-receipts
+          path: prove-receipt-*.json

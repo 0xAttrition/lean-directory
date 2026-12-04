@@ -3,6 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { handleApiRequest } from '../src/worker.mjs';
+import { REGISTRY } from '../../../registry/index.mjs';
+import { PRESET_MINTS } from '../../../packages/mint-proof/src/index.mjs';
+
+const CORE = REGISTRY.tools.filter((t) => t.tier === 'core');
+const coreTheorems = CORE.reduce((n, t) => n + t.verification.theoremCount, 0);
 
 const PUBLIC = resolve(import.meta.dirname, '..', 'public');
 
@@ -12,16 +17,16 @@ describe('LeanSVM Workbench API', () => {
     assert.equal(res.status, 200);
     const body = await res.json();
     assert.equal(body.ok, true);
-    assert.equal(body.packages, 5);
+    assert.equal(body.packages, CORE.length);
     assert.equal(body.sorrys, 0);
-    assert.ok(body.theorems >= 120);
+    assert.equal(body.theorems, coreTheorems);
   });
 
-  it('GET /api/packages returns 5 shipped core packages, vault mutations, and guard diffs', async () => {
+  it('GET /api/packages returns every core package, vault mutations, and guard diffs', async () => {
     const res = await handleApiRequest(new Request('http://127.0.0.1/api/packages'));
     assert.equal(res.status, 200);
     const body = await res.json();
-    assert.equal(body.packages.length, 5);
+    assert.equal(body.packages.length, CORE.length);
     assert.ok(body.vaultMutations.length >= 4);
     assert.ok(body.guardDiffs.length >= 3);
     assert.ok(body.mcpConfig?.mcpServers);
@@ -150,25 +155,27 @@ describe('LeanSVM Workbench API', () => {
     assert.equal(idx.apiVersion, 'v1');
     // counts follow the registry files, so a submission PR doesn't have to edit this test
     const ecoList = JSON.parse(readFileSync(resolve(import.meta.dirname, '../../../registry/ecosystem.json'), 'utf8'));
-    assert.ok(idx.stats.coreTools >= 5);
+    assert.equal(idx.stats.coreTools, CORE.length);
     assert.equal(idx.stats.ecosystemTools, ecoList.length);
     assert.equal(idx.stats.totalTools, idx.stats.coreTools + ecoList.length);
-    assert.ok(idx.stats.totalTheorems >= 120);
+    assert.equal(idx.stats.totalTheorems, coreTheorems);
+    assert.equal(idx.stats.attestedPrograms, 0);
+    assert.ok(idx.templates.includes('share-math') && idx.templates.includes('amm-math'));
     assert.equal(idx.stats.totalSorrys, 0);
 
     const toolsRes = await handleApiRequest(new Request('http://127.0.0.1/v1/tools?tier=core'));
     const tools = await toolsRes.json();
-    assert.equal(tools.count, 5);
+    assert.equal(tools.count, CORE.length);
     assert.ok(tools.tools.every((t) => t.verification.sorryCount === 0 && t.verification.sourceSha256.length === 64));
 
     const ecoRes = await handleApiRequest(new Request('http://127.0.0.1/v1/tools?tier=ecosystem'));
     const eco = await ecoRes.json();
-    assert.equal(eco.count, 11);
+    assert.equal(eco.count, ecoList.length);
 
     const verifyRes = await handleApiRequest(new Request('http://127.0.0.1/v1/tools/agent-guard/verify'));
     const ver = await verifyRes.json();
     assert.equal(ver.ok, true);
-    assert.equal(ver.verification.theoremCount, 35);
+    assert.equal(ver.verification.theoremCount, CORE.find((t) => t.slug === 'agent-guard').verification.theoremCount);
 
     const initRes = await handleApiRequest(new Request('http://127.0.0.1/v1/init?template=vault-specs&name=demo-vault'));
     const init = await initRes.json();
@@ -180,6 +187,129 @@ describe('LeanSVM Workbench API', () => {
     const diff = await diffRes.json();
     assert.equal(diff.ok, true);
     assert.equal(diff.breaking, false);
+  });
+});
+
+describe('Wave 1 routes wired in the Worker', () => {
+  const BONK = 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263';
+  const ENV = { SOLANA_RPC_URL: 'https://rpc.example.test/?api-key=TESTKEY' };
+  const MAINNET_TX = JSON.parse(readFileSync(resolve(import.meta.dirname, '../../../packages/agent-guard/test/fixtures/mainnet-txs.json'), 'utf8'))
+    .transactions.find((t) => t.version === 'legacy').raw;
+  let rpcCalls = 0;
+  const rpc = async (url, init) => {
+    rpcCalls++;
+    const { params } = JSON.parse(init.body);
+    const value = params[0].map((a) => (PRESET_MINTS[a] ? { owner: PRESET_MINTS[a].programId, lamports: 1, data: [PRESET_MINTS[a].dataBase64, 'base64'] } : null));
+    return Response.json({ jsonrpc: '2.0', id: 1, result: { context: { slot: 480000000 }, value } });
+  };
+  const fakeCache = () => {
+    const store = new Map();
+    const k = (key) => (typeof key === 'string' ? key : key.url);
+    return { store, async match(key) { return store.get(k(key))?.clone(); }, async put(key, res) { store.set(k(key), res.clone()); } };
+  };
+  const post = (path, body, headers = {}) =>
+    new Request(`http://127.0.0.1${path}`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) });
+  const chunked = (path, bytes) =>
+    new Request(`http://127.0.0.1${path}`, {
+      method: 'POST',
+      duplex: 'half',
+      body: new ReadableStream({ pull(c) { c.enqueue(new Uint8Array(bytes).fill(32)); c.close(); } }),
+    });
+  const mcpCall = (name, args) => ({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } });
+
+  it('GET /v1/mint/:address answers with facts and no secret, and shares one cache entry with /mcp check_mint', async () => {
+    const cache = fakeCache();
+    rpcCalls = 0;
+    const res = await handleApiRequest(new Request(`http://127.0.0.1/v1/mint/${BONK}`), ENV, { fetchImpl: rpc, cache });
+    assert.equal(res.status, 200);
+    const text = await res.text();
+    assert.ok(!text.includes('TESTKEY'));
+    assert.equal(JSON.parse(text).address, BONK);
+    assert.equal(rpcCalls, 1);
+
+    const mcp = await handleApiRequest(post('/mcp', mcpCall('check_mint', { address: BONK }), { 'mcp-protocol-version': '2025-06-18' }), ENV, { fetchImpl: rpc, cache });
+    assert.equal(mcp.status, 200);
+    const out = await mcp.json();
+    assert.notEqual(out.result.isError, true);
+    assert.equal(out.result.structuredContent.address, BONK);
+    assert.equal(rpcCalls, 1, '/mcp must reuse the /v1/mint cache entry (same key builder)');
+    assert.equal(cache.store.size, 1);
+  });
+
+  it('GET /api/inspect goes through the shared mint handler and its status codes', async () => {
+    const bad = await handleApiRequest(new Request('http://127.0.0.1/api/inspect?mint=bad'), ENV, { fetchImpl: rpc, cache: fakeCache() });
+    assert.equal(bad.status, 400);
+    assert.equal((await bad.json()).errorCode, 'INVALID_ADDRESS');
+    const missing = await handleApiRequest(new Request('http://127.0.0.1/api/inspect?mint=11111111111111111111111111111112'), ENV, { fetchImpl: rpc, cache: fakeCache() });
+    assert.equal(missing.status, 404);
+  });
+
+  it('GET /v1/programs lists 0 attested programs; /v1/programs/:id answers and the badge never shows green', async () => {
+    const list = await handleApiRequest(new Request('http://127.0.0.1/v1/programs'));
+    assert.equal(list.status, 200);
+    const body = await list.json();
+    assert.equal(body.count, 0);
+    assert.deepEqual(body.programs, []);
+
+    const down = async () => { throw new Error('offline'); };
+    const detail = await handleApiRequest(new Request('http://127.0.0.1/v1/programs/TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA'), ENV, { fetchImpl: down, cache: fakeCache() });
+    assert.ok([200, 503].includes(detail.status));
+    assert.notEqual(detail.headers.get('cache-control'), null);
+    const badge = await handleApiRequest(new Request('http://127.0.0.1/v1/programs/TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA/badge.svg'), ENV, { fetchImpl: down, cache: fakeCache() });
+    assert.equal(badge.headers.get('content-type'), 'image/svg+xml; charset=utf-8');
+    assert.doesNotMatch(await badge.text(), /#1a7f37/);
+  });
+
+  it('POST /v1/firewall/check decodes a real mainnet transaction and never says safe', async () => {
+    const res = await handleApiRequest(post('/v1/firewall/check', { transaction: MAINNET_TX }));
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.ok(['no_top_level_violation', 'block'].includes(body.verdict));
+    assert.match(JSON.stringify(body), /top-level/);
+    assert.doesNotMatch(body.verdict, /safe/);
+  });
+
+  it('POST /v1/firewall/check refuses RPC lookup-table resolution, bad JSON, and oversized chunked bodies', async () => {
+    const rpcAlt = await handleApiRequest(post('/v1/firewall/check', { transaction: MAINNET_TX, resolveAltsViaRpc: true }));
+    assert.equal(rpcAlt.status, 400);
+    assert.equal((await handleApiRequest(post('/v1/firewall/check', '{nope'))).status, 400);
+    const big = await handleApiRequest(chunked('/v1/firewall/check', 64 * 1024 + 1));
+    assert.equal(big.status, 413);
+  });
+
+  it('every demo POST route enforces the streamed body cap', async () => {
+    for (const path of ['/api/vault-check', '/api/guard-check', '/api/guard-scan', '/api/tx-policy']) {
+      const res = await handleApiRequest(chunked(path, 64 * 1024 + 1));
+      assert.equal(res.status, 413, path);
+    }
+  });
+
+  it('OPTIONS /mcp browser preflight allows the MCP protocol header for the site origin only', async () => {
+    const ok = await handleApiRequest(
+      new Request('http://127.0.0.1/mcp', {
+        method: 'OPTIONS',
+        headers: { origin: 'https://lean.directory', 'access-control-request-method': 'POST', 'access-control-request-headers': 'content-type, mcp-protocol-version' },
+      })
+    );
+    assert.equal(ok.status, 204);
+    assert.equal(ok.headers.get('access-control-allow-origin'), 'https://lean.directory');
+    assert.match(ok.headers.get('access-control-allow-methods'), /POST/);
+    assert.match(ok.headers.get('access-control-allow-headers'), /mcp-protocol-version/);
+    const evil = await handleApiRequest(new Request('http://127.0.0.1/mcp', { method: 'OPTIONS', headers: { origin: 'https://evil.example' } }));
+    assert.equal(evil.status, 403);
+  });
+
+  it('POST /mcp initializes, lists 8 tools, and caps a chunked body at 128 KB', async () => {
+    const init = await handleApiRequest(
+      post('/mcp', { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } } })
+    );
+    assert.equal(init.status, 200);
+    assert.equal((await init.json()).result.protocolVersion, '2025-06-18');
+    const list = await handleApiRequest(post('/mcp', { jsonrpc: '2.0', id: 2, method: 'tools/list' }, { 'mcp-protocol-version': '2025-06-18' }));
+    assert.equal((await list.json()).result.tools.length, 8);
+    const big = await handleApiRequest(chunked('/mcp', 128 * 1024 + 1));
+    assert.equal(big.status, 413);
+    assert.equal((await handleApiRequest(new Request('http://127.0.0.1/mcp'))).status, 405);
   });
 });
 

@@ -108,7 +108,7 @@ Use this for a Lean 4 library written to live inside Lean Directory, where every
 **What gets accepted** (enforced by `scripts/build-registry.mjs` and CI)
 1. No `sorry` anywhere in the package's `.lean` files. Comments are stripped before the scan.
 2. No `axiom` declarations of your own.
-3. `#print axioms` on every public theorem shows only `propext`, `Quot.sound`, `Classical.choice`, `Lean.ofReduceBool` or `Lean.trustCompiler`.
+3. `#print axioms` on every public theorem shows only `propext`, `Quot.sound` and `Classical.choice`. `native_decide` (which adds `Lean.ofReduceBool` and `Lean.trustCompiler`) is refused.
 4. `lake build` exits 0 in the package directory.
 5. Licence MIT, Apache-2.0 or BSD-3-Clause.
 6. Lean 4 core only, with no Mathlib, and the toolchain this repo pins.

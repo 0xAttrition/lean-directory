@@ -12,9 +12,11 @@ Presets: USDC, BONK, JUP, WIF
 
 Options:
   --rpc <url>          Solana JSON-RPC URL (default: ${DEFAULT_RPC_URL})
-  --fee-config <addr>  Optional pump.fun FeeSharingConfig account address
-  --emit-lean <path>   Write the generated standalone Lean 4 proof to <path>
-  --verify             Run local Lean 4 kernel on the generated proof
+  --fee-config <addr>  Check this address as the pump.fun SharingConfig (default: the
+                       canonical ["sharing-config", mint] PDA; any other address is invalid)
+  --strict             No cached-snapshot fallback for presets when RPC fails
+  --emit-lean <path>   Write the generated standalone Lean 4 certificate to <path>
+  --verify             Compile the certificate with the local Lean kernel
   --json               Print machine-readable JSON report (CI mode)
   -h, --help           Show this help message`);
 }
@@ -87,15 +89,18 @@ async function main() {
   let feeConfigAddress = null;
   let jsonOutput = false;
   let verifyKernel = false;
+  let strict = false;
 
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
-    if (a === '--rpc' && i + 1 < args.length) {
+    if (a === '--rpc' && i + 1 < args.length && !args[i + 1].startsWith('--')) {
       rpcUrl = args[++i];
-    } else if (a === '--emit-lean' && i + 1 < args.length) {
+    } else if (a === '--emit-lean' && i + 1 < args.length && !args[i + 1].startsWith('--')) {
       emitLeanPath = args[++i];
-    } else if (a === '--fee-config' && i + 1 < args.length) {
+    } else if (a === '--fee-config' && i + 1 < args.length && !args[i + 1].startsWith('--')) {
       feeConfigAddress = args[++i];
+    } else if (a === '--strict') {
+      strict = true;
     } else if (a === '--verify') {
       verifyKernel = true;
     } else if (a === '--json') {
@@ -103,7 +108,7 @@ async function main() {
     } else if (!a.startsWith('-') && !mintArg) {
       mintArg = a;
     } else {
-      console.error(`Unknown argument: ${a}`);
+      console.error(['--rpc', '--emit-lean', '--fee-config'].includes(a) ? `${a} needs a value` : `Unknown argument: ${a}`);
       printUsage();
       process.exit(1);
     }
@@ -116,7 +121,11 @@ async function main() {
   }
 
   const mintAddress = resolvePresetOrAddress(mintArg);
-  const report = await inspectLiveMint(mintAddress, { rpcUrl, feeConfigAddress });
+  const report = await inspectLiveMint(mintAddress, {
+    rpcUrl,
+    feeConfigAddress,
+    fallback: strict ? 'none' : 'snapshot'
+  });
 
   if (!report.ok) {
     if (jsonOutput) {
@@ -146,25 +155,29 @@ async function main() {
     return;
   }
 
-  console.log(`Mint:     ${report.mint}`);
+  const { mint, extensions: ext, pumpFeeSharing: fee } = report;
+  console.log(`Mint:     ${report.address}`);
   console.log(`Program:  ${report.program}`);
-  console.log(`Slot:     ${report.slot ?? 'unknown'}`);
+  console.log(`Slot:     ${report.slot ?? 'unknown'}${report.epoch !== null ? ` (epoch ${report.epoch})` : ''}`);
   console.log(`Source:   ${report.source}`);
-  console.log(`Supply:   ${report.mintDecoded.supply} (decimals=${report.mintDecoded.decimals})`);
-  if (report.extensionsDecoded) {
-    const extCount = report.extensionsDecoded.extensions.length;
-    const dangerCount = report.extensionsDecoded.dangerous.length;
-    console.log(`TLV Exts: ${extCount} parsed, ${dangerCount} dangerous`);
+  console.log(`Supply:   ${mint.supply} (decimals=${mint.decimals})`);
+  console.log(`Mint authority:   ${mint.mintAuthorityRevoked ? 'revoked' : mint.mintAuthority}`);
+  console.log(`Freeze authority: ${mint.freezeAuthorityRevoked ? 'revoked' : mint.freezeAuthority}`);
+  console.log(`Extensions:       ${report.extensionScanStatus} (${ext.all.map((e) => `${e.name}#${e.type}`).join(', ') || 'none'})`);
+  if (ext.transferFee.present) {
+    const f = (x) => (x ? `${x.transferFeeBps} bps, max ${x.maximumFee}, from epoch ${x.epoch}` : 'n/a');
+    console.log(`Transfer fee:     active ${f(ext.transferFee.activeFee)}; older ${f(ext.transferFee.olderFee)}; newer ${f(ext.transferFee.newerFee)}`);
   }
+  console.log(`Fee sharing:      ${fee.status}${fee.reason ? ` (${fee.reason})` : ''} at ${fee.checkedAddress}`);
   console.log('');
-  console.log('Byte-offset safety checks:');
-  for (const check of report.checks) {
-    const badge = check.passed ? '[PASS]' : '[FAIL]';
-    console.log(`  ${badge} ${check.label} (@ ${check.offset}): ${check.detail}`);
+  console.log('Flags (facts read from the account; the RPC data is trusted):');
+  if (report.flags.length === 0) console.log('  none');
+  for (const f of report.flags) {
+    console.log(`  [${f.severity}] ${f.id}: ${f.detail} (${f.theorem})`);
   }
   if (emitLeanPath) {
     console.log('');
-    console.log(`Wrote standalone Lean 4 proof to ${resolve(emitLeanPath)}`);
+    console.log(`Wrote standalone Lean 4 certificate to ${resolve(emitLeanPath)}`);
   }
   if (verification) {
     const badge = verification.verified ? '[VERIFIED]' : '[FAILED]';

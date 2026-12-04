@@ -3,11 +3,17 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, relative, resolve, delimiter } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { boundedReader, validateDataDir } from '../registry/program-ci.mjs';
+import { programEntry } from '../registry/program-schema.mjs';
+import { VALID_TEMPLATES } from '../registry/templates.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const MANIFESTS_DIR = join(ROOT, 'registry', 'manifests');
 const OUT_JSON = join(ROOT, 'registry', 'index.json');
 const OUT_MJS = join(ROOT, 'registry', 'index.mjs');
+const PROGRAMS_JSON = join(ROOT, 'registry', 'programs.index.json');
+const PROGRAMS_MJS = join(ROOT, 'registry', 'programs.index.mjs');
 const ELAN_BIN = join(homedir(), '.elan', 'bin');
 const ENV = {
   ...process.env,
@@ -18,13 +24,31 @@ const LAKE_BIN =
     ? join(ELAN_BIN, 'lake.exe')
     : 'lake';
 
-const ALLOWED_STANDARD_AXIOMS = new Set([
-  'propext',
-  'Quot.sound',
-  'Classical.choice',
-  'Lean.ofReduceBool',
-  'Lean.trustCompiler',
-]);
+// Lean.ofReduceBool and Lean.trustCompiler (native_decide) trust the compiler, not the kernel: refused.
+export const ALLOWED_STANDARD_AXIOMS = new Set(['propext', 'Quot.sound', 'Classical.choice']);
+
+/** Throws when any axiom is outside the three standard ones. */
+export function assertStandardAxioms(axioms, where) {
+  const forbidden = [...axioms].filter((a) => !ALLOWED_STANDARD_AXIOMS.has(a));
+  if (forbidden.length > 0) throw new Error(`FORBIDDEN axioms in ${where}: ${forbidden.join(', ')}`);
+}
+
+/** Parse `#print axioms` output into { perTheorem, allAxioms }. */
+export function parseAxiomOutput(stdout) {
+  const allAxioms = new Set();
+  const perTheorem = {};
+  const text = (stdout || '').replace(/\r\n/g, '\n');
+  const entryRe = /^'([^']+)'\s+(?:depends on axioms:\s*\[([\s\S]*?)\]|does not depend on any axioms\.?)/gm;
+  for (const m of text.matchAll(entryRe)) {
+    const axList = (m[2] || '').split(',').map((s) => s.trim()).filter(Boolean);
+    perTheorem[m[1]] = axList;
+    for (const a of axList) allAxioms.add(a);
+  }
+  return { perTheorem, allAxioms };
+}
+
+// CRLF -> LF before hashing, so a Windows checkout and Linux CI produce the same digests.
+const readLf = (p) => Buffer.from(readFileSync(p, 'utf8').replace(/\r\n/g, '\n'), 'utf8');
 
 function sha256(buf) {
   return createHash('sha256').update(buf).digest('hex');
@@ -99,26 +123,9 @@ function inspectKernelAxioms(pkgDir, rootModule, fqns) {
     );
   }
 
-  const allAxioms = new Set();
-  const perTheorem = {};
-  const stdoutText = (res.stdout || '').replace(/\r\n/g, '\n');
-  const entryRe = /^'([^']+)'\s+(?:depends on axioms:\s*\[([\s\S]*?)\]|does not depend on any axioms\.?)/gm;
-  for (const m of stdoutText.matchAll(entryRe)) {
-    const th = m[1];
-    const axRaw = m[2] || '';
-    const axList = axRaw
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    perTheorem[th] = axList;
-    for (const a of axList) allAxioms.add(a);
-  }
+  const { perTheorem, allAxioms } = parseAxiomOutput(res.stdout);
   const unmatched = [];
-
-  const forbiddenAxioms = [...allAxioms].filter((a) => !ALLOWED_STANDARD_AXIOMS.has(a));
-  if (forbiddenAxioms.length > 0) {
-    throw new Error(`FORBIDDEN axioms in ${rootModule}: ${forbiddenAxioms.join(', ')}`);
-  }
+  assertStandardAxioms(allAxioms, rootModule);
 
   return {
     axioms: [...allAxioms].sort(),
@@ -139,7 +146,7 @@ function verifyPackage(manifest) {
   const allTheorems = [];
 
   for (const absFile of leanFiles) {
-    const raw = readFileSync(absFile);
+    const raw = readLf(absFile);
     const src = raw.toString('utf8');
     const clean = stripLeanComments(src);
 
@@ -170,7 +177,7 @@ function verifyPackage(manifest) {
 
   const digestInputs = [
     ...fileRecords.map((f) => `${f.path}:${f.sha256}`),
-    ...metaFiles.map((p) => `${relative(pkgDir, p).replace(/\\/g, '/')}:${sha256(readFileSync(p))}`),
+    ...metaFiles.map((p) => `${relative(pkgDir, p).replace(/\\/g, '/')}:${sha256(readLf(p))}`),
   ].sort();
   const sourceSha256 = sha256(digestInputs.join('\n'));
 
@@ -230,69 +237,134 @@ function verifyPackage(manifest) {
   };
 }
 
-const manifestFiles = readdirSync(MANIFESTS_DIR)
-  .filter((f) => f.endsWith('.json'))
-  .sort();
+/** Programs index: every valid attestation in registry/programs, paired with its CI record when that record is valid and made from the same input. */
+export function buildProgramsIndex(root = ROOT) {
+  const { ids, errors } = validateDataDir(root);
+  if (errors.length) throw new Error(`registry/programs failed validation:\n${errors.join('\n')}`);
+  const reader = boundedReader(root);
+  const records = new Set(reader.list('records'));
+  const entries = [...ids].sort().map((id) =>
+    programEntry(reader.json(`${id}.json`), records.has(`${id}.json`) ? reader.json(`records/${id}.json`) : null)
+  );
+  return { apiVersion: 'v1', submittedPrograms: entries.length, attestedPrograms: entries.filter((e) => e.record).length, entries };
+}
 
-const coreTools = [];
-for (const file of manifestFiles) {
-  const manifest = JSON.parse(readFileSync(join(MANIFESTS_DIR, file), 'utf8'));
-  const entry = verifyPackage(manifest);
-  coreTools.push(entry);
+// Fields that change on every run; --check ignores them.
+const VOLATILE = new Set(['generatedAt', 'verifiedAt', 'lakeBuildMs', 'axiomAuditMs']);
+const stable = (value) => JSON.stringify(value, (k, v) => (VOLATILE.has(k) ? undefined : v));
+
+function buildRegistry() {
+  const manifestFiles = readdirSync(MANIFESTS_DIR)
+    .filter((f) => f.endsWith('.json'))
+    .sort();
+
+  const coreTools = [];
+  for (const file of manifestFiles) {
+    const manifest = JSON.parse(readFileSync(join(MANIFESTS_DIR, file), 'utf8'));
+    const entry = verifyPackage(manifest);
+    coreTools.push(entry);
+    console.log(
+      `VERIFIED [core] ${entry.slug}@${entry.version} | ${entry.verification.theoremCount} theorems | 0 sorry | axioms=[${entry.verification.axioms.join(', ')}] | sha256=${entry.verification.sourceSha256.slice(0, 16)}...`
+    );
+  }
+
+  const ecosystemPath = join(ROOT, 'registry', 'ecosystem.json');
+  const ecosystemTools = existsSync(ecosystemPath) ? JSON.parse(readFileSync(ecosystemPath, 'utf8')) : [];
+  const tools = [...coreTools, ...ecosystemTools];
+  const programs = buildProgramsIndex();
+
+  const totalTheorems = coreTools.reduce((acc, t) => acc + t.verification.theoremCount, 0);
+  const totalLeanFiles = coreTools.reduce((acc, t) => acc + t.verification.leanFileCount, 0);
+  const registrySha256 = sha256(coreTools.map((t) => `${t.slug}@${t.version}:${t.verification.sourceSha256}`).join('\n'));
+
+  const registry = {
+    apiVersion: 'v1',
+    name: 'Lean Directory',
+    origin: 'https://lean.directory',
+    tagline: 'Every Lean tool for Solana, one API.',
+    altTagline: 'The permissionless API for Lean on Solana.',
+    generatedAt: new Date().toISOString(),
+    toolchain: 'leanprover/lean4:v4.36.0',
+    registrySha256,
+    stats: {
+      totalTools: tools.length,
+      coreTools: coreTools.length,
+      ecosystemTools: ecosystemTools.length,
+      communityTools: tools.filter((t) => t.tier === 'community').length,
+      totalLeanFiles,
+      totalTheorems,
+      totalSorrys: 0,
+      totalCustomAxioms: 0,
+      attestedPrograms: programs.attestedPrograms,
+    },
+    endpoints: {
+      index: '/v1',
+      tools: '/v1/tools',
+      toolDetail: '/v1/tools/:slug',
+      toolVerify: '/v1/tools/:slug/verify',
+      toolDiff: '/v1/diff/:slug?from=<ver>&to=<ver>',
+      initScaffold: `/v1/init?template=${VALID_TEMPLATES.join('|')}`,
+      schema: '/v1/schema',
+      mint: '/v1/mint/:address',
+      programs: '/v1/programs',
+      programDetail: '/v1/programs/:programId',
+      programBadge: '/v1/programs/:programId/badge.svg',
+      firewall: 'POST /v1/firewall/check',
+      mcp: 'POST /mcp',
+    },
+    tools,
+  };
+  return { registry, programs };
+}
+
+const mjsHead = (name) => `// Auto-generated by scripts/build-registry.mjs. Do not hand-edit.\nexport const ${name} = `;
+
+/** Output files (JSON and the .mjs the Worker and CLI import) that are missing or differ from `value`, ignoring volatile timings. */
+export function staleOutputs(outputs) {
+  const parsed = (file, name) => {
+    if (!existsSync(file)) return null;
+    const text = readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+    try {
+      if (!name) return JSON.parse(text);
+      const head = mjsHead(name);
+      return text.startsWith(head) && text.endsWith(';\n') ? JSON.parse(text.slice(head.length, -2)) : null;
+    } catch {
+      return null;
+    }
+  };
+  return outputs.flatMap(([json, mjs, name, value]) =>
+    [[json, null], [mjs, name]].filter(([file, n]) => {
+      const got = parsed(file, n);
+      return got === null || stable(got) !== stable(value);
+    }).map(([file]) => file));
+}
+
+function main() {
+  const check = process.argv.includes('--check');
+  const { registry, programs } = buildRegistry();
+  const outputs = [
+    [OUT_JSON, OUT_MJS, 'REGISTRY', registry],
+    [PROGRAMS_JSON, PROGRAMS_MJS, 'PROGRAMS_INDEX', programs],
+  ];
+
+  if (check) {
+    const stale = staleOutputs(outputs);
+    if (stale.length) {
+      console.error(`STALE: ${stale.map((f) => relative(ROOT, f)).join(', ')} differ from a fresh build. Run npm run build:registry and commit the result.`);
+      process.exit(1);
+    }
+    console.log('\nREGISTRY CHECK PASSED: committed index.json, index.mjs, programs.index.json and programs.index.mjs match a fresh build.');
+    return;
+  }
+
+  for (const [json, mjs, name, value] of outputs) {
+    writeFileSync(json, JSON.stringify(value, null, 2) + '\n', 'utf8');
+    writeFileSync(mjs, `${mjsHead(name)}${JSON.stringify(value, null, 2)};\n`, 'utf8');
+  }
+  const s = registry.stats;
   console.log(
-    `VERIFIED [core] ${entry.slug}@${entry.version} | ${entry.verification.theoremCount} theorems | 0 sorry | axioms=[${entry.verification.axioms.join(', ')}] | sha256=${entry.verification.sourceSha256.slice(0, 16)}...`
+    `\nREGISTRY BUILT: ${s.coreTools} core (kernel-audited) + ${s.ecosystemTools} ecosystem (GitHub-indexed) = ${s.totalTools} tools | ${s.totalLeanFiles} Lean files, ${s.totalTheorems} kernel-audited theorems, 0 sorrys, 0 custom axioms | ${programs.attestedPrograms} CI-attested programs.\nTree digest: ${registry.registrySha256}`
   );
 }
 
-const ecosystemPath = join(ROOT, 'registry', 'ecosystem.json');
-const ecosystemTools = existsSync(ecosystemPath)
-  ? JSON.parse(readFileSync(ecosystemPath, 'utf8'))
-  : [];
-
-const tools = [...coreTools, ...ecosystemTools];
-
-const totalTheorems = coreTools.reduce((acc, t) => acc + t.verification.theoremCount, 0);
-const totalLeanFiles = coreTools.reduce((acc, t) => acc + t.verification.leanFileCount, 0);
-const registrySha256 = sha256(coreTools.map((t) => `${t.slug}@${t.version}:${t.verification.sourceSha256}`).join('\n'));
-
-const registry = {
-  apiVersion: 'v1',
-  name: 'Lean Directory',
-  origin: 'https://lean.directory',
-  tagline: 'Every Lean tool for Solana, one API.',
-  altTagline: 'The permissionless API for Lean on Solana.',
-  generatedAt: new Date().toISOString(),
-  toolchain: 'leanprover/lean4:v4.36.0',
-  registrySha256,
-  stats: {
-    totalTools: tools.length,
-    coreTools: coreTools.length,
-    ecosystemTools: ecosystemTools.length,
-    communityTools: tools.filter((t) => t.tier === 'community').length,
-    totalLeanFiles,
-    totalTheorems,
-    totalSorrys: 0,
-    totalCustomAxioms: 0,
-  },
-  endpoints: {
-    index: '/v1',
-    tools: '/v1/tools',
-    toolDetail: '/v1/tools/:slug',
-    toolVerify: '/v1/tools/:slug/verify',
-    toolDiff: '/v1/diff/:slug?from=<ver>&to=<ver>',
-    initScaffold: '/v1/init?template=svm-model|borsh-lean|mint-proof|vault-specs|agent-guard|full',
-    schema: '/v1/schema',
-  },
-  tools,
-};
-
-writeFileSync(OUT_JSON, JSON.stringify(registry, null, 2) + '\n', 'utf8');
-writeFileSync(
-  OUT_MJS,
-  `// Auto-generated by scripts/build-registry.mjs — do not hand-edit.\nexport const REGISTRY = ${JSON.stringify(registry, null, 2)};\n`,
-  'utf8'
-);
-
-console.log(
-  `\nREGISTRY BUILT: ${coreTools.length} core (kernel-audited) + ${ecosystemTools.length} ecosystem (GitHub-indexed) = ${tools.length} tools | ${totalLeanFiles} Lean files, ${totalTheorems} kernel-audited theorems, 0 sorrys, 0 custom axioms.\nTree digest: ${registrySha256}`
-);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

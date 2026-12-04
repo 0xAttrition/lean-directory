@@ -41,7 +41,16 @@ const leanPkgs = [
   'packages/vault-specs',
   'packages/borsh-lean',
   'packages/svm-model',
+  'packages/share-math',
+  'packages/amm-math',
 ];
+
+// Explicit test file paths: on Node 24, --test with a directory argument behaves differently.
+const testFiles = (rel) =>
+  readdirSync(join(ROOT, rel, 'test'))
+    .filter((f) => f.endsWith('.test.mjs'))
+    .sort()
+    .map((f) => join('test', f));
 
 // 1. Check zero `sorry` and zero custom `axiom` across all production .lean files
 let totalLeanFiles = 0;
@@ -82,17 +91,18 @@ for (const rel of leanPkgs) {
   }
 }
 
-// 3. Run vault-specs exploit mutation verifier if present
+// 3. Run the vault-specs exploit mutation verifier (share-math, amm-math and mint-proof check theirs in their node tests)
 const mutationRunner = join(ROOT, 'packages/vault-specs/bin/verify-mutations.mjs');
 if (existsSync(mutationRunner)) {
   run(process.execPath, [mutationRunner], join(ROOT, 'packages/vault-specs'));
 }
 
-// 4. Run Node tests across all packages & workbench
-for (const rel of [...leanPkgs, 'packages/cli', 'apps/workbench']) {
+// 4. Run Node tests across all packages, the registry scripts and the workbench.
+// prove's live pipeline tests stay off unless the caller sets LEANSVM_PROVE_LIVE=1.
+for (const rel of [...leanPkgs, 'packages/prove', 'packages/mcp', 'packages/cli', 'scripts', 'apps/workbench']) {
   const dir = join(ROOT, rel);
   if (existsSync(join(dir, 'test'))) {
-    run(process.execPath, ['--test'], dir);
+    run(process.execPath, ['--test', ...testFiles(rel)], dir);
   }
 }
 

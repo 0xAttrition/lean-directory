@@ -384,9 +384,10 @@ test("evaluateVaultConfig activates all 6 mutations simultaneously via boolean t
   assert.equal(res.verified, false);
   assert.equal(res.activeBugs.length, 6);
   assert.deepEqual(res.unknownMutationIds, []);
-  // 1 (TokenVault) + 4 (FeeSplitter) + 1 (Escrow) + 2 (TimeLockVault) = 8 unique affected theorems
-  assert.equal(res.failedTheorems.length, 8);
-  assert.equal(res.passedCount, THEOREM_COUNT - 8);
+  // 1 (TokenVault) + 4 (FeeSplitter) + 1 (Escrow) + 3 (TimeLockVault) = 9 unique theorems the kernel rejects
+  // (measured by bin/verify-mutations.mjs, which fails if affectedTheorems over- or under-claims)
+  assert.equal(res.failedTheorems.length, 9);
+  assert.equal(res.passedCount, THEOREM_COUNT - 9);
   for (const m of VAULT_MUTATIONS) {
     assert.ok(
       res.leanSource.includes(m.buggyLine),

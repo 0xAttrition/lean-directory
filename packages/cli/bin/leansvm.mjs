@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { REGISTRY } from '../../../registry/index.mjs';
 import { VALID_TEMPLATES, buildStarterProject, buildToolDiff } from '../../../registry/templates.mjs';
 
@@ -38,8 +39,69 @@ Usage:
   lean-solana diff <slug> [--from <ver>] [--to <ver>] [--json]
   lean-solana doctor
       Checks Node, elan, lean and lake, and prints how to install what's missing
+  lean-solana prove <crate-dir> --spec <family.function[,...]> [--json]   (also: prove doctor | prove setup)
+      Checks that plain-Rust logic functions refine a Lean Directory spec (Charon, Aeneas, Lean kernel)
+  lean-solana audit-annotations <dir> [--json]
+  lean-solana mint <address|USDC|BONK|JUP|WIF> [--json] [--rpc <url>] [--fee-config <addr>] [--emit-lean <path>] [--verify]
+      Live SPL Token / Token-2022 mint facts and flags over RPC (default public mainnet)
+  lean-solana program <programId> [--cluster mainnet-beta|devnet]
+      (SOLANA_RPC_URL overrides the public RPC endpoint) Program status: CI-reproduced proof attestation, live bytecode hash, upgrade authority, OtterSec build
+  lean-solana firewall <base64-tx> [--json] [--request <file>] [--balance <lamports>] [--max-outflow <lamports>]
+      Pre-sign check of top-level instructions only; runs locally, no RPC
+  lean-solana mcp
+      MCP server over stdio (registry, mint, program and transaction tools)
 `);
 }
+
+const here = (rel) => new URL(rel, import.meta.url);
+
+/** Subcommands that live in other packages; argv is everything after the subcommand name. */
+const DELEGATED = {
+  prove: async (argv) => (await import(here('../../prove/bin/prove.mjs'))).main(argv),
+  'audit-annotations': async (argv) => (await import(here('../../prove/bin/prove.mjs'))).main(['audit-annotations', ...argv]),
+  firewall: async (argv) => (await import(here('../../agent-guard/bin/agent-guard.mjs'))).cmdFirewall(argv),
+  // mint-proof's CLI parses process.argv itself, so it runs as a child process.
+  mint: async (argv) =>
+    spawnSync(process.execPath, [fileURLToPath(here('../../mint-proof/bin/cli.mjs')), ...argv], { stdio: 'inherit' }).status ?? 1,
+  mcp: async (argv) => {
+    if (argv.length) {
+      console.error(`lean-solana mcp takes no arguments (got ${argv[0]})`);
+      return 1;
+    }
+    const [{ runStdio }, { PROGRAMS_INDEX }] = await Promise.all([
+      import(here('../../mcp/src/index.mjs')),
+      import(here('../../../registry/programs.index.mjs')),
+    ]);
+    await runStdio(process.stdin, process.stdout, { env: process.env, entries: PROGRAMS_INDEX.entries });
+    return 0;
+  },
+  program: async (argv) => {
+    const { pos, flags } = parseArgs(argv);
+    const unknown = Object.keys(flags).find((k) => k !== 'cluster');
+    const bad = unknown ? `unknown option --${unknown}`
+      : 'cluster' in flags && !['mainnet-beta', 'devnet'].includes(flags.cluster) ? '--cluster needs mainnet-beta or devnet'
+      : pos.length !== 1 ? 'expected exactly one program ID' : null;
+    if (bad) {
+      console.error(`${bad}\nUsage: lean-solana program <programId> [--cluster mainnet-beta|devnet]`);
+      return 1;
+    }
+    const [{ getProgramStatus }, { PROGRAMS_INDEX }] = await Promise.all([
+      import(here('../../../registry/programs-client.mjs')),
+      import(here('../../../registry/programs.index.mjs')),
+    ]);
+    const cluster = typeof flags.cluster === 'string' ? flags.cluster : 'mainnet-beta';
+    const { httpStatus, body } = await getProgramStatus({
+      programId: pos[0],
+      cluster,
+      entries: PROGRAMS_INDEX.entries,
+      fetchImpl: fetch,
+      // getProgramStatus reports provider-unavailable without an RPC URL, so default to the public endpoint
+      rpcUrl: process.env.SOLANA_RPC_URL || `https://api.${cluster === 'devnet' ? 'devnet' : 'mainnet-beta'}.solana.com`,
+    });
+    console.log(JSON.stringify(body, null, 2));
+    return httpStatus === 200 ? 0 : 1;
+  },
+};
 
 async function fetchOrLocalInit({ template, projectName, apiUrl }) {
   if (apiUrl) {
@@ -85,7 +147,12 @@ function lakeHint() {
 }
 
 async function main() {
-  const { pos, flags } = parseArgs(process.argv.slice(2));
+  const argv = process.argv.slice(2);
+  if (Object.hasOwn(DELEGATED, argv[0])) {
+    process.exitCode = await DELEGATED[argv[0]](argv.slice(1));
+    return;
+  }
+  const { pos, flags } = parseArgs(argv);
   const cmd = pos[0];
 
   if (!cmd || cmd === 'help' || flags.help) {

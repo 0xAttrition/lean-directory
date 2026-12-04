@@ -12,23 +12,39 @@ def token2022TlvStartOffset : Nat := 166
 /-- Token-2022 `AccountType::Mint` tag value at offset 165. -/
 def token2022AccountTypeMint : UInt8 := 1
 
-/-- Token-2022 TLV padding / end-of-list sentinel (`ExtensionType::Uninitialized`). -/
+/-
+Token-2022 `ExtensionType` tags (`#[repr(u16)]`, positional) from
+`solana-program/token-2022` `interface/src/extension/mod.rs`, checked 3 Dec 2026
+(see `docs/plan/tools-wave-1/PROBES-MINT.md`). Tag 35 is not an extension type:
+it is the instruction discriminant of `InitializePermanentDelegate`.
+-/
+
+/-- `ExtensionType::Uninitialized`: TLV padding / end-of-list sentinel. -/
 def extUninitialized : UInt16 := 0
 
-/-- Token-2022 Transfer Fee extension type (`ExtensionType::TransferFeeConfig = 1`). -/
+/-- `ExtensionType::TransferFeeConfig`. -/
 def extTransferFee : UInt16 := 1
 
-/-- Token-2022 Default Account State extension type (`ExtensionType::DefaultAccountState = 6`). -/
+/-- `ExtensionType::MintCloseAuthority`. -/
+def extMintCloseAuthority : UInt16 := 3
+
+/-- `ExtensionType::DefaultAccountState`. -/
 def extDefaultAccountState : UInt16 := 6
 
-/-- Token-2022 canonical TLV tag for Permanent Delegate (`ExtensionType::PermanentDelegate = 12`). -/
-def extPermanentDelegateTlv : UInt16 := 12
+/-- `ExtensionType::NonTransferable`. -/
+def extNonTransferable : UInt16 := 9
 
-/-- Token-2022 Transfer Hook extension type (`ExtensionType::TransferHook = 14`). -/
+/-- `ExtensionType::PermanentDelegate`. -/
+def extPermanentDelegate : UInt16 := 12
+
+/-- `ExtensionType::TransferHook`. -/
 def extTransferHook : UInt16 := 14
 
-/-- Token-2022 Permanent Delegate tag (`35`). -/
-def extPermanentDelegate : UInt16 := 35
+/-- `ExtensionType::Pausable`. -/
+def extPausable : UInt16 := 26
+
+/-- Highest assigned `ExtensionType` tag (`PermissionedBurn = 28`). -/
+def extMaxKnownTag : UInt16 := 28
 
 /-- Decoded Token-2022 TLV extension header with exact byte offset in the account buffer. -/
 structure TlvExtension where
@@ -82,13 +98,27 @@ def decodeToken2022Extensions (bytes : ByteArray) : Option (List TlvExtension) :
     else
       decodeTlvList bytes token2022TlvStartOffset (bytes.size - token2022TlvStartOffset)
 
-/-- Whether a Token-2022 extension type tag is classified as dangerous for token holders. -/
+/-- A tag is known iff it is an assigned, non-sentinel `ExtensionType` (1 to 28). -/
+def isKnownExtensionType (t : UInt16) : Bool :=
+  t != extUninitialized && t ≤ extMaxKnownTag
+
+/-- True iff some TLV entry carries a tag this model does not know. -/
+def hasUnknownExtensions (exts : List TlvExtension) : Bool :=
+  exts.any (fun e => !isKnownExtensionType e.extType)
+
+/--
+Extension types that give someone other than the holder power over holder balances
+or transfers: transfer fee, mint close (re-creation), default frozen state,
+non-transferable, permanent delegate, transfer hook, pausable.
+-/
 def isDangerousExtensionType (t : UInt16) : Bool :=
   t == extTransferFee
+    || t == extMintCloseAuthority
     || t == extDefaultAccountState
-    || t == extPermanentDelegateTlv
-    || t == extTransferHook
+    || t == extNonTransferable
     || t == extPermanentDelegate
+    || t == extTransferHook
+    || t == extPausable
 
 /-- Whether a decoded TLV extension entry is dangerous. -/
 def isDangerousExtension (e : TlvExtension) : Bool :=
@@ -102,9 +132,12 @@ def dangerousExtensions (exts : List TlvExtension) : List TlvExtension :=
 def hasNoDangerousExtensions (exts : List TlvExtension) : Bool :=
   exts.all (fun e => !isDangerousExtension e)
 
-/-- Strict Token-2022 safety: base SPL Mint is safe AND no dangerous TLV extensions are present. -/
+/--
+Strict Token-2022 classification ("clean"): base SPL Mint is safe, no dangerous TLV
+extensions are present, and every TLV tag is a known extension type.
+-/
 def isStrictToken2022Safe (m : MintAccount) (exts : List TlvExtension) : Bool :=
-  isMintSafe m && hasNoDangerousExtensions exts
+  isMintSafe m && hasNoDangerousExtensions exts && !hasUnknownExtensions exts
 
 /--
 Theorem: `hasNoDangerousExtensions` holds iff every extension in the list
@@ -115,37 +148,24 @@ theorem no_dangerous_extensions_iff (exts : List TlvExtension) :
   unfold hasNoDangerousExtensions
   simp [List.all_eq_true]
 
-/--
-Theorem: Any extension list containing Permanent Delegate (type 35) fails
-`hasNoDangerousExtensions`.
--/
+private theorem dangerous_member_unsafe (exts : List TlvExtension) (e : TlvExtension)
+    (hmem : e ∈ exts) (hd : isDangerousExtension e = true) :
+    hasNoDangerousExtensions exts = false := by
+  cases h : hasNoDangerousExtensions exts with
+  | false => rfl
+  | true =>
+    have hSafe := (no_dangerous_extensions_iff exts).mp h e hmem
+    rw [hd] at hSafe
+    contradiction
+
+/-- Theorem: Any extension list containing Permanent Delegate (TLV type 12) fails `hasNoDangerousExtensions`. -/
 theorem permanent_delegate_unsafe (exts : List TlvExtension) (e : TlvExtension)
     (hmem : e ∈ exts) (htype : e.extType = extPermanentDelegate) :
-    hasNoDangerousExtensions exts = false := by
-  cases h : hasNoDangerousExtensions exts with
-  | false => rfl
-  | true =>
-    have hSafe := (no_dangerous_extensions_iff exts).mp h e hmem
-    unfold isDangerousExtension isDangerousExtensionType at hSafe
-    rw [htype] at hSafe
-    simp [extPermanentDelegate, extTransferFee, extDefaultAccountState,
-      extPermanentDelegateTlv, extTransferHook] at hSafe
-
-/--
-Theorem: Any extension list containing the canonical SPL Token-2022 TLV
-Permanent Delegate tag (type 12) fails `hasNoDangerousExtensions`.
--/
-theorem permanent_delegate_tlv_unsafe (exts : List TlvExtension) (e : TlvExtension)
-    (hmem : e ∈ exts) (htype : e.extType = extPermanentDelegateTlv) :
-    hasNoDangerousExtensions exts = false := by
-  cases h : hasNoDangerousExtensions exts with
-  | false => rfl
-  | true =>
-    have hSafe := (no_dangerous_extensions_iff exts).mp h e hmem
-    unfold isDangerousExtension isDangerousExtensionType at hSafe
-    rw [htype] at hSafe
-    simp [extPermanentDelegate, extTransferFee, extDefaultAccountState,
-      extPermanentDelegateTlv, extTransferHook] at hSafe
+    hasNoDangerousExtensions exts = false :=
+  dangerous_member_unsafe exts e hmem (by
+    unfold isDangerousExtension isDangerousExtensionType
+    rw [htype]
+    decide)
 
 /--
 Theorem: A Transfer Hook extension (type 14) is classified as dangerous,
@@ -160,53 +180,56 @@ theorem transfer_hook_flagged (exts : List TlvExtension) (e : TlvExtension)
     unfold isDangerousExtension isDangerousExtensionType
     rw [htype]
     decide
-  have hInFilter : e ∈ dangerousExtensions exts := by
-    unfold dangerousExtensions
-    exact List.mem_filter.mpr ⟨hmem, hDanger⟩
-  have hNotSafe : hasNoDangerousExtensions exts = false := by
-    cases h : hasNoDangerousExtensions exts with
-    | false => rfl
-    | true =>
-      have hSafe := (no_dangerous_extensions_iff exts).mp h e hmem
-      rw [hDanger] at hSafe
-      contradiction
-  exact ⟨hDanger, hInFilter, hNotSafe⟩
+  exact ⟨hDanger, List.mem_filter.mpr ⟨hmem, hDanger⟩,
+    dangerous_member_unsafe exts e hmem hDanger⟩
 
-/--
-Theorem: A Transfer Fee extension (type 1) is flagged and fails `hasNoDangerousExtensions`.
--/
+/-- Theorem: A Transfer Fee extension (type 1) is flagged and fails `hasNoDangerousExtensions`. -/
 theorem transfer_fee_unsafe (exts : List TlvExtension) (e : TlvExtension)
     (hmem : e ∈ exts) (htype : e.extType = extTransferFee) :
-    hasNoDangerousExtensions exts = false := by
-  cases h : hasNoDangerousExtensions exts with
-  | false => rfl
-  | true =>
-    have hSafe := (no_dangerous_extensions_iff exts).mp h e hmem
-    unfold isDangerousExtension isDangerousExtensionType at hSafe
-    rw [htype] at hSafe
-    simp [extPermanentDelegate, extTransferFee, extDefaultAccountState,
-      extPermanentDelegateTlv, extTransferHook] at hSafe
+    hasNoDangerousExtensions exts = false :=
+  dangerous_member_unsafe exts e hmem (by
+    unfold isDangerousExtension isDangerousExtensionType
+    rw [htype]
+    decide)
 
-/--
-Theorem: A Default Account State extension (type 6) is flagged and fails `hasNoDangerousExtensions`.
--/
+/-- Theorem: A Default Account State extension (type 6) is flagged and fails `hasNoDangerousExtensions`. -/
 theorem default_account_state_unsafe (exts : List TlvExtension) (e : TlvExtension)
     (hmem : e ∈ exts) (htype : e.extType = extDefaultAccountState) :
-    hasNoDangerousExtensions exts = false := by
-  cases h : hasNoDangerousExtensions exts with
-  | false => rfl
-  | true =>
-    have hSafe := (no_dangerous_extensions_iff exts).mp h e hmem
-    unfold isDangerousExtension isDangerousExtensionType at hSafe
-    rw [htype] at hSafe
-    simp [extPermanentDelegate, extTransferFee, extDefaultAccountState,
-      extPermanentDelegateTlv, extTransferHook] at hSafe
+    hasNoDangerousExtensions exts = false :=
+  dangerous_member_unsafe exts e hmem (by
+    unfold isDangerousExtension isDangerousExtensionType
+    rw [htype]
+    decide)
+
+/--
+Theorem: A TLV entry whose tag is not a known `ExtensionType` (for example 35, the
+`InitializePermanentDelegate` instruction tag, or any tag above 28) sets
+`hasUnknownExtensions` and rules out the strict "clean" classification.
+-/
+theorem unknown_extension_blocks_clean_classification (m : MintAccount)
+    (exts : List TlvExtension) (e : TlvExtension)
+    (hmem : e ∈ exts) (hunknown : isKnownExtensionType e.extType = false) :
+    hasUnknownExtensions exts = true ∧ isStrictToken2022Safe m exts = false := by
+  have hAny : hasUnknownExtensions exts = true := by
+    unfold hasUnknownExtensions
+    exact List.any_eq_true.mpr ⟨e, hmem, by simp [hunknown]⟩
+  refine ⟨hAny, ?_⟩
+  unfold isStrictToken2022Safe
+  simp [hAny]
+
+private theorem not_dangerous_tags (t : UInt16) (h : isDangerousExtensionType t = false) :
+    t ≠ extPermanentDelegate ∧ t ≠ extTransferFee ∧ t ≠ extDefaultAccountState ∧
+    t ≠ extTransferHook ∧ t ≠ extMintCloseAuthority ∧ t ≠ extNonTransferable ∧
+    t ≠ extPausable := by
+  unfold isDangerousExtensionType at h
+  simp only [Bool.or_eq_false_iff, beq_eq_false_iff_ne] at h
+  exact ⟨h.1.1.2, h.1.1.1.1.1.1, h.1.1.1.1.2, h.1.2, h.1.1.1.1.1.2, h.1.1.1.2, h.2⟩
 
 /--
 Theorem: Soundness of `isStrictToken2022Safe`: guarantees initialized mint,
 revoked mint and freeze authorities, fixed supply under `MintTo`, no account freezing,
-and complete absence of Permanent Delegate, Transfer Fee, Default Account State,
-and Transfer Hook extensions.
+only known extension tags, and absence of Permanent Delegate, Transfer Fee, Default
+Account State, Transfer Hook, Mint Close Authority, Non-Transferable and Pausable.
 -/
 theorem strict_token2022_safety_sound (m : MintAccount) (exts : List TlvExtension)
     (amount : UInt64) (h : isStrictToken2022Safe m exts = true) :
@@ -216,23 +239,30 @@ theorem strict_token2022_safety_sound (m : MintAccount) (exts : List TlvExtensio
     (applyMintTo m amount).supply = m.supply ∧
     ¬ canMintTokens m ∧
     ¬ canFreezeAccount m ∧
-    (∀ e ∈ exts, isDangerousExtension e = false) ∧
+    (∀ e ∈ exts, isKnownExtensionType e.extType = true) ∧
     (∀ e ∈ exts,
       e.extType ≠ extPermanentDelegate ∧
-      e.extType ≠ extPermanentDelegateTlv ∧
       e.extType ≠ extTransferFee ∧
       e.extType ≠ extDefaultAccountState ∧
-      e.extType ≠ extTransferHook) := by
+      e.extType ≠ extTransferHook ∧
+      e.extType ≠ extMintCloseAuthority ∧
+      e.extType ≠ extNonTransferable ∧
+      e.extType ≠ extPausable) := by
   unfold isStrictToken2022Safe at h
-  simp only [Bool.and_eq_true] at h
-  have hMint := mint_safety_sound m h.1
-  have hSupply := safe_mint_implies_fixed_supply m amount h.1
-  have hExts := (no_dangerous_extensions_iff exts).mp h.2
-  refine ⟨hMint.1, hMint.2.1, hMint.2.2.1, hSupply, hMint.2.2.2.1, hMint.2.2.2.2, hExts, ?_⟩
+  simp only [Bool.and_eq_true, Bool.not_eq_true'] at h
+  have hMint := mint_safety_sound m h.1.1
+  have hSupply := safe_mint_implies_fixed_supply m amount h.1.1
+  have hExts := (no_dangerous_extensions_iff exts).mp h.1.2
+  have hKnown : ∀ e ∈ exts, isKnownExtensionType e.extType = true := by
+    intro e hmem
+    cases hk : isKnownExtensionType e.extType with
+    | true => rfl
+    | false =>
+      have := (unknown_extension_blocks_clean_classification m exts e hmem hk).1
+      rw [h.2] at this
+      contradiction
+  refine ⟨hMint.1, hMint.2.1, hMint.2.2.1, hSupply, hMint.2.2.2.1, hMint.2.2.2.2, hKnown, ?_⟩
   intro e hmem
-  have hSafe := hExts e hmem
-  unfold isDangerousExtension isDangerousExtensionType at hSafe
-  simp only [Bool.or_eq_false_iff, beq_eq_false_iff_ne] at hSafe
-  exact ⟨hSafe.2, hSafe.1.1.2, hSafe.1.1.1.1, hSafe.1.1.1.2, hSafe.1.2⟩
+  exact not_dangerous_tags e.extType (hExts e hmem)
 
 end MintProof

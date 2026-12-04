@@ -6,6 +6,10 @@
  * SPL Token / Token-2022 Mint accounts and pump.fun FeeSharingConfig accounts.
  */
 
+import { findProgramAddress } from './pda.mjs';
+
+export { findProgramAddress, isOnCurve, createProgramAddress } from './pda.mjs';
+
 export const DEFAULT_RPC_URL = 'https://api.mainnet-beta.solana.com';
 export const SPL_TOKEN_PROGRAM_ID = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
 export const TOKEN_2022_PROGRAM_ID = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
@@ -23,6 +27,17 @@ export const TOKEN_2022_ACCOUNT_TYPE_OFFSET = 165;
 export const TOKEN_2022_TLV_START_OFFSET = 166;
 export const TOKEN_2022_ACCOUNT_TYPE_MINT = 1;
 
+/** pump.fun fees program (owner of SharingConfig accounts), from pump-fun/pump-public-docs idl/pump_fees.json. */
+export const PUMP_FEE_PROGRAM_ID = 'pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ';
+/** SharingConfig PDA seed prefix; seeds are ["sharing-config", mint] (IDL + 3 live accounts, PROBES-MINT.md). */
+export const SHARING_CONFIG_SEED = 'sharing-config';
+/** Seeds were confirmed against live mainnet accounts on 3 Dec 2026. */
+export const SHARING_CONFIG_PDA_VERIFIED = true;
+
+/** Highest assigned Token-2022 ExtensionType tag (PermissionedBurn = 28). Mirrors `extMaxKnownTag`. */
+export const TOKEN_2022_MAX_KNOWN_EXTENSION = 28;
+
+/** Mirrors `isDangerousExtensionType` in MintProof/Extensions.lean. */
 export const TOKEN_2022_DANGEROUS_EXTENSIONS = Object.freeze({
   1: Object.freeze({
     type: 1,
@@ -31,12 +46,26 @@ export const TOKEN_2022_DANGEROUS_EXTENSIONS = Object.freeze({
     severity: 'high',
     reason: 'Protocol-level transfer fee can tax every token transfer'
   }),
+  3: Object.freeze({
+    type: 3,
+    name: 'MintCloseAuthority',
+    label: 'Mint Close Authority',
+    severity: 'warning',
+    reason: 'Close authority can close the mint at zero supply and re-create it at the same address'
+  }),
   6: Object.freeze({
     type: 6,
     name: 'DefaultAccountState',
     label: 'Default Account State',
     severity: 'high',
     reason: 'New holder accounts can initialize frozen and block transfers'
+  }),
+  9: Object.freeze({
+    type: 9,
+    name: 'NonTransferable',
+    label: 'Non-Transferable',
+    severity: 'high',
+    reason: 'Holders cannot transfer the token'
   }),
   12: Object.freeze({
     type: 12,
@@ -52,15 +81,16 @@ export const TOKEN_2022_DANGEROUS_EXTENSIONS = Object.freeze({
     severity: 'high',
     reason: 'External program runs on every transfer and can revert or censor moves'
   }),
-  35: Object.freeze({
-    type: 35,
-    name: 'PermanentDelegate',
-    label: 'Permanent Delegate',
-    severity: 'critical',
-    reason: 'Permanent delegate can transfer or burn tokens from any holder account'
+  26: Object.freeze({
+    type: 26,
+    name: 'Pausable',
+    label: 'Pausable',
+    severity: 'high',
+    reason: 'Pause authority can halt all transfers, mints and burns'
   })
 });
 
+/** Token-2022 `ExtensionType` tags 0..28 (solana-program/token-2022 interface/src/extension/mod.rs). */
 export const TOKEN_2022_EXTENSION_NAMES = Object.freeze({
   0: 'Uninitialized',
   1: 'TransferFeeConfig',
@@ -86,8 +116,27 @@ export const TOKEN_2022_EXTENSION_NAMES = Object.freeze({
   21: 'TokenGroup',
   22: 'GroupMemberPointer',
   23: 'TokenGroupMember',
-  35: 'PermanentDelegate'
+  24: 'ConfidentialMintBurn',
+  25: 'ScaledUiAmount',
+  26: 'Pausable',
+  27: 'PausableAccount',
+  28: 'PermissionedBurn'
 });
+
+/** Mirrors `isKnownExtensionType`: assigned, non-sentinel tags 1..28. Tag 35 is an instruction, not an extension. */
+export function isKnownExtensionType(type) {
+  return Number.isInteger(type) && type >= 1 && type <= TOKEN_2022_MAX_KNOWN_EXTENSION;
+}
+
+/** Typed error carrying a stable `code` and the HTTP status an API should map it to. */
+export class MintProofError extends Error {
+  constructor(code, message, httpStatus) {
+    super(message);
+    this.name = 'MintProofError';
+    this.code = code;
+    this.httpStatus = httpStatus;
+  }
+}
 
 const BASE58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 const BASE58_MAP = new Int16Array(128).fill(-1);
@@ -340,11 +389,13 @@ export function decodeMintAccount(input) {
 }
 
 /**
- * Decode a pump.fun FeeSharingConfig account.
+ * Decode a pump.fun FeeSharingConfig (IDL name `SharingConfig`) account.
  *
- * Byte offsets:
+ * Byte offsets (pump-fun/pump-public-docs idl/pump_fees.json):
  * - 0..7:   discriminator [216, 74, 9, 0, 56, 140, 93, 75]
- * - 10:     active (u8)
+ * - 8:      bump (u8)
+ * - 9:      version (u8)
+ * - 10:     status (ConfigStatus: 0 = Paused, 1 = Active)
  * - 11..42: mint (32B)
  * - 43..74: admin (32B)
  * - 75:     adminRevoked (u8)
@@ -368,7 +419,10 @@ export function decodeFeeSharingConfig(input) {
   }
 
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const active = bytes[10] !== 0;
+  if (bytes[10] > 1) {
+    throw new Error(`Invalid FeeSharingConfig status byte ${bytes[10]} at offset 10 (expected 0 = Paused or 1 = Active)`);
+  }
+  const active = bytes[10] === 1;
   const mintBytes = bytes.subarray(11, 43);
   const adminBytes = bytes.subarray(43, 75);
   const adminRevoked = bytes[75] !== 0;
@@ -402,6 +456,9 @@ export function decodeFeeSharingConfig(input) {
   }
 
   return {
+    bump: bytes[8],
+    version: bytes[9],
+    status: active ? 'active' : 'paused',
     active,
     mintHex: bytesToHex(mintBytes),
     mintBase58: encodeBase58(mintBytes),
@@ -479,6 +536,108 @@ export function decodeBondingCurve(input) {
   };
 }
 
+/** `MaybeNull<Pubkey>`: all-zero bytes mean the authority is absent (revoked). */
+function readOptionalPubkey(bytes, off) {
+  const key = bytes.subarray(off, off + 32);
+  return key.every((b) => b === 0) ? null : encodeBase58(key);
+}
+
+function expectPayloadSize(name, bytes, size) {
+  if (bytes.length !== size) {
+    throw new Error(`${name} payload must be ${size} bytes (got ${bytes.length})`);
+  }
+}
+
+function readTransferFee(view, off) {
+  return {
+    epoch: view.getBigUint64(off, true).toString(),
+    maximumFee: view.getBigUint64(off + 8, true).toString(),
+    transferFeeBps: view.getUint16(off + 16, true)
+  };
+}
+
+/**
+ * Decode a Token-2022 `TransferFeeConfig` TLV payload (type 1, 108 bytes).
+ * Mirrors `decodeTransferFeeConfigPayload` in MintProof/TransferFee.lean.
+ */
+export function decodeTransferFeeConfig(input) {
+  const bytes = toUint8Array(input);
+  expectPayloadSize('TransferFeeConfig', bytes, 108);
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  return {
+    transferFeeConfigAuthority: readOptionalPubkey(bytes, 0),
+    withdrawWithheldAuthority: readOptionalPubkey(bytes, 32),
+    withheldAmount: view.getBigUint64(64, true).toString(),
+    olderTransferFee: readTransferFee(view, 72),
+    newerTransferFee: readTransferFee(view, 90)
+  };
+}
+
+/** `TransferFee::calculate_fee` (mirrors `computeTransferFee`): min(ceil(amount * bps / 10000), maximumFee). */
+export function calculateTransferFee(amount, fee) {
+  const amt = BigInt(amount);
+  const bps = BigInt(fee.transferFeeBps);
+  if (bps === 0n || amt === 0n) return 0n;
+  const raw = (amt * bps + 9999n) / 10000n;
+  const max = BigInt(fee.maximumFee);
+  return raw < max ? raw : max;
+}
+
+/** `TransferFeeConfig::get_epoch_fee` (mirrors `effectiveFee`): newer applies once epoch >= newer.epoch. */
+export function getEpochFee(config, epoch) {
+  return BigInt(epoch) >= BigInt(config.newerTransferFee.epoch) ? config.newerTransferFee : config.olderTransferFee;
+}
+
+/** Decode `PermanentDelegate` (type 12, 32 bytes). */
+export function decodePermanentDelegate(input) {
+  const bytes = toUint8Array(input);
+  expectPayloadSize('PermanentDelegate', bytes, 32);
+  return { delegate: readOptionalPubkey(bytes, 0) };
+}
+
+/** Decode `MintCloseAuthority` (type 3, 32 bytes). */
+export function decodeMintCloseAuthority(input) {
+  const bytes = toUint8Array(input);
+  expectPayloadSize('MintCloseAuthority', bytes, 32);
+  return { closeAuthority: readOptionalPubkey(bytes, 0) };
+}
+
+const ACCOUNT_STATES = ['uninitialized', 'initialized', 'frozen'];
+
+/** Decode `DefaultAccountState` (type 6, 1 byte AccountState: 0 Uninitialized, 1 Initialized, 2 Frozen). */
+export function decodeDefaultAccountState(input) {
+  const bytes = toUint8Array(input);
+  expectPayloadSize('DefaultAccountState', bytes, 1);
+  const state = ACCOUNT_STATES[bytes[0]];
+  if (!state) throw new Error(`Invalid DefaultAccountState value ${bytes[0]}`);
+  return { state, stateRaw: bytes[0] };
+}
+
+/** Decode `TransferHook` (type 14, 64 bytes): authority then hook program id. */
+export function decodeTransferHook(input) {
+  const bytes = toUint8Array(input);
+  expectPayloadSize('TransferHook', bytes, 64);
+  return { authority: readOptionalPubkey(bytes, 0), programId: readOptionalPubkey(bytes, 32) };
+}
+
+/** Decode `Pausable` config (type 26, 33 bytes): authority then paused flag. */
+export function decodePausable(input) {
+  const bytes = toUint8Array(input);
+  expectPayloadSize('Pausable', bytes, 33);
+  if (bytes[32] > 1) throw new Error(`Invalid Pausable paused byte ${bytes[32]}`);
+  return { authority: readOptionalPubkey(bytes, 0), paused: bytes[32] === 1 };
+}
+
+const PAYLOAD_DECODERS = Object.freeze({
+  1: decodeTransferFeeConfig,
+  3: decodeMintCloseAuthority,
+  6: decodeDefaultAccountState,
+  9: (bytes) => (expectPayloadSize('NonTransferable', bytes, 0), {}),
+  12: decodePermanentDelegate,
+  14: decodeTransferHook,
+  26: decodePausable
+});
+
 /**
  * Scan Token-2022 TLV extensions starting after byte 166 when account length > 165 bytes.
  *
@@ -496,6 +655,8 @@ export function scanToken2022Extensions(input) {
       accountType: null,
       extensions: [],
       dangerous: [],
+      unknownTypes: [],
+      hasUnknownExtensions: false,
       safe: true,
       malformed: false,
       error: null,
@@ -510,6 +671,8 @@ export function scanToken2022Extensions(input) {
       accountType,
       extensions: [],
       dangerous: [],
+      unknownTypes: [],
+      hasUnknownExtensions: false,
       safe: false,
       malformed: true,
       error: `Invalid Token-2022 AccountType byte ${accountType} at offset ${TOKEN_2022_ACCOUNT_TYPE_OFFSET} (expected ${TOKEN_2022_ACCOUNT_TYPE_MINT} for Mint)`,
@@ -552,13 +715,25 @@ export function scanToken2022Extensions(input) {
       break;
     }
 
+    const known = isKnownExtensionType(type);
     const dangerInfo = TOKEN_2022_DANGEROUS_EXTENSIONS[type] ?? null;
-    const name = dangerInfo?.name ?? TOKEN_2022_EXTENSION_NAMES[type] ?? `UnknownExtension(${type})`;
+    const name = known ? TOKEN_2022_EXTENSION_NAMES[type] : `UnknownExtension(${type})`;
     const label = dangerInfo?.label ?? name;
+    let decoded = null;
+    const decoder = PAYLOAD_DECODERS[type];
+    if (decoder) {
+      try {
+        decoded = decoder(bytes.subarray(valueOffset, endOffset));
+      } catch (err) {
+        malformed = true;
+        error = `Malformed ${name} payload at offset ${offset}: ${err.message}`;
+      }
+    }
     const entry = {
       type,
       name,
       label,
+      known,
       offset,
       valueOffset,
       length,
@@ -566,27 +741,44 @@ export function scanToken2022Extensions(input) {
       byteRange: `${offset}..${endOffset - 1}`,
       dangerous: Boolean(dangerInfo),
       severity: dangerInfo?.severity ?? 'info',
-      reason: dangerInfo?.reason ?? null
+      reason: dangerInfo?.reason ?? null,
+      decoded
     };
 
     extensions.push(entry);
     if (dangerInfo) {
       dangerous.push(entry);
     }
+    if (malformed) {
+      break;
+    }
 
     offset = endOffset;
   }
 
+  const unknownTypes = extensions.filter((e) => !e.known).map((e) => e.type);
   return {
     hasTlvArea: true,
     accountType,
     extensions,
     dangerous,
-    safe: !malformed && dangerous.length === 0,
+    unknownTypes,
+    hasUnknownExtensions: unknownTypes.length > 0,
+    // Mirrors isStrictToken2022Safe's extension half: no dangerous and no unknown tags.
+    safe: !malformed && dangerous.length === 0 && unknownTypes.length === 0,
     malformed,
     error,
     byteLength: bytes.length
   };
+}
+
+/** Classify a scan the way the API reports it: malformed > unknown-extensions > flagged > clean. */
+export function extensionScanStatus(scan) {
+  if (!scan) return 'clean';
+  if (scan.malformed) return 'malformed';
+  if (scan.unknownTypes.length > 0) return 'unknown-extensions';
+  if (scan.dangerous.length > 0) return 'flagged';
+  return 'clean';
 }
 
 /** Label an SPL Token program owner pubkey. */
@@ -597,64 +789,101 @@ export function labelTokenProgram(programId) {
 }
 
 /**
- * Fetch a Solana account over JSON-RPC (`getAccountInfo` with base64 encoding).
+ * One JSON-RPC POST. Never retries: an HTTP 429 throws `RPC_RATE_LIMITED` at once so a
+ * throttled upstream sees exactly one call per request (no retry amplification).
  */
-export async function fetchAccountInfo(
-  address,
+export async function rpcRequest(
+  method,
+  params,
   { rpcUrl = DEFAULT_RPC_URL, fetchImpl = globalThis.fetch, timeoutMs = 8000 } = {}
 ) {
-  if (!isValidSolanaAddress(address)) {
-    throw new Error(`Invalid Solana address: ${address}`);
-  }
   if (typeof fetchImpl !== 'function') {
-    throw new Error('No fetch implementation available');
+    throw new MintProofError('RPC_UNAVAILABLE', 'No fetch implementation available', 503);
   }
-
   const controller = typeof AbortController === 'function' ? new AbortController() : null;
   const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
-
   try {
-    const response = await fetchImpl(rpcUrl, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        jsonrpc: '2.0',
-        id: 1,
-        method: 'getAccountInfo',
-        params: [address, { encoding: 'base64', commitment: 'confirmed' }]
-      }),
-      signal: controller ? controller.signal : undefined
-    });
-
+    let response;
+    try {
+      response = await fetchImpl(rpcUrl, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+        signal: controller ? controller.signal : undefined
+      });
+    } catch (err) {
+      // Error text can carry the RPC URL (an API key); keep only the error class.
+      const what = err?.name === 'AbortError' ? `timed out after ${timeoutMs}ms` : 'network error';
+      throw new MintProofError('RPC_UNAVAILABLE', `Solana RPC ${method} ${what}`, 503);
+    }
+    if (response.status === 429) {
+      throw new MintProofError('RPC_RATE_LIMITED', `Solana RPC ${method} rate limited (HTTP 429)`, 503);
+    }
     if (!response.ok) {
-      throw new Error(`Solana RPC HTTP ${response.status}`);
+      const status = Number.isSafeInteger(response.status) ? response.status : 'unknown';
+      throw new MintProofError('RPC_UNAVAILABLE', `Solana RPC ${method} HTTP ${status}`, 503);
     }
-
-    const payload = await response.json();
-    if (payload.error) {
-      throw new Error(`Solana RPC error ${payload.error.code}: ${payload.error.message}`);
+    let payload;
+    try {
+      payload = await response.json();
+    } catch {
+      throw new MintProofError('RPC_UNAVAILABLE', `Solana RPC ${method} returned invalid JSON`, 503);
     }
-
-    const slot = payload.result?.context?.slot ?? null;
-    const value = payload.result?.value ?? null;
-    if (!value) {
-      return { found: false, slot, owner: null, data: null, lamports: 0 };
+    if (payload?.error) {
+      // Provider error text can echo the RPC URL (an API key); emit fixed text and a numeric code only.
+      const providerCode = Number.isSafeInteger(payload.error.code) ? payload.error.code : 'unknown';
+      const code = providerCode === 429 ? 'RPC_RATE_LIMITED' : 'RPC_UNAVAILABLE';
+      throw new MintProofError(code, `Solana RPC ${method} returned error code ${providerCode}`, 503);
     }
-
-    const encodedData = Array.isArray(value.data) ? value.data[0] : value.data;
-    return {
-      found: true,
-      slot,
-      owner: value.owner,
-      lamports: value.lamports ?? 0,
-      executable: Boolean(value.executable),
-      data: decodeBase64(encodedData)
-    };
+    return payload?.result;
   } finally {
-    if (timer !== null) {
-      clearTimeout(timer);
+    if (timer !== null) clearTimeout(timer);
+  }
+}
+
+/**
+ * Fetch several accounts in ONE `getMultipleAccounts` call (base64, confirmed).
+ * Returns `{ slot, accounts }`; each account is `null` (absent) or `{ owner, lamports, data }`.
+ */
+export async function fetchMultipleAccounts(addresses, options = {}) {
+  for (const address of addresses) {
+    if (!isValidSolanaAddress(address)) {
+      throw new MintProofError('INVALID_ADDRESS', `Invalid Solana address: ${address}`, 400);
     }
   }
+  const result = await rpcRequest(
+    'getMultipleAccounts',
+    [addresses, { encoding: 'base64', commitment: 'confirmed' }],
+    options
+  );
+  const values = result?.value;
+  if (!Array.isArray(values) || values.length !== addresses.length) {
+    throw new MintProofError('RPC_UNAVAILABLE', 'Solana RPC getMultipleAccounts returned a malformed result', 503);
+  }
+  const accounts = values.map((value) => {
+    if (!value) return null;
+    const encoded = Array.isArray(value.data) ? value.data[0] : value.data;
+    return { owner: value.owner, lamports: value.lamports ?? 0, data: decodeBase64(encoded) };
+  });
+  return { slot: result?.context?.slot ?? null, accounts };
+}
+
+/** Current cluster epoch via one `getEpochInfo` call. */
+export async function fetchEpoch(options = {}) {
+  const result = await rpcRequest('getEpochInfo', [{ commitment: 'confirmed' }], options);
+  if (!Number.isSafeInteger(result?.epoch)) {
+    throw new MintProofError('RPC_UNAVAILABLE', 'Solana RPC getEpochInfo returned a malformed result', 503);
+  }
+  return result.epoch;
+}
+
+/** Canonical pump.fun SharingConfig PDA for `mint`: ["sharing-config", mint] under the fees program. */
+export async function deriveSharingConfigAddress(mintAddress) {
+  const { address } = await findProgramAddress(
+    [new TextEncoder().encode(SHARING_CONFIG_SEED), decodeBase58(mintAddress)],
+    decodeBase58(PUMP_FEE_PROGRAM_ID)
+  );
+  return encodeBase58(address);
 }
 
 function escapeLeanString(value) {
@@ -684,7 +913,8 @@ export function generateLeanProof({
   feeConfigDecoded = null,
   extensionsDecoded = null,
   bondingCurveDecoded = null,
-  slot = 0
+  slot = 0,
+  epoch = null
 }) {
   if (!mintDecoded) {
     throw new Error('mintDecoded is required to generate a Lean proof');
@@ -708,7 +938,8 @@ export function generateLeanProof({
     `-- Mint: ${safeMintStr}`,
     `-- Program: ${safeProgStr}`,
     `-- Slot: ${slotNat}`,
-    `-- Standalone Lean 4 proof (pure Lean 4 core, kernel-checked).`,
+    `-- Standalone Lean 4 certificate (core Lean only). The kernel checks the predicates`,
+    `-- below against the observed values; the values themselves are RPC data and trusted.`,
     ``,
     `namespace ${ns}`,
     ``,
@@ -886,18 +1117,7 @@ export function generateLeanProof({
   }
 
   const effectiveExtensions =
-    extensionsDecoded ??
-    (programLabel === 'Token-2022'
-      ? {
-          hasTlvArea: false,
-          accountType: null,
-          extensions: [],
-          dangerous: [],
-          safe: true,
-          malformed: false,
-          error: null
-        }
-      : null);
+    extensionsDecoded ?? (programLabel === 'Token-2022' ? scanToken2022Extensions(new Uint8Array(0)) : null);
 
   if (effectiveExtensions) {
     const extItems = (effectiveExtensions.extensions || []).map(
@@ -906,6 +1126,7 @@ export function generateLeanProof({
     );
     const extListLiteral = extItems.length === 0 ? `[]` : `[${extItems.join(', ')}]`;
     const wellFormedBool = effectiveExtensions.malformed ? 'false' : 'true';
+    const dangerTags = Object.keys(TOKEN_2022_DANGEROUS_EXTENSIONS).map((t) => `t == ${t}`).join(' || ');
 
     lines.push(
       `structure ObservedExtension where`,
@@ -914,14 +1135,18 @@ export function generateLeanProof({
       `  offset : Nat`,
       `  deriving DecidableEq`,
       ``,
-      `def isDangerousExtensionType (t : UInt16) : Bool :=`,
-      `  t == 1 || t == 6 || t == 12 || t == 14 || t == 35`,
+      `-- Mirrors MintProof.isKnownExtensionType / isDangerousExtensionType.`,
+      `def isKnownExtensionType (t : UInt16) : Bool :=`,
+      `  t != 0 && t ≤ ${TOKEN_2022_MAX_KNOWN_EXTENSION}`,
       ``,
-      `def isDangerousExtension (e : ObservedExtension) : Bool :=`,
-      `  isDangerousExtensionType e.extType`,
+      `def isDangerousExtensionType (t : UInt16) : Bool :=`,
+      `  ${dangerTags}`,
       ``,
       `def hasNoDangerousExtensions (exts : List ObservedExtension) : Bool :=`,
-      `  exts.all (fun e => !isDangerousExtension e)`,
+      `  exts.all (fun e => !isDangerousExtensionType e.extType)`,
+      ``,
+      `def hasUnknownExtensions (exts : List ObservedExtension) : Bool :=`,
+      `  exts.any (fun e => !isKnownExtensionType e.extType)`,
       ``,
       `def observedExtensionsWellFormed : Bool := ${wellFormedBool}`,
       ``,
@@ -929,60 +1154,90 @@ export function generateLeanProof({
       ``
     );
 
+    const flaggedTypes = new Set((effectiveExtensions.dangerous || []).map((d) => Number(d.type)));
+    const hasUnknown = (effectiveExtensions.unknownTypes || []).length > 0;
     if (effectiveExtensions.malformed) {
+      lines.push(`theorem observed_extensions_malformed : observedExtensionsWellFormed = false := rfl`, ``);
+    } else {
+      lines.push(`theorem observed_extensions_well_formed : observedExtensionsWellFormed = true := rfl`, ``);
       lines.push(
-        `theorem observed_extensions_malformed : observedExtensionsWellFormed = false := rfl`,
-        ``
-      );
-    } else if ((effectiveExtensions.dangerous || []).length === 0) {
-      lines.push(
-        `theorem observed_extensions_well_formed : observedExtensionsWellFormed = true := rfl`,
+        flaggedTypes.size === 0
+          ? `theorem observed_no_dangerous_extensions :\n    hasNoDangerousExtensions observedExtensions = true := by decide`
+          : `theorem observed_dangerous_extensions_detected :\n    hasNoDangerousExtensions observedExtensions = false := by decide`,
         ``,
-        `theorem observed_no_dangerous_extensions :`,
-        `    hasNoDangerousExtensions observedExtensions = true := by decide`,
+        hasUnknown
+          ? `theorem observed_unknown_extensions :\n    hasUnknownExtensions observedExtensions = true := by decide`
+          : `theorem observed_all_extensions_known :\n    hasUnknownExtensions observedExtensions = false := by decide`,
         ``
       );
-      if (mintDecoded.initialized && mintDecoded.mintRevoked && mintDecoded.freezeRevoked) {
+      const named = { 12: 'permanent_delegate', 1: 'transfer_fee', 6: 'default_account_state', 14: 'transfer_hook' };
+      for (const [tag, label] of Object.entries(named)) {
+        if (flaggedTypes.has(Number(tag))) {
+          lines.push(
+            `theorem observed_${label}_flagged :`,
+            `    observedExtensions.any (fun e => e.extType == ${tag}) = true := by decide`,
+            ``
+          );
+        }
+      }
+      if (
+        flaggedTypes.size === 0 &&
+        !hasUnknown &&
+        mintDecoded.initialized &&
+        mintDecoded.mintRevoked &&
+        mintDecoded.freezeRevoked
+      ) {
         lines.push(
           `theorem observed_strict_token2022_safe :`,
-          `    (isMintSafe observedMint && hasNoDangerousExtensions observedExtensions) = true := by decide`,
+          `    (isMintSafe observedMint && hasNoDangerousExtensions observedExtensions`,
+          `      && !hasUnknownExtensions observedExtensions) = true := by decide`,
           ``
         );
       }
-    } else {
+    }
+
+    const transferFee = (effectiveExtensions.extensions || []).find((e) => e.type === 1 && e.decoded)?.decoded;
+    if (transferFee) {
+      const feeLiteral = (f) =>
+        `{ epoch := ${f.epoch}, maximumFee := ${f.maximumFee}, bps := ${Number(f.transferFeeBps)} }`;
       lines.push(
-        `theorem observed_dangerous_extensions_detected :`,
-        `    hasNoDangerousExtensions observedExtensions = false := by decide`,
+        `structure ObservedTransferFee where`,
+        `  epoch : Nat`,
+        `  maximumFee : Nat`,
+        `  bps : Nat`,
+        `  deriving DecidableEq`,
+        ``,
+        `-- Mirrors MintProof.computeTransferFee (Token-2022 TransferFee::calculate_fee).`,
+        `def computeTransferFee (amount : Nat) (f : ObservedTransferFee) : Nat :=`,
+        `  if f.bps = 0 ∨ amount = 0 then 0 else min ((amount * f.bps + 9999) / 10000) f.maximumFee`,
+        ``,
+        `def olderTransferFee : ObservedTransferFee := ${feeLiteral(transferFee.olderTransferFee)}`,
+        ``,
+        `def newerTransferFee : ObservedTransferFee := ${feeLiteral(transferFee.newerTransferFee)}`,
+        ``,
+        `-- Mirrors MintProof.effectiveFee (TransferFeeConfig::get_epoch_fee).`,
+        `def effectiveFee (epoch : Nat) : ObservedTransferFee :=`,
+        `  if newerTransferFee.epoch ≤ epoch then newerTransferFee else olderTransferFee`,
         ``
       );
-      const flaggedTypes = new Set((effectiveExtensions.dangerous || []).map((d) => Number(d.type)));
-      if (flaggedTypes.has(35) || flaggedTypes.has(12)) {
+      if (epoch !== null && epoch !== undefined && /^\d+$/.test(String(epoch))) {
+        const newerActive = BigInt(epoch) >= BigInt(transferFee.newerTransferFee.epoch);
         lines.push(
-          `theorem observed_permanent_delegate_flagged :`,
-          `    observedExtensions.any (fun e => e.extType == 35 || e.extType == 12) = true := by decide`,
+          `def observedEpoch : Nat := ${String(epoch)}`,
+          ``,
+          `theorem observed_effective_fee : effectiveFee observedEpoch = ${newerActive ? 'newerTransferFee' : 'olderTransferFee'} := by decide`,
           ``
         );
-      }
-      if (flaggedTypes.has(1)) {
-        lines.push(
-          `theorem observed_transfer_fee_flagged :`,
-          `    observedExtensions.any (fun e => e.extType == 1) = true := by decide`,
-          ``
-        );
-      }
-      if (flaggedTypes.has(6)) {
-        lines.push(
-          `theorem observed_default_account_state_flagged :`,
-          `    observedExtensions.any (fun e => e.extType == 6) = true := by decide`,
-          ``
-        );
-      }
-      if (flaggedTypes.has(14)) {
-        lines.push(
-          `theorem observed_transfer_hook_flagged :`,
-          `    observedExtensions.any (fun e => e.extType == 14) = true := by decide`,
-          ``
-        );
+        const active = newerActive ? transferFee.newerTransferFee : transferFee.olderTransferFee;
+        if (!newerActive && !chargesFee(active) && chargesFee(transferFee.newerTransferFee)) {
+          lines.push(
+            `theorem observed_scheduled_fee_increase :`,
+            `    ((effectiveFee observedEpoch).bps = 0 ∨ (effectiveFee observedEpoch).maximumFee = 0) ∧`,
+            `    observedEpoch < newerTransferFee.epoch ∧`,
+            `    0 < computeTransferFee 1 (effectiveFee newerTransferFee.epoch) := by decide`,
+            ``
+          );
+        }
       }
     }
   }
@@ -1031,121 +1286,315 @@ export function generateLeanProof({
   return lines.join('\n');
 }
 
-function buildChecks(mintDecoded, feeConfigDecoded, extensionsDecoded = null) {
-  const checks = [
-    {
-      id: 'account_size',
-      label: 'SPL Mint layout size (>= 82 bytes)',
-      passed: mintDecoded.byteLength >= SPL_MINT_MIN_SIZE,
-      detail: `${mintDecoded.byteLength} bytes`,
-      offset: '0..81'
-    },
-    {
-      id: 'is_initialized',
-      label: 'Mint account initialized',
-      passed: mintDecoded.initialized,
-      detail: mintDecoded.initialized ? 'isInitialized = 1 (true)' : 'isInitialized = 0 (false)',
-      offset: '45'
-    },
-    {
-      id: 'mint_authority_revoked',
-      label: 'Mint authority revoked (fixed supply)',
-      passed: mintDecoded.mintRevoked,
-      detail: mintDecoded.mintRevoked
-        ? 'mintAuthorityOption = 0 (COption::None)'
-        : `Active mint authority: ${mintDecoded.mintAuthorityBase58}`,
-      offset: '0..3'
-    },
-    {
-      id: 'freeze_authority_revoked',
-      label: 'Freeze authority revoked',
-      passed: mintDecoded.freezeRevoked,
-      detail: mintDecoded.freezeRevoked
-        ? 'freezeAuthorityOption = 0 (COption::None)'
-        : `Active freeze authority: ${mintDecoded.freezeAuthorityBase58}`,
-      offset: '46..49'
-    },
-    {
-      id: 'supply_metadata',
-      label: 'Supply and decimals decoded',
-      passed: true,
-      detail: `supply = ${mintDecoded.supply} raw units, decimals = ${mintDecoded.decimals}`,
-      offset: '36..44'
-    }
-  ];
-
-  if (extensionsDecoded) {
-    if (extensionsDecoded.malformed) {
-      checks.push({
-        id: 'token2022_extensions',
-        label: 'Token-2022 TLV extensions well-formed and safe',
-        passed: false,
-        detail: extensionsDecoded.error || 'Malformed Token-2022 TLV section',
-        offset: '165..'
-      });
-    } else if (extensionsDecoded.dangerous.length > 0) {
-      const flaggedSummary = extensionsDecoded.dangerous
-        .map((d) => `${d.label} (type=${d.type} @ ${d.byteRange})`)
-        .join('; ');
-      checks.push({
-        id: 'token2022_extensions',
-        label: 'No dangerous Token-2022 extensions',
-        passed: false,
-        detail: `Flagged: ${flaggedSummary}`,
-        offset: extensionsDecoded.dangerous.map((d) => d.byteRange).join(', ')
-      });
-    } else {
-      const detail =
-        extensionsDecoded.extensions.length === 0
-          ? 'No TLV extensions present'
-          : `${extensionsDecoded.extensions.length} benign extension(s): ${extensionsDecoded.extensions
-              .map((e) => `${e.name}@${e.offset}`)
-              .join(', ')}`;
-      checks.push({
-        id: 'token2022_extensions',
-        label: 'No dangerous Token-2022 extensions',
-        passed: true,
-        detail,
-        offset: extensionsDecoded.hasTlvArea ? '166..' : '0..164'
-      });
-    }
-  }
-
-  if (feeConfigDecoded) {
-    checks.push(
-      {
-        id: 'fee_config_active',
-        label: 'FeeSharingConfig active',
-        passed: feeConfigDecoded.active,
-        detail: feeConfigDecoded.active ? 'active = 1' : 'active = 0',
-        offset: '10'
-      },
-      {
-        id: 'fee_admin_revoked',
-        label: 'FeeSharingConfig admin revoked',
-        passed: feeConfigDecoded.adminRevoked,
-        detail: feeConfigDecoded.adminRevoked
-          ? 'adminRevoked = 1 (immutable)'
-          : `Active admin: ${feeConfigDecoded.adminBase58}`,
-        offset: '75'
-      },
-      {
-        id: 'fee_shares_valid_sum',
-        label: 'Fee shareholder bps sum equals 10,000',
-        passed: feeConfigDecoded.validSum,
-        detail: `${feeConfigDecoded.shareholders.length} shareholder(s), totalBps = ${feeConfigDecoded.totalBps}`,
-        offset: '76..'
-      }
+/**
+ * Reject accounts that are not mints before decoding them: the owner must be SPL Token or
+ * Token-2022, SPL Token mints are exactly 82 bytes, and Token-2022 mints are 82 bytes or
+ * carry `AccountType::Mint` at byte 165 (a 165-byte account is a token account).
+ */
+export function assertMintAccount(owner, data) {
+  if (owner !== SPL_TOKEN_PROGRAM_ID && owner !== TOKEN_2022_PROGRAM_ID) {
+    throw new MintProofError(
+      'INVALID_MINT_OWNER',
+      `Account owner ${owner} is neither SPL Token nor Token-2022; not a mint`,
+      422
     );
   }
-
-  return checks;
+  const len = data.length;
+  const isMintSize =
+    len === SPL_MINT_MIN_SIZE ||
+    (owner === TOKEN_2022_PROGRAM_ID &&
+      len > TOKEN_2022_ACCOUNT_TYPE_OFFSET &&
+      data[TOKEN_2022_ACCOUNT_TYPE_OFFSET] === TOKEN_2022_ACCOUNT_TYPE_MINT);
+  if (!isMintSize) {
+    throw new MintProofError(
+      'MALFORMED_MINT',
+      `${labelTokenProgram(owner)} account of ${len} bytes is not a mint layout`,
+      422
+    );
+  }
 }
 
 /**
- * Inspect a live Solana mint account over RPC (falling back to cached mainnet
- * snapshot ONLY for preset mints when RPC is unreachable), decode its binary
- * layout, run byte-offset safety checks, and emit a standalone Lean 4 proof.
+ * Decide whether a fetched account may be used as the pump.fun SharingConfig for `mintAddress`.
+ * Mirrors `feeConfigBindingValid` (MintProof/Safety.lean): canonical address, fees-program
+ * owner, discriminator (inside the decoder) and decoded mint must all match.
+ * `account` is `null` when the RPC reported no account at `checkedAddress`.
+ */
+export function evaluateFeeConfig({ mintAddress, canonicalAddress, checkedAddress, account }) {
+  const base = {
+    checkedAddress,
+    canonicalAddress,
+    canonicalPdaVerified: SHARING_CONFIG_PDA_VERIFIED,
+    reason: null,
+    decoded: null
+  };
+  const invalid = (reason, detail) => ({ ...base, status: 'invalid', reason, detail });
+  if (!SHARING_CONFIG_PDA_VERIFIED) return { ...base, status: 'unknown' };
+  if (checkedAddress !== canonicalAddress) return invalid('non-canonical-address', 'Not the ["sharing-config", mint] PDA');
+  if (!account) return { ...base, status: 'absent' };
+  if (account.owner !== PUMP_FEE_PROGRAM_ID) return invalid('wrong-owner', `Owner ${account.owner}`);
+  if (!FEE_SHARING_DISCRIMINATOR.every((b, i) => account.data[i] === b)) {
+    return invalid('bad-discriminator', 'Account data does not start with the SharingConfig discriminator');
+  }
+  let decoded;
+  try {
+    decoded = decodeFeeSharingConfig(account.data);
+  } catch (err) {
+    return invalid('malformed', err.message);
+  }
+  if (decoded.mintBase58 !== mintAddress) return invalid('wrong-mint', `Config is for mint ${decoded.mintBase58}`);
+  return { ...base, status: 'valid', decoded };
+}
+
+const PROVEN_TEXT =
+  'MintProof Lean 4.36.0 theorems hold on the modeled layouts; this live response was computed by the JS mirror. Pass ?includeLean=1 and compile the certificate with lean to kernel-check this account.';
+
+// Mirrors MintProof.chargesFee: a zero rate or a zero cap charges nothing on every amount.
+function chargesFee(f) {
+  return Number(f.transferFeeBps) > 0 && BigInt(f.maximumFee) > 0n;
+}
+
+function feeIncrease(current, newer) {
+  if (!chargesFee(newer)) return false;
+  return (
+    !chargesFee(current) ||
+    Number(newer.transferFeeBps) > Number(current.transferFeeBps) ||
+    BigInt(newer.maximumFee) > BigInt(current.maximumFee)
+  );
+}
+
+function describeFee(f) {
+  return `${f.transferFeeBps} bps (max ${f.maximumFee})`;
+}
+
+/**
+ * Build the `GET /v1/mint/:address` response from already-fetched bytes. Facts and named
+ * flags only: no pass/fail verdict. Throws `MintProofError` (422) for non-mint accounts.
+ * `feeConfig` is the output of `evaluateFeeConfig`, or `{ status: 'fetch-failed', ... }`.
+ */
+export function buildMintReport({
+  address,
+  programId,
+  data,
+  slot = null,
+  epoch = null,
+  source = 'live-rpc',
+  fallbackReason = null,
+  feeConfig = null,
+  fetchedAt = new Date().toISOString(),
+  includeLean = false
+}) {
+  assertMintAccount(programId, data);
+  let m;
+  try {
+    m = decodeMintAccount(data);
+  } catch (err) {
+    throw new MintProofError('MALFORMED_MINT', `Failed to decode mint layout: ${err.message}`, 422);
+  }
+  const program = labelTokenProgram(programId);
+  const scan = programId === TOKEN_2022_PROGRAM_ID ? scanToken2022Extensions(data) : null;
+  const ext = (type) => scan?.extensions.find((e) => e.type === type) ?? null;
+  const decodedExt = (type) => ext(type)?.decoded ?? null;
+  const flags = [];
+  const flag = (id, severity, theorem, detail) => flags.push({ id, severity, theorem, detail });
+
+  if (!m.initialized) flag('mint_uninitialized', 'warning', 'MintProof.mint_safety_sound', 'isInitialized = 0');
+  if (!m.mintRevoked) {
+    flag('mint_authority_active', 'info', 'MintProof.mint_authority_revoked', `Active mint authority: ${m.mintAuthorityBase58}`);
+  }
+  if (!m.freezeRevoked) {
+    flag('freeze_authority_active', 'info', 'MintProof.freeze_authority_revoked', `Active freeze authority: ${m.freezeAuthorityBase58}`);
+  }
+
+  const pd = decodedExt(12);
+  if (pd?.delegate) {
+    flag('permanent_delegate_active', 'critical', 'MintProof.permanent_delegate_unsafe', `Permanent delegate ${pd.delegate} can move or burn any holder's tokens`);
+  }
+
+  const tf = decodedExt(1);
+  let activeFee = null;
+  let scheduledIncrease = false;
+  if (tf) {
+    activeFee = epoch === null ? null : getEpochFee(tf, epoch);
+    const current = activeFee ?? tf.olderTransferFee;
+    const pending = epoch === null || BigInt(epoch) < BigInt(tf.newerTransferFee.epoch);
+    scheduledIncrease = pending && feeIncrease(current, tf.newerTransferFee);
+    if (activeFee && chargesFee(activeFee)) {
+      flag('transfer_fee_active', 'warning', 'MintProof.transfer_net_plus_fee_exact', `Transfers pay ${describeFee(activeFee)}; recipients receive amount minus fee`);
+    }
+    if (scheduledIncrease) {
+      // scheduled_fee_detected needs a known epoch before the switch and a current fee that charges nothing.
+      const theorem = epoch !== null && !chargesFee(current) ? 'MintProof.scheduled_fee_detected' : 'MintProof.transfer_fee_bounded';
+      flag(
+        'scheduled_transfer_fee',
+        'warning',
+        theorem,
+        `Fee changes from ${describeFee(current)} to ${describeFee(tf.newerTransferFee)} at epoch ${tf.newerTransferFee.epoch} (current epoch ${epoch ?? 'unknown'})`
+      );
+    }
+    if (tf.transferFeeConfigAuthority) {
+      flag('transfer_fee_authority_active', 'warning', 'MintProof.set_transfer_fee_delayed_two_epochs', `Fee authority ${tf.transferFeeConfigAuthority} can set a new fee that applies two epochs later`);
+    }
+  }
+
+  const mca = decodedExt(3);
+  if (mca?.closeAuthority) {
+    flag('mint_close_authority_active', 'warning', 'MintProof.strict_token2022_safety_sound', `Close authority ${mca.closeAuthority}`);
+  }
+  const das = decodedExt(6);
+  if (das?.state === 'frozen') {
+    flag('default_account_state_frozen', 'high', 'MintProof.default_account_state_unsafe', 'New token accounts start frozen');
+  }
+  const hook = decodedExt(14);
+  if (hook?.programId) {
+    flag('transfer_hook_active', 'high', 'MintProof.transfer_hook_flagged', `Transfer hook program ${hook.programId} (authority ${hook.authority ?? 'none'})`);
+  }
+  if (ext(9)) flag('non_transferable', 'high', 'MintProof.strict_token2022_safety_sound', 'Holders cannot transfer this token');
+  const pausable = decodedExt(26);
+  if (pausable?.paused) flag('mint_paused', 'high', 'MintProof.strict_token2022_safety_sound', 'Transfers are paused');
+  if (pausable?.authority) {
+    flag('pause_authority_active', 'warning', 'MintProof.strict_token2022_safety_sound', `Pause authority ${pausable.authority}`);
+  }
+  for (const type of scan?.unknownTypes ?? []) {
+    flag('unknown_token2022_extension', 'warning', 'MintProof.unknown_extension_blocks_clean_classification', `Unrecognized extension tag ${type}`);
+  }
+  if (scan?.malformed) {
+    flag('malformed_token2022_extensions', 'critical', 'MintProof.strict_token2022_safety_sound', scan.error);
+  }
+
+  const fee = feeConfig ?? { status: 'unknown', reason: null, decoded: null };
+  if (fee.status === 'invalid') {
+    flag('fee_config_invalid', 'warning', 'MintProof.fee_config_binding_sound', `${fee.reason}: ${fee.detail ?? ''}`.trim());
+  } else if (fee.status === 'valid') {
+    if (!fee.decoded.adminRevoked) {
+      flag('fee_sharing_admin_active', 'info', 'MintProof.fee_admin_locked', `Admin ${fee.decoded.adminBase58} can change the fee split`);
+    }
+    if (!fee.decoded.validSum) {
+      flag('fee_sharing_bps_sum_invalid', 'warning', 'MintProof.fee_shares_valid_sum', `Shareholder bps sum to ${fee.decoded.totalBps}`);
+    }
+  }
+
+  const scanStatus = extensionScanStatus(scan);
+  const summary =
+    `${m.initialized ? 'Initialized' : 'Uninitialized'} ${program} mint with ` +
+    `${m.mintRevoked ? 'revoked' : 'active'} mint authority and ` +
+    `${m.freezeRevoked ? 'revoked' : 'active'} freeze authority.` +
+    (scan ? ` Token-2022 extension scan: ${scanStatus}.` : '');
+
+  const report = {
+    ok: true,
+    apiVersion: 'v1',
+    address,
+    slot,
+    epoch,
+    program,
+    programId,
+    source,
+    extensionScanStatus: scanStatus,
+    feeConfigStatus: fee.status,
+    summary,
+    mint: {
+      initialized: m.initialized,
+      supply: m.supply,
+      decimals: m.decimals,
+      mintAuthority: m.mintAuthorityBase58,
+      mintAuthorityRevoked: m.mintRevoked,
+      freezeAuthority: m.freezeAuthorityBase58,
+      freezeAuthorityRevoked: m.freezeRevoked
+    },
+    extensions: {
+      hasTlvArea: Boolean(scan?.hasTlvArea),
+      error: scan?.error ?? null,
+      unknownTypes: scan?.unknownTypes ?? [],
+      permanentDelegate: { present: Boolean(ext(12)), active: Boolean(pd?.delegate), delegate: pd?.delegate ?? null },
+      transferFee: {
+        present: Boolean(ext(1)),
+        configAuthorityRevoked: !tf?.transferFeeConfigAuthority,
+        configAuthority: tf?.transferFeeConfigAuthority ?? null,
+        withdrawAuthority: tf?.withdrawWithheldAuthority ?? null,
+        withheldAmount: tf?.withheldAmount ?? null,
+        activeFee,
+        olderFee: tf?.olderTransferFee ?? null,
+        newerFee: tf?.newerTransferFee ?? null,
+        scheduledIncrease
+      },
+      mintCloseAuthority: { present: Boolean(ext(3)), authority: mca?.closeAuthority ?? null },
+      defaultAccountState: { present: Boolean(ext(6)), state: das?.state ?? null },
+      transferHook: { present: Boolean(ext(14)), authority: hook?.authority ?? null, programId: hook?.programId ?? null },
+      nonTransferable: { present: Boolean(ext(9)) },
+      pausable: { present: Boolean(ext(26)), authority: pausable?.authority ?? null, paused: pausable?.paused ?? null },
+      all: (scan?.extensions ?? []).map((e) => ({
+        type: e.type,
+        name: e.name,
+        known: e.known,
+        dangerous: e.dangerous,
+        offset: e.offset,
+        length: e.length
+      }))
+    },
+    pumpFeeSharing: {
+      status: fee.status,
+      reason: fee.reason ?? null,
+      checkedAddress: fee.checkedAddress ?? null,
+      canonicalAddress: fee.canonicalAddress ?? null,
+      canonicalPdaVerified: SHARING_CONFIG_PDA_VERIFIED,
+      decoded: fee.decoded
+        ? {
+            version: fee.decoded.version,
+            status: fee.decoded.status,
+            admin: fee.decoded.adminBase58,
+            adminRevoked: fee.decoded.adminRevoked,
+            shareholders: fee.decoded.shareholders.map((s) => ({ address: s.pubkeyBase58, bps: s.bps })),
+            totalBps: fee.decoded.totalBps
+          }
+        : null
+    },
+    flags,
+    proven: [PROVEN_TEXT],
+    trusted: [
+      `RPC node honesty at slot ${slot ?? 'unknown'} (commitment: confirmed)`,
+      'MintProof Lean model accuracy relative to on-chain SPL Token and Token-2022 programs',
+      'JS decoder parity with MintProof Lean definitions',
+      'pump.fun SharingConfig layout and PDA seeds from the published pump_fees IDL; PDA derivation (SHA-256) runs in JS',
+      'Future program upgrades and off-account holder concentration or liquidity'
+    ],
+    fetchedAt
+  };
+  if (fallbackReason) report.fallbackReason = fallbackReason;
+  if (includeLean) {
+    report.leanSource = generateLeanProof({
+      mint: address,
+      programLabel: program,
+      mintDecoded: m,
+      feeConfigDecoded: fee.status === 'valid' ? fee.decoded : null,
+      extensionsDecoded: scan,
+      slot,
+      epoch
+    });
+  }
+  return report;
+}
+
+function errorResult(address, err, fetchedAt) {
+  return {
+    ok: false,
+    apiVersion: 'v1',
+    address: String(address ?? ''),
+    error: err.message,
+    errorCode: err.code,
+    httpStatus: err.httpStatus,
+    ...(err.httpStatus === 503 ? { retryAfter: 5 } : {}),
+    fetchedAt
+  };
+}
+
+/**
+ * Inspect a mint over RPC and return `buildMintReport` output (or `{ ok: false, errorCode,
+ * httpStatus }`). One `getMultipleAccounts` call fetches the mint and its canonical
+ * SharingConfig PDA; `getEpochInfo` is called only when a TransferFeeConfig is present.
+ * Nothing is retried. With `fallback: 'snapshot'` (the default, for the four presets only)
+ * an RPC outage or 429 serves bundled bytes with `source: 'cached-snapshot'`; pass
+ * `fallback: 'none'` for strict live behaviour.
  */
 export async function inspectLiveMint(
   mintAddress,
@@ -1153,142 +1602,78 @@ export async function inspectLiveMint(
     rpcUrl = DEFAULT_RPC_URL,
     fetchImpl = globalThis.fetch,
     timeoutMs = 8000,
-    feeConfigAddress = null
+    feeConfigAddress = null,
+    fallback = 'snapshot',
+    includeLean = true
   } = {}
 ) {
   const fetchedAt = new Date().toISOString();
-
-  if (!isValidSolanaAddress(mintAddress)) {
-    return {
-      ok: false,
-      mint: String(mintAddress ?? ''),
-      slot: null,
-      program: null,
-      source: 'error',
-      error: `Invalid Solana mint address: ${mintAddress}`,
-      mintDecoded: null,
-      feeConfigDecoded: null,
-      checks: [],
-      leanSource: '',
-      fetchedAt
-    };
-  }
-
-  let rawBytes;
-  let slot;
-  let programId;
-  let source = 'live-rpc';
-  let fallbackReason = null;
-
+  const rpc = { rpcUrl, fetchImpl, timeoutMs };
   try {
-    const info = await fetchAccountInfo(mintAddress, { rpcUrl, fetchImpl, timeoutMs });
-    if (!info.found || !info.data) {
-      return {
-        ok: false,
-        mint: mintAddress,
-        slot: info.slot,
-        program: null,
-        source: 'live-rpc',
-        error: `Mint account not found on-chain: ${mintAddress}`,
-        mintDecoded: null,
-        feeConfigDecoded: null,
-        checks: [],
-        leanSource: '',
-        fetchedAt
-      };
+    if (!isValidSolanaAddress(mintAddress)) {
+      throw new MintProofError('INVALID_ADDRESS', `Invalid Solana mint address: ${mintAddress}`, 400);
     }
-    rawBytes = info.data;
-    slot = info.slot;
-    programId = info.owner;
-  } catch (err) {
-    const preset = PRESET_MINTS[mintAddress];
-    if (!preset) {
-      return {
-        ok: false,
-        mint: mintAddress,
-        slot: null,
-        program: null,
-        source: 'error',
-        error: `RPC fetch failed: ${err instanceof Error ? err.message : String(err)}`,
-        mintDecoded: null,
-        feeConfigDecoded: null,
-        checks: [],
-        leanSource: '',
-        fetchedAt
-      };
+    if (feeConfigAddress && !isValidSolanaAddress(feeConfigAddress)) {
+      throw new MintProofError('INVALID_ADDRESS', `Invalid fee config address: ${feeConfigAddress}`, 400);
     }
-    rawBytes = decodeBase64(preset.dataBase64);
-    slot = preset.slot;
-    programId = preset.programId;
-    source = 'cached-snapshot';
-    fallbackReason = err instanceof Error ? err.message : String(err);
-  }
+    const canonicalAddress = await deriveSharingConfigAddress(mintAddress);
+    const checkedAddress = feeConfigAddress || canonicalAddress;
+    const fetchFee = checkedAddress === canonicalAddress;
 
-  let mintDecoded;
-  try {
-    mintDecoded = decodeMintAccount(rawBytes);
-  } catch (err) {
-    return {
-      ok: false,
-      mint: mintAddress,
-      slot,
-      program: labelTokenProgram(programId),
-      source,
-      error: `Failed to decode SPL Mint layout: ${err instanceof Error ? err.message : String(err)}`,
-      mintDecoded: null,
-      feeConfigDecoded: null,
-      checks: [],
-      leanSource: '',
-      fetchedAt
-    };
-  }
-
-  let feeConfigDecoded = null;
-  if (feeConfigAddress) {
+    let source = 'live-rpc';
+    let fallbackReason = null;
+    let slot;
+    let owner;
+    let data;
+    let feeAccount = null;
     try {
-      const feeInfo = await fetchAccountInfo(feeConfigAddress, { rpcUrl, fetchImpl, timeoutMs });
-      if (feeInfo.found && feeInfo.data) {
-        feeConfigDecoded = decodeFeeSharingConfig(feeInfo.data);
+      const res = await fetchMultipleAccounts(fetchFee ? [mintAddress, canonicalAddress] : [mintAddress], rpc);
+      if (!res.accounts[0]) {
+        throw new MintProofError('MINT_NOT_FOUND', `Mint account not found on-chain: ${mintAddress}`, 404);
       }
-    } catch {
-      feeConfigDecoded = null;
+      ({ slot } = res);
+      ({ owner, data } = res.accounts[0]);
+      feeAccount = fetchFee ? res.accounts[1] : null;
+    } catch (err) {
+      const preset = PRESET_MINTS[mintAddress];
+      if (fallback !== 'snapshot' || !preset || err?.httpStatus !== 503) throw err;
+      source = 'cached-snapshot';
+      fallbackReason = err.message;
+      slot = preset.slot;
+      owner = preset.programId;
+      data = decodeBase64(preset.dataBase64);
     }
+
+    assertMintAccount(owner, data);
+    const hasTransferFee =
+      owner === TOKEN_2022_PROGRAM_ID && scanToken2022Extensions(data).extensions.some((e) => e.type === 1 && e.decoded);
+    const epoch = source === 'live-rpc' && hasTransferFee ? await fetchEpoch(rpc) : null;
+    const feeConfig =
+      source === 'live-rpc'
+        ? evaluateFeeConfig({ mintAddress, canonicalAddress, checkedAddress, account: feeAccount })
+        : {
+            status: 'fetch-failed',
+            reason: fallbackReason,
+            checkedAddress,
+            canonicalAddress,
+            canonicalPdaVerified: SHARING_CONFIG_PDA_VERIFIED,
+            decoded: null
+          };
+
+    return buildMintReport({
+      address: mintAddress,
+      programId: owner,
+      data,
+      slot,
+      epoch,
+      source,
+      fallbackReason,
+      feeConfig,
+      fetchedAt,
+      includeLean
+    });
+  } catch (err) {
+    if (err instanceof MintProofError) return errorResult(mintAddress, err, fetchedAt);
+    throw err;
   }
-
-  const program = labelTokenProgram(programId);
-  const extensionsDecoded =
-    programId === TOKEN_2022_PROGRAM_ID || rawBytes.length > TOKEN_2022_ACCOUNT_TYPE_OFFSET
-      ? scanToken2022Extensions(rawBytes)
-      : null;
-
-  const checks = buildChecks(mintDecoded, feeConfigDecoded, extensionsDecoded);
-  const leanSource = generateLeanProof({
-    mint: mintAddress,
-    programLabel: program,
-    mintDecoded,
-    feeConfigDecoded,
-    extensionsDecoded,
-    slot
-  });
-
-  const result = {
-    ok: true,
-    mint: mintAddress,
-    slot,
-    program,
-    programId,
-    source,
-    mintDecoded,
-    extensionsDecoded,
-    feeConfigDecoded,
-    checks,
-    leanSource,
-    fetchedAt
-  };
-
-  if (fallbackReason) {
-    result.fallbackReason = fallbackReason;
-  }
-
-  return result;
 }

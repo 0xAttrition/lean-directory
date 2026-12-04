@@ -11,11 +11,17 @@
   ],
   "scripts": {
     "build:registry": "node scripts/build-registry.mjs",
-    "test:mint-proof": "node --test packages/mint-proof/test/*.test.mjs",
-    "test:agent-guard": "node --test packages/agent-guard/test/*.test.mjs",
-    "test:vault-specs": "node --test packages/vault-specs/test/*.test.mjs",
-    "test:cli": "node --test packages/cli/test/*.test.mjs",
-    "test:workbench": "node --test apps/workbench/test/*.test.mjs",
+    "check:registry": "node scripts/build-registry.mjs --check",
+    "test:registry": "node --test scripts/test/registry.test.mjs",
+    "test:mint-proof": "node --test packages/mint-proof/test/mint-proof.test.mjs packages/mint-proof/test/transfer-fee.test.mjs",
+    "test:agent-guard": "node --test packages/agent-guard/test/agent-guard.test.mjs packages/agent-guard/test/differential-web3.test.mjs packages/agent-guard/test/firewall.test.mjs",
+    "test:vault-specs": "node --test packages/vault-specs/test/vault-specs.test.mjs",
+    "test:share-math": "node --test packages/share-math/test/share-math.test.mjs",
+    "test:amm-math": "node --test packages/amm-math/test/constant-product.test.mjs packages/amm-math/test/amm-math.test.mjs",
+    "test:prove": "node --test packages/prove/test/prove.test.mjs",
+    "test:mcp": "node --test packages/mcp/test/mcp.test.mjs",
+    "test:cli": "node --test packages/cli/test/cli.test.mjs",
+    "test:workbench": "node --test apps/workbench/test/workbench.test.mjs apps/workbench/test/mint-route.test.mjs apps/workbench/test/programs.test.mjs",
     "test": "node scripts/run-all.mjs"
   }
 }

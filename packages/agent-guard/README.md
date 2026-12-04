@@ -2,7 +2,7 @@
 
 Lean 4 formal verification guardrails, static money-bug scanner, and stdio MCP server for Solana AI agents.
 
-`@leansvm/agent-guard` checks payout splits, basis-point fees, SOL gas reserves, dual-source slippage, monotonic payout leases, pre-sign transaction policies, and ledger reconciliation before an agent signs a Solana transaction. Every theorem in the `AgentGuard` Lean 4 library compiles under `leanprover/lean4:v4.36.0` with zero Mathlib dependencies, zero `sorry`, and zero custom `axiom`. The JavaScript runtime uses pure Node ESM with `BigInt` arithmetic and zero external npm runtime dependencies, running in Node 20+ and Cloudflare Workers.
+`@leansvm/agent-guard` checks payout splits, basis-point fees, SOL gas reserves, dual-source slippage, monotonic payout leases, pre-sign transaction policies, serialized transactions (the transaction firewall), and ledger reconciliation before an agent signs a Solana transaction. Every theorem in the `AgentGuard` Lean 4 library compiles under `leanprover/lean4:v4.36.0` with zero Mathlib dependencies, zero `sorry`, and zero custom `axiom`. The JavaScript runtime uses pure Node ESM with `BigInt` arithmetic and zero external npm runtime dependencies, running in Node 20+ and Cloudflare Workers.
 
 ## Installation & Quick Start
 
@@ -11,10 +11,10 @@ The package is not published to npm yet, so the `npx` and `npm install` forms be
 Build the Lean 4 proof library and run the test suite locally:
 
 ```bash
-# Compile all 5 Lean 4 modules (35 theorems, 0 sorry, 0 custom axiom)
+# Compile all 7 Lean 4 modules (46 theorems, 0 sorry, 0 custom axiom)
 lake clean && lake build
 
-# Run the 31-test verification suite (Node 20+)
+# Run the test suite (Node 20+)
 node --test
 
 # Scan a directory or file for Solana money-math and Lean proof bugs
@@ -72,7 +72,8 @@ args = ["-y", "@leansvm/agent-guard", "mcp"]
 | `verify_tx_policy` | Checks pre-sign transaction policy: rent-exempt floor (`>= 890880` lamports), single-transaction cap, program allowlist membership, and locked withdrawal destination. Returns a Lean 4 `tx_policy_all_safe` snippet. |
 | `scan_code_for_money_bugs` | Statically scans JS, TS, or Lean source text for float lamport math, unchecked `bps`, `Number()`/`parseInt()` casts on u64 amounts, unguarded withdrawals, and Lean `sorry`/`axiom`. |
 | `check_slippage_guard` | Runs the integer basis-point dual-source price slippage check (`|quoted - pool| * 10000 <= pool * maxBps`) and rejects `poolPrice = 0`. |
-| `list_invariants` | Lists all 35 proven Lean 4 theorems, optionally filtered by category (`money-math`, `slippage`, `lease`, `transaction`, `reconciliation`). |
+| `list_invariants` | Lists all 46 proven Lean 4 theorems, optionally filtered by category (`money-math`, `slippage`, `lease`, `transaction`, `reconciliation`, `wire-format`, `firewall`). |
+| `check_transaction_firewall` | Decodes a serialized legacy or v0 transaction and checks its top-level instructions against the firewall policy (see below). Runs locally with no RPC. |
 | `inspect_ai_diff` | Inspects built-in buggy PR demos (`float-lamport-overpay`, `unchecked-bps-overflow`, `gas-reserve-drain`) or scans arbitrary diff text. |
 
 ## CLI `scan` Walkthrough
@@ -176,7 +177,146 @@ const tx = verifyTxPolicy({
 const scan = scanSourceForMoneyBugs(sourceCode, "src/payouts.ts");
 ```
 
-## Complete Theorem Index (35 Proven Theorems across 5 Modules)
+## Transaction Firewall
+
+`leansvm-guard firewall`, the `check_transaction_firewall` MCP tool and `evaluateTxFirewall(request)` decode a serialized Solana transaction before you sign it and check its **top-level** instructions against a policy. The best verdict is `no_top_level_violation` with the summary "No policy violation found in top-level instructions; CPI inner instructions are not inspected." It never says "safe".
+
+Run it locally. Sending an unsigned transaction to a third-party service before signing leaks your intent, and the local library and stdio MCP need no network.
+
+```bash
+# exit 0: no violation found in top-level instructions; exit 1: blocked or invalid input
+node packages/agent-guard/bin/agent-guard.mjs firewall <base64-tx> \
+  --balance 5000000000 --max-outflow 1000000000
+node packages/agent-guard/bin/agent-guard.mjs firewall --request request.json --json
+```
+
+```json
+{
+  "transaction": "<base64 | base58 | hex>",
+  "encoding": "base64",
+  "signer": "<optional; defaults to the fee payer; must sign the transaction>",
+  "signerBalanceLamports": "5000000000",
+  "trackedAccounts": ["<nonce, stake or token accounts, or multisig authorities, whose debits should also count>"],
+  "addressLookupTables": { "<table address>": ["<address 0>", "<address 1>"] },
+  "debitBounds": { "<instruction index>": "<upper bound in lamports>" },
+  "policy": {
+    "maxTotalOutflowLamports": "0",
+    "minRentFloorLamports": "890880",
+    "allowedPrograms": [
+      "11111111111111111111111111111111",
+      "ComputeBudget111111111111111111111111111111",
+      "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+      "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+      "Stake11111111111111111111111111111111111111",
+      "BPFLoaderUpgradeab1e11111111111111111111111"
+    ],
+    "enforceAllowlist": true,
+    "blockAuthorityChanges": true,
+    "blockAuthorityInit": true,
+    "blockProgramUpgrades": true,
+    "blockCloseAccount": true,
+    "blockTokenApprovals": true,
+    "blockTokenBurns": true,
+    "blockUnresolvedAlt": true
+  }
+}
+```
+
+The policy shown is the default (`FIREWALL_DEFAULT_POLICY`, equal to Lean's `defaultPolicy`, checked by a test). Every check is on and the cap is zero, so each opt-out is a deliberate policy field. The default allowlist is the six programs this firewall decodes; `--allow` on the CLI replaces it. Unknown fields are rejected, so a misspelled flag cannot weaken the policy. `blockNonceWithAdmin` and `blockUnknownDiscriminants` are accepted only as `true`: those rules are always on.
+
+### Wire format
+
+- Framing: compact-u16 signature count, 64-byte signatures, message. The signature count must equal the header's `numRequiredSignatures`. Non-canonical compact-u16, trailing bytes, truncation, a fee payer used as a program, program ids outside the static keys, out-of-range account indexes, duplicate keys, empty lookup entries and more than 256 accounts all fail closed, following Agave's sanitize rules. Trailing bytes are stricter than Agave's RPC decoder, which ignores them.
+- Versions: first message byte below `0x80` is legacy, `0x80` is v0, anything else is rejected. Mainnet also carries version-1 transactions (seen in `getTransaction` results in December 2026, fixture in `test/fixtures/mainnet-txs.json`); this decoder rejects them rather than guess their layout.
+- v0 lookup tables: pass each table's full ordered address list in `addressLookupTables` (from `getAccountInfo`, decoded with `decodeAddressLookupTable`). Loaded keys follow static keys, writable lookups first, then readonly. A missing table leaves accounts unresolved and blocks by default.
+
+Input limits, identical for the library, CLI and MCP (`FIREWALL_LIMITS`): 2048 decoded transaction bytes (2800 base64 or base58 characters, 4096 hex), 16 lookup tables of at most 256 addresses, 64 allowlisted programs, 16 tracked accounts, 64 debit bounds, lamport amounts as decimal strings up to 2^64-1. HTTP callers should also cap the streamed body at 64 KB before parsing.
+
+### What is classified
+
+Discriminants, payload layouts and account counts were checked against the program sources cited in `src/tx-decoder.mjs`. Each recognised instruction must carry its full payload (including seeds, vectors and option tags) and its required accounts.
+
+| Program | Instructions | Firewall kind |
+| --- | --- | --- |
+| System (u32 tag) | 0 CreateAccount, 3 CreateAccountWithSeed, 2 Transfer, 11 TransferWithSeed | lamport debit from the funder, amount from the data |
+| | 13 CreateAccountAllowPrefund | authority change: it assigns an owner to account 0, which may already hold lamports. Also a debit of account 0's prior balance plus any funding from account 1, counted if either is tracked (state-dependent: the `debitBounds` entry is the caller's statement of what account 0 held) |
+| | 5 WithdrawNonceAccount | lamport debit from the nonce account; its authority (account 4) also makes it count |
+| | 1 Assign, 9 AllocateWithSeed, 10 AssignWithSeed, 7 AuthorizeNonceAccount | authority change (AllocateWithSeed also assigns the owner) |
+| | 6 InitializeNonceAccount | authority initialisation |
+| | 4 AdvanceNonceAccount | durable nonce |
+| | 8 Allocate, 12 UpgradeNonceAccount | other |
+| Loader-v3 (u32 tag) | 2 DeployWithMaxDataLen | authority initialisation, and a debit of ProgramData rent from the payer plus the drained buffer (account 3); counts if the payer, buffer or authority is tracked (state-dependent) |
+| | 6 ExtendProgram | debit of rent from the payer (account 3, state-dependent) |
+| | 5 Close | close, and a debit of the closed account's balance (state-dependent) |
+| | 3 Upgrade | program upgrade, and a debit of the drained buffer (account 2) plus lamports spilled from ProgramData (account 0); counts if the buffer, ProgramData or authority is tracked (state-dependent) |
+| | 4 SetAuthority, 7 SetAuthorityChecked | authority change |
+| | 0 InitializeBuffer | authority initialisation |
+| | 1 Write | other |
+| Stake (u32 tag) | 4 Withdraw, 16 MoveStake, 17 MoveLamports | lamport debit from the stake account, amount from the data; the authority accounts also make it count |
+| | 3 Split | authority change: the destination (account 1), which may already hold lamports, takes the source's authorities. Also a debit of the split amount from the source; if the destination is tracked, its prior balance is at stake too and the instruction needs `debitBounds` |
+| | 7 Merge | close, and a debit of the whole source stake account (account 1, state-dependent) |
+| | 1 Authorize, 8 AuthorizeWithSeed, 10 AuthorizeChecked, 11 AuthorizeCheckedWithSeed, 6 SetLockup, 12 SetLockupChecked | authority change (SetLockup can replace the custodian) |
+| | 0 Initialize, 9 InitializeChecked | authority initialisation |
+| | 2, 5, 13 to 15 | other |
+| SPL Token and Token-2022 (u8 tag) | 3 Transfer | lamport debit of the full amount: the instruction names no mint, so a native-mint transfer cannot be ruled out without account state (worst-case bound) |
+| | 12 TransferChecked | lamport debit only when the named mint is a native mint (`So111...112` or Token-2022's `9pan9b...XejP`) or unresolved; zero for any other mint. Use it as the stateless route for ordinary token transfers |
+| | 9 CloseAccount, 38 WithdrawExcessLamports, 45 UnwrapLamports | close, and a debit of the account's lamports (state-dependent unless UnwrapLamports names an amount) |
+| | 6 SetAuthority | authority change |
+| | 5 Revoke | removes a delegate; allowed by default |
+| | 0, 20 InitializeMint; 2, 19 InitializeMultisig | authority initialisation |
+| | 1, 16, 18 InitializeAccount | allowed by default when, earlier in the transaction, the signer created that account with plain CreateAccount or CreateAccountWithSeed, owned by the same token program, paying at least the rent-exempt minimum for its size; otherwise authority initialisation. CreateAccountAllowPrefund never qualifies |
+| | 4, 13 Approve; 8, 15 Burn | token approval, token burn |
+| | 7, 10, 11, 14, 17, 21 to 24 | other |
+| Token-2022 only | 26 sub-instruction 1 TransferCheckedWithFee | lamport debit under the same native-mint rule as TransferChecked, whatever the authority policy |
+| | 25 InitializeMintCloseAuthority, 35 InitializePermanentDelegate | authority initialisation |
+| | 29 Reallocate (payer is account 1), 31 CreateNativeMint (funder is account 0) | debit of rent from the payer (state-dependent) |
+| | every other sub-instruction of the extension families 26 to 28, 30, 33, 34, 36, 37, 39 to 44, 46 | not decoded: unknown discriminant, always blocks |
+| | 32 InitializeNonTransferableMint | other |
+| ComputeBudget | 1 to 4 | other |
+
+Any other discriminant on these programs, a payload shorter than its layout, a bad option tag or too few accounts is `unknownDiscriminant` and always blocks. That includes Token `Batch` (255), whose inner instructions are not decoded, and Token-2022 metadata and group interface instructions. Every other program is opaque: only the allowlist applies to it.
+
+Authority policy: an authority change grants or replaces who controls an existing account, mint, nonce, stake account or program (`blockAuthorityChanges`). Revoking a token delegate only removes access and is allowed. An authority initialisation establishes one on a mint, multisig, buffer, program, nonce or stake account, or on a token account the signer did not just create (`blockAuthorityInit`). Both are on by default. Both always block when the transaction also advances a durable nonce.
+
+### Rules
+
+1. Durable nonce plus admin: any `AdvanceNonceAccount` together with any authority change, authority initialisation or program upgrade always blocks. A transaction whose first instruction is `AdvanceNonceAccount` uses the nonce in place of a recent blockhash, so it does not expire after about 150 slots and a pre-signed authority change stays valid until the nonce advances ([durable nonces](https://solana.com/developers/guides/advanced/introduction-to-durable-nonces)). `isDurableNonceTx` reports the index-0 case; the rule also fires at any other position.
+2. Unknown or malformed instruction on a recognised program always blocks.
+3. Unresolved lookup table (`blockUnresolvedAlt`), and a lamport debit naming any account behind an unresolved table (always).
+4. Unquantified debit (always): a debit that counts against the tracked accounts but whose amount depends on on-chain state (the balance of an account being closed, merged, swept or drained by a program deploy or upgrade, ProgramData lamports spilled by an upgrade, or rent the payer funds) blocks until `debitBounds` gives an upper bound for that instruction index. The response lists each such instruction, its debited account and what is needed under `needsDebitBounds`. This is enforced whether or not closes, deploys or upgrades are permitted.
+5. Program allowlist (`enforceAllowlist`).
+6. Authority changes, authority initialisation, program upgrades, closes, merges and lamport sweeps, token approvals, token burns (each behind its policy flag). Every such instruction is also flagged in `instructions[].flags` regardless of policy.
+7. Outflow cap: lamports debited by the debit kinds above must not exceed `maxTotalOutflowLamports` when the debited account or any controlling authority of the instruction is the signer or in `trackedAccounts`. Other debits appear in `otherAccountOutflows`.
+8. Rent floor: the signer must keep `max(minRentFloorLamports, 890880)` lamports after the debits from its own account. If `signerBalanceLamports` is not supplied, any lamport debit from the signer blocks.
+
+### Proven
+
+`AgentGuard.WireFormat` (4 theorems) and `AgentGuard.Firewall` (7 theorems):
+
+| Theorem | Statement |
+| --- | --- |
+| `compact_u16_roundtrip` | `n <= 65535 -> decodeCompactU16 (encodeCompactU16 n ++ rest) = some (n, (encodeCompactU16 n).length)` |
+| `compact_u16_canonical` | `decodeCompactU16 bs = some (n, len) -> bs.take len = encodeCompactU16 n /\ n <= 65535` |
+| `message_version_dispatch_sound` | legacy iff `b0 < 128`, v0 iff `b0 = 128`, rejected iff `128 < b0` |
+| `alt_index_bounds_sound` | an index resolves iff it is below static plus loaded key count; static keys keep their positions |
+| `durable_nonce_with_admin_blocked` | advance nonce and an authority change, authority initialisation or upgrade in one transaction -> `evalFirewall p tx = false`, for every policy |
+| `unknown_discriminant_blocked` | an `unknownDiscriminant` instruction -> `evalFirewall p tx = false`, for every policy |
+| `unlisted_program_blocked` | allowlist on and an unlisted program -> `evalFirewall p tx = false` |
+| `authority_operations_blocked` | an authority change with `blockAuthorityChanges`, or an authority initialisation with `blockAuthorityInit` -> `evalFirewall p tx = false` |
+| `allowed_outflow_within_cap` | allowed -> tracked outflow <= cap, and the signer keeps at least 890880 and at least `minRentFloorLamports` of its supplied balance (or pays nothing if no balance was supplied) |
+| `allowed_debit_within_cap` | allowed -> every instruction the model classifies as a debit kind, whose debited account or a controller (authority, buffer or ProgramData) is tracked, carries an amount, and that amount is <= cap. The amount is either read from the instruction bytes or taken from the caller's `debitBounds`. It does not prove that the classifier finds every debit, or that a caller bound covers the real balance |
+| `adding_instructions_never_unblocks` | allowed -> every sub-list of its instructions is allowed |
+
+Each response carries a `leanSnippet` that restates the classified transaction and policy in Lean and checks the verdict with the kernel (`lake env lean snippet.lean` from this package). A mutation test weakens one definition at a time and requires the kernel to reject the named theorem above, after first compiling the unmodified sources.
+
+### Trusted, not proven
+
+- The JS byte decoder and classifier in `src/tx-decoder.mjs`. They are tested against Lean-generated compact-u16 and version vectors, the Lean policy and kind sets on shared vectors (`test/fixtures/firewall-vectors.json`), Agave's own decoding of real mainnet legacy and v0 transactions (RPC `json` encoding, `test/fixtures/mainnet-txs.json`), a recorded `@solana/web3.js` corpus of legacy, v0 and multi-table transactions with malformed variants (`test/fixtures/web3-corpus.json`, regenerated by `scripts/generate-web3-corpus.mjs` from a scratch install; web3.js is not a dependency), spec-built fixtures and a mutation fuzz run.
+- `signerBalanceLamports`, `debitBounds` and lookup table contents come from the caller and are trusted as given. A `debitBounds` entry below the real balance of an account being closed, merged or drained understates the outflow, and the verdict then holds only for the bound supplied.
+- Inner (CPI) instructions are not seen. An allowed opaque program can move anything the transaction lets it touch, including the signer's lamports through a CPI to the System program. Keep the allowlist on.
+- Not modelled: network and priority fees, and token amounts of non-native mints (token transfers are listed but only native-mint lamports are capped).
+
+## Complete Theorem Index (46 Proven Theorems across 7 Modules)
 
 Every theorem below is verified by the Lean 4 kernel (`lake build`) and mirrored 1:1 in `INVARIANTS`.
 
@@ -239,6 +379,10 @@ Every theorem below is verified by the Lean 4 kernel (`lake build`) and mirrored
 | `zero_paid_keeps_full_carry` | `reserve <= claimed -> derivedCarry claimed reserve 0 = claimed - reserve /\ derivedCarry claimed reserve 0 + reserve = claimed` |
 | `incremental_payout_preserves_books` | `reserve + paidLines + delta <= claimed -> derivedCarry claimed reserve (paidLines + delta) + delta = derivedCarry claimed reserve paidLines /\ (paidLines + delta) + derivedCarry claimed reserve (paidLines + delta) + reserve = claimed` |
 | `derived_carry_le_distributable` | `derivedCarry claimed reserve paidLines <= claimed - reserve` |
+
+### `AgentGuard.WireFormat` (4 theorems) and `AgentGuard.Firewall` (7 theorems)
+
+Listed with statements in [Transaction Firewall](#transaction-firewall).
 
 ## Security & Trust Scope
 
