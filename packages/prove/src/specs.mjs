@@ -59,6 +59,28 @@ export const SPECS = {
   },
 };
 
+// stake-pool: SPL Stake Pool's `Fee::apply` and `StakePool::calc_*` helpers (state.rs at 26ca9dd). Every
+// statement gives the exact Option result for all inputs, so none needs a domain. The field-parametrised
+// macros take the `StakePool` field the wrapper reads as their first argument.
+const SP = 'ShareMath.StakePool';
+const spUnfold = (...defs) => [...defs, 'toU64', 'U64_MAX', 'U128_MAX'].map((d) => `${SP}.${d}`);
+const spOp = (fn, macro, spec, unfold) => ({ fn: `state::${fn}`, lib: 'ProveLib.StakePool', macro, spec: `${SP}.${spec}`,
+  unfold: spUnfold(...unfold), enc: false, tactic: 'prove_stake_pool', domain: 'all inputs; never panics' });
+const feeDefs = ['feeApply'];
+Object.assign(SPECS, {
+  'stake-pool.fee-apply': spOp('Fee::apply', 'refines_stake_pool_fee_apply', 'feeApply', feeDefs),
+  'stake-pool.deposit': spOp('StakePool::calc_pool_tokens_for_deposit', 'refines_stake_pool_deposit', 'poolTokensForDeposit', []),
+  'stake-pool.withdraw': spOp('StakePool::calc_lamports_withdraw_amount', 'refines_stake_pool_withdraw', 'lamportsWithdrawAmount', []),
+  'stake-pool.stake-referral-fee': spOp('StakePool::calc_pool_tokens_stake_referral_fee', 'refines_stake_pool_referral_fee stake_referral_fee', 'referralFee', []),
+  'stake-pool.sol-referral-fee': spOp('StakePool::calc_pool_tokens_sol_referral_fee', 'refines_stake_pool_referral_fee sol_referral_fee', 'referralFee', []),
+  'stake-pool.stake-deposit-fee': spOp('StakePool::calc_pool_tokens_stake_deposit_fee', 'refines_stake_pool_fee_wrapper stake_deposit_fee', 'poolTokensFee', feeDefs),
+  'stake-pool.sol-deposit-fee': spOp('StakePool::calc_pool_tokens_sol_deposit_fee', 'refines_stake_pool_fee_wrapper sol_deposit_fee', 'poolTokensFee', feeDefs),
+  'stake-pool.stake-withdrawal-fee': spOp('StakePool::calc_pool_tokens_stake_withdrawal_fee', 'refines_stake_pool_fee_wrapper stake_withdrawal_fee', 'poolTokensFee', feeDefs),
+  'stake-pool.sol-withdrawal-fee': spOp('StakePool::calc_pool_tokens_sol_withdrawal_fee', 'refines_stake_pool_fee_wrapper sol_withdrawal_fee', 'poolTokensFee', feeDefs),
+  'stake-pool.epoch-fee': spOp('StakePool::calc_epoch_fee_amount', 'refines_stake_pool_epoch_fee', 'epochFeeAmount', feeDefs),
+  'stake-pool.lamports-per-token': spOp('StakePool::get_lamports_per_pool_token', 'refines_stake_pool_lamports_per_token', 'lamportsPerPoolToken', []),
+});
+
 // Family slugs expand to every operation in the family.
 export const FAMILIES = {
   'token-vault': ['token-vault.withdraw', 'token-vault.deposit'],
@@ -68,6 +90,7 @@ export const FAMILIES = {
   'fee-split': ['fee-split.split'],
   'share-math': ['share-math.deposit', 'share-math.redeem'],
   'amm-cp': ['amm-cp.trading-fee', 'amm-cp.swap-base-input', 'amm-cp.lp-to-tokens'],
+  'stake-pool': Object.keys(SPECS).filter((s) => s.startsWith('stake-pool.')),
 };
 
 /**

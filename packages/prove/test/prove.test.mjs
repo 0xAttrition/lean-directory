@@ -14,7 +14,7 @@ import { discoverCrate, forceLibManifest, resolveFeatures, stageCrate } from '..
 import { attestation, auditAnnotations, buildReceipt, DEFAULT_LEAN_DIRS, DEFAULT_SPEC_DIRS, exitCodeFor, proveProgram } from '../src/index.mjs';
 import { lintSource, lintWrappers } from '../src/lint.mjs';
 import { bash, BUILD_SCRIPT_ALLOW, BUILD_TARGET_CHECK, buildTargets, checkArgs, detectRunner, dockerCheckArgs, dockerTranslateArgs, IMAGE, llbcFile, runCheck, runTranslate, toDockerPath, toWslPath, translateScript } from '../src/runner.mjs';
-import { parseSpecArg } from '../src/specs.mjs';
+import { parseSpecArg, SPECS } from '../src/specs.mjs';
 import { validateProgramInput } from '../../../registry/program-schema.mjs';
 import { ALLOWED_BUILD_IMAGES } from '../../../registry/solana-verify-images.mjs';
 
@@ -47,7 +47,6 @@ test('share-math is offered as a family', () => {
 // ---- amm-cp (Raydium CP-Swap case study) ----
 const CASE = path.join(PACKAGES, '..', 'docs', 'case-studies', 'raydium-cp-swap');
 const CASE_CRATE = path.join(CASE, 'crate');
-const UPSTREAM = JSON.parse(fs.readFileSync(path.join(CASE, 'UPSTREAM.json'), 'utf8'));
 const gitBlob = (buf) => crypto.createHash('sha1').update(Buffer.concat([Buffer.from(`blob ${buf.length}\0`), buf])).digest('hex');
 // Same rule as the extraction: kept 1-based inclusive ranges joined by one blank line, ending in a newline.
 const takeLines = (text, ranges) => ranges.map(([a, b]) => text.split('\n').slice(a - 1, b).join('\n')).join('\n\n') + '\n';
@@ -79,14 +78,52 @@ test('amm-cp: the lakefile and proof lint accept AmmMath, and the receipt carrie
     ['Callers of raydium_cp_swap_core::curve::constant_product::ConstantProductCurve::swap_base_input_without_fees stay inside its stated domain: by reading, not proven']);
 });
 
-test('case-study crate: identical files and LICENSE match their upstream blob ids, and every file is listed', () => {
-  assert.equal(gitBlob(fs.readFileSync(path.join(CASE, 'LICENSE'))), UPSTREAM.licenseBlob);
-  for (const f of UPSTREAM.files.filter((x) => x.identical)) assert.equal(gitBlob(fs.readFileSync(path.join(CASE, f.local))), f.upstreamBlob, f.local);
-  const listed = [...UPSTREAM.files.map((x) => x.local), ...UPSTREAM.authored].sort();
-  const onDisk = fs.readdirSync(CASE_CRATE, { recursive: true }).filter((p) => fs.statSync(path.join(CASE_CRATE, p)).isFile())
-    .map((p) => `crate/${p.replaceAll('\\', '/')}`).sort();
-  assert.deepEqual(onDisk, listed);
+// ---- stake-pool (SPL Stake Pool case study) ----
+const SP_CASE = path.join(PACKAGES, '..', 'docs', 'case-studies', 'spl-stake-pool');
+const SP_CRATE = path.join(SP_CASE, 'crate');
+const SP_MUTANTS = path.join(FIX, 'stake_pool_mutants.rs');
+const SP_SLUG = { fee: 'stake-pool.fee-apply', dep: 'stake-pool.deposit', wd: 'stake-pool.withdraw', ref: 'stake-pool.stake-referral-fee',
+  epoch: 'stake-pool.epoch-fee', lpt: 'stake-pool.lamports-per-token' };
+const CASES = [CASE, SP_CASE];
+
+test('stake-pool is offered as a family whose default functions exist in the committed crate', () => {
+  const obs = parseSpecArg('stake-pool');
+  assert.equal(obs.length, 11);
+  for (const { function: fn } of obs) {
+    const parts = fn.split('::');
+    const [type, name] = parts.slice(-2);
+    const src = read(path.join(SP_CRATE, 'src', ...parts.slice(0, -2)) + '.rs');
+    assert.match(src, new RegExp(`impl ${type} \\{[\\s\\S]*pub fn ${name}\\(`), fn);
+  }
+  // The field-parametrised macros name the StakePool field their wrapper reads.
+  for (const s of ['stake-referral-fee', 'sol-referral-fee', 'stake-deposit-fee', 'sol-withdrawal-fee']) {
+    const { fn, macro } = SPECS[`stake-pool.${s}`];
+    assert.ok(read(path.join(SP_CRATE, 'src', 'state.rs')).includes(`self.${macro.split(' ')[1]}`), fn);
+  }
 });
+
+test('stake-pool mutants: at least 8, each mapped to a spec and each with a counterexample check', () => {
+  const src = read(SP_MUTANTS);
+  const fns = [...src.split('#[cfg(test)]')[0].matchAll(/pub fn (\w+)/g)].map((m) => m[1]);
+  assert.ok(fns.length >= 8);
+  for (const fn of fns) {
+    assert.ok(SP_SLUG[fn.split('_')[0]], fn);
+    assert.match(src, new RegExp(`check\\("${fn}",`), fn);
+  }
+});
+
+for (const dir of CASES) {
+  test(`case-study crate ${path.basename(dir)}: identical files and LICENSE match their upstream blob ids, and every file is listed`, () => {
+    const up = JSON.parse(fs.readFileSync(path.join(dir, 'UPSTREAM.json'), 'utf8'));
+    assert.equal(gitBlob(fs.readFileSync(path.join(dir, 'LICENSE'))), up.licenseBlob);
+    for (const f of up.files.filter((x) => x.identical)) assert.equal(gitBlob(fs.readFileSync(path.join(dir, f.local))), f.upstreamBlob, f.local);
+    const listed = [...up.files.map((x) => x.local), ...up.authored].sort();
+    const crate = path.join(dir, 'crate');
+    const onDisk = fs.readdirSync(crate, { recursive: true }).filter((p) => fs.statSync(path.join(crate, p)).isFile())
+      .map((p) => `crate/${p.replaceAll('\\', '/')}`).sort();
+    assert.deepEqual(onDisk, listed);
+  });
+}
 
 // ---- crate discovery and staging ----
 
@@ -643,14 +680,34 @@ test('live: every amm-cp mutant fails its own obligation', live, () => {
   assert.equal(r.exitCode, 1);
 });
 
+test('live: the SPL Stake Pool case-study crate proves every stake-pool obligation', live, () => {
+  const r = proveProgram(SP_CRATE, { spec: 'stake-pool' });
+  assertAllProven(r, 11);
+  assert.equal(r.receipt.verification.sourceSha256, discoverCrate(SP_CRATE).sourceSha256);
+});
+
+test('live: every stake-pool mutant fails its own obligation on a goal, and differs from upstream on a concrete input', live, () => {
+  const m = variantCrate(SP_CRATE, [SP_MUTANTS], (fn) => SP_SLUG[fn.split('_')[0]]);
+  const r = proveProgram(m.dir, { spec: m.spec });
+  assertBugsFail(r, 13);
+  // The counterexample test asserts upstream (proven equal to the spec) and the mutant differ on its input.
+  const t = spawnSync('cargo', ['test', '--manifest-path', path.join(m.dir, 'Cargo.toml'), '--', '--nocapture'], { encoding: 'utf8' });
+  assert.equal(t.status, 0, `${t.stdout}${t.stderr}`.slice(-3000));
+  assert.match(t.stdout, /every_mutant_differs_from_upstream \.\.\. ok/);
+});
+
 test('live: the case-study crate files are the pinned upstream bytes', { skip: !LIVE, timeout: 120_000 }, async () => {
-  const raw = (p) => fetch(`https://raw.githubusercontent.com/raydium-io/raydium-cp-swap/${UPSTREAM.commit}/${p}`)
-    .then(async (res) => { assert.equal(res.status, 200, p); return Buffer.from(await res.arrayBuffer()); });
-  assert.equal(gitBlob(await raw('LICENSE')), UPSTREAM.licenseBlob);
-  for (const f of UPSTREAM.files) {
-    const up = await raw(f.upstream);
-    assert.equal(gitBlob(up), f.upstreamBlob, f.upstream);
-    assert.equal(read(path.join(CASE, f.local)), f.identical ? up.toString('utf8') : takeLines(up.toString('utf8'), f.lines), f.local);
+  for (const dir of CASES) {
+    const up = JSON.parse(fs.readFileSync(path.join(dir, 'UPSTREAM.json'), 'utf8'));
+    const repo = up.repository.replace('https://github.com/', '');
+    const raw = (p) => fetch(`https://raw.githubusercontent.com/${repo}/${up.commit}/${p}`)
+      .then(async (res) => { assert.equal(res.status, 200, p); return Buffer.from(await res.arrayBuffer()); });
+    assert.equal(gitBlob(await raw('LICENSE')), up.licenseBlob);
+    for (const f of up.files) {
+      const bytes = await raw(f.upstream);
+      assert.equal(gitBlob(bytes), f.upstreamBlob, f.upstream);
+      assert.equal(read(path.join(dir, f.local)), f.identical ? bytes.toString('utf8') : takeLines(bytes.toString('utf8'), f.lines), f.local);
+    }
   }
 });
 
