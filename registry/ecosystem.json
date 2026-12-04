@@ -25,7 +25,11 @@
       "requiresMathlib": false
     },
     "solana": {
-      "programs": ["System", "SPL-Token", "Anchor"],
+      "programs": [
+        "System",
+        "SPL-Token",
+        "Anchor"
+      ],
       "useCase": "Shared Solana Foundation Lean 4 primitives for writing protocol and program specifications."
     },
     "install": {
@@ -63,7 +67,11 @@
       "requiresMathlib": false
     },
     "solana": {
-      "programs": ["Anchor", "Pinocchio", "Native Rust"],
+      "programs": [
+        "Anchor",
+        "Pinocchio",
+        "Native Rust"
+      ],
       "useCase": "Translates production Rust Solana program code directly into Lean 4 so invariants prove properties of the real Rust source."
     },
     "install": {
@@ -101,7 +109,10 @@
       "requiresMathlib": false
     },
     "solana": {
-      "programs": ["Anchor", "Native Rust"],
+      "programs": [
+        "Anchor",
+        "Native Rust"
+      ],
       "useCase": "Step 1 of the Rust-to-Lean pipeline: extracts Solana Rust crates to `.llbc` before running Aeneas."
     },
     "install": {
@@ -139,7 +150,10 @@
       "requiresMathlib": false
     },
     "solana": {
-      "programs": ["Anchor", "Native Rust"],
+      "programs": [
+        "Anchor",
+        "Native Rust"
+      ],
       "useCase": "Automates translating Rust functions to Lean 4 and checking safety theorems with kernel counterexamples."
     },
     "install": {
@@ -177,7 +191,10 @@
       "requiresMathlib": false
     },
     "solana": {
-      "programs": ["sBPF ELF", "SVM Runtime"],
+      "programs": [
+        "sBPF ELF",
+        "SVM Runtime"
+      ],
       "useCase": "Bytecode-level sBPF execution semantics in Lean 4 for proving compiled Solana `.so` binaries."
     },
     "install": {
@@ -215,7 +232,11 @@
       "requiresMathlib": false
     },
     "solana": {
-      "programs": ["Anchor", "Pinocchio", "Quasar"],
+      "programs": [
+        "Anchor",
+        "Pinocchio",
+        "Quasar"
+      ],
       "useCase": "Agent-driven specification and multi-backend verification harness for Solana smart contracts."
     },
     "install": {
@@ -253,7 +274,11 @@
       "requiresMathlib": false
     },
     "solana": {
-      "programs": ["Validator", "Gossip", "SVM Replay"],
+      "programs": [
+        "Validator",
+        "Gossip",
+        "SVM Replay"
+      ],
       "useCase": "Reference Lean 4.36.0 Solana validator architecture demonstrating verified state replay and packet parsing."
     },
     "install": {
@@ -291,7 +316,9 @@
       "requiresMathlib": false
     },
     "solana": {
-      "programs": ["sBPF Target"],
+      "programs": [
+        "sBPF Target"
+      ],
       "useCase": "Experimental direct Lean-to-Solana-SBF compilation without Rust."
     },
     "install": {
@@ -329,7 +356,9 @@
       "requiresMathlib": true
     },
     "solana": {
-      "programs": ["Ed25519SigVerify"],
+      "programs": [
+        "Ed25519SigVerify"
+      ],
       "useCase": "Machine-checked proofs of curve25519-dalek field and scalar operations underlying Solana Ed25519 signatures."
     },
     "install": {
@@ -367,7 +396,11 @@
       "requiresMathlib": true
     },
     "solana": {
-      "programs": ["Commit-Reveal", "ZK Protocols", "Signature Schemes"],
+      "programs": [
+        "Commit-Reveal",
+        "ZK Protocols",
+        "Signature Schemes"
+      ],
       "useCase": "Proving cryptographic security reductions for on-chain commit-reveal, VRF, and zero-knowledge Solana protocols."
     },
     "install": {
@@ -405,7 +438,11 @@
       "requiresMathlib": true
     },
     "solana": {
-      "programs": ["ZK Compression", "Groth16 Verifiers", "Merkle Trees"],
+      "programs": [
+        "ZK Compression",
+        "Groth16 Verifiers",
+        "Merkle Trees"
+      ],
       "useCase": "Verifying Merkle inclusion and ZK circuits paired with Solana Light Protocol / Groth16 verifiers."
     },
     "install": {
@@ -415,6 +452,49 @@
     "verification": {
       "status": "indexed-external",
       "note": "Metadata and lean-toolchain (`v4.29.1`) verified via live GitHub API."
+    }
+  },
+  {
+    "slug": "lean-svm",
+    "packageName": "aeyakovenko/lean-svm",
+    "version": "main",
+    "tier": "ecosystem",
+    "category": "svm-model",
+    "summary": "Compiler from Lean 4 to Solana sBPF v3: write a program in Lean, prove its invariants, and compile it to a .so with no LLVM or C runtime. Research use, not audited.",
+    "license": "Apache-2.0",
+    "repository": {
+      "url": "https://github.com/aeyakovenko/lean-svm",
+      "owner": "aeyakovenko",
+      "repo": "lean-svm",
+      "defaultBranch": "main"
+    },
+    "github": {
+      "stars": 70,
+      "language": "Lean",
+      "pushedAt": "2026-12-03T20:28:38Z",
+      "indexedAt": "2026-12-04T03:45:29Z"
+    },
+    "lean": {
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "rootModule": "LeanSVM",
+      "requiresMathlib": false
+    },
+    "solana": {
+      "programs": [
+        "sBPF compiler",
+        "System",
+        "SPL-Token",
+        "Token-2022"
+      ],
+      "useCase": "Write an on-chain program in Lean, prove properties such as constant-product k never falling, and compile it straight to deployable sBPF bytecode."
+    },
+    "install": {
+      "cli": "git clone https://github.com/aeyakovenko/lean-svm.git && cd lean-svm && lake build",
+      "lakeRequire": "[[require]]\nname = \"lean-svm\"\ngit = \"https://github.com/aeyakovenko/lean-svm\"\nrev = \"main\""
+    },
+    "verification": {
+      "status": "indexed-external",
+      "note": "Metadata and lean-toolchain read from the GitHub repository."
     }
   }
 ]
