@@ -208,6 +208,13 @@ export const TOOLS = [
           propertyNames: ADDRESS,
           additionalProperties: { type: 'array', maxItems: FIREWALL_LIMITS.maxLookupTableAddresses, items: ADDRESS },
         },
+        debitBounds: {
+          type: 'object',
+          maxProperties: FIREWALL_LIMITS.maxDebitBounds,
+          propertyNames: { type: 'string', pattern: '^[0-9]{1,3}$', maxLength: 3 },
+          additionalProperties: U64,
+          description: 'Upper bound in lamports per top-level instruction index, for debits that depend on account state (close, sweep, merge, payer rent).',
+        },
         policy: { ...POLICY, description: 'Overrides of the default firewall policy; omitted fields keep their defaults.' },
       },
       ['transaction']

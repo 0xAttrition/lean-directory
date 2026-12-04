@@ -187,6 +187,12 @@ describe('LeanSVM Workbench API', () => {
     const diff = await diffRes.json();
     assert.equal(diff.ok, true);
     assert.equal(diff.breaking, false);
+
+    // Ecosystem tools carry no changelog; that is an empty diff, not a 400.
+    const ecoTool = REGISTRY.tools.find((t) => t.tier === 'ecosystem');
+    const ecoDiff = await handleApiRequest(new Request(`http://127.0.0.1/v1/diff/${ecoTool.slug}`));
+    assert.equal(ecoDiff.status, 200);
+    assert.equal((await ecoDiff.json()).ok, true);
   });
 });
 

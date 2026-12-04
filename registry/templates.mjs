@@ -370,7 +370,9 @@ export function buildToolDiff(tool, fromVer, toVer) {
   const entries = Array.isArray(tool.changelog) ? tool.changelog : [];
   if (entries.length === 0) {
     return {
+      ok: true,
       slug: tool.slug,
+      packageName: tool.packageName,
       from: fromVer || tool.version,
       to: toVer || tool.version,
       breaking: false,

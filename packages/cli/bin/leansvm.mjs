@@ -1,34 +1,55 @@
 #!/usr/bin/env node
 import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { homedir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { parseArgs as nodeParseArgs } from 'node:util';
 import { REGISTRY } from '../../../registry/index.mjs';
 import { VALID_TEMPLATES, buildStarterProject, buildToolDiff } from '../../../registry/templates.mjs';
 
 // In the repo the CLI's package.json is packages/cli/package.json; in the npm tarball it is the root one.
 const CLI_VERSION = JSON.parse(readFileSync(['../package.json', '../../../package.json'].map((p) => new URL(p, import.meta.url)).find((u) => existsSync(u)), 'utf8')).version;
 
-function parseArgs(argv) {
-  const pos = [];
-  const flags = {};
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (a.startsWith('--')) {
-      const key = a.slice(2);
-      const next = argv[i + 1];
-      if (!next || next.startsWith('--')) {
-        flags[key] = true;
-      } else {
-        flags[key] = next;
-        i++;
-      }
-    } else {
-      pos.push(a);
-    }
+const OPTIONS = {
+  dir: { type: 'string' }, name: { type: 'string' }, api: { type: 'string' },
+  tier: { type: 'string' }, category: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' },
+  force: { type: 'boolean' }, json: { type: 'boolean' },
+  help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' },
+};
+
+/** Declared flags only, so a boolean flag never swallows the positional after it. Unknown or valueless flags come back as { error }. */
+function parseArgs(argv, options = OPTIONS) {
+  try {
+    const { values, positionals } = nodeParseArgs({ args: argv, options, allowPositionals: true, strict: true });
+    return { pos: positionals, flags: values };
+  } catch (e) {
+    const name = /'(--?[\w-]+)/.exec(e.message)?.[1] ?? '';
+    if (e.code === 'ERR_PARSE_ARGS_UNKNOWN_OPTION') return { error: `unknown option ${name}` };
+    if (e.code === 'ERR_PARSE_ARGS_INVALID_OPTION_VALUE') return { error: `${name} needs a value` };
+    return { error: e.message };
   }
-  return { pos, flags };
+}
+
+// Remote starter bundles: every file must land inside the target directory, within sane limits.
+const MAX_REMOTE_FILES = 64;
+const MAX_REMOTE_BYTES = 1024 * 1024;
+
+function checkBundleFiles(files, targetDir) {
+  if (!Array.isArray(files) || files.length === 0 || files.length > MAX_REMOTE_FILES) throw new Error(`starter bundle must hold 1 to ${MAX_REMOTE_FILES} files`);
+  let bytes = 0;
+  return files.map((file) => {
+    const path = file?.path;
+    if (typeof path !== 'string' || typeof file.content !== 'string' || !path || path.includes('\0') || isAbsolute(path) || /^[A-Za-z]:/.test(path)) {
+      throw new Error(`starter bundle has an invalid file path: ${JSON.stringify(String(path)).slice(0, 80)}`);
+    }
+    const dest = resolve(targetDir, path);
+    const rel = relative(targetDir, dest);
+    if (!rel || rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) throw new Error(`starter bundle path escapes the target directory: ${JSON.stringify(path).slice(0, 80)}`);
+    bytes += Buffer.byteLength(file.content, 'utf8');
+    if (bytes > MAX_REMOTE_BYTES) throw new Error(`starter bundle is larger than ${MAX_REMOTE_BYTES} bytes`);
+    return { dest, content: file.content };
+  });
 }
 
 function printHelp() {
@@ -53,6 +74,7 @@ Usage:
       Pre-sign check of top-level instructions only; runs locally, no RPC
   lean-solana mcp
       MCP server over stdio (registry, mint, program and transaction tools)
+  lean-solana --version
 `);
 }
 
@@ -79,9 +101,8 @@ const DELEGATED = {
     return 0;
   },
   program: async (argv) => {
-    const { pos, flags } = parseArgs(argv);
-    const unknown = Object.keys(flags).find((k) => k !== 'cluster');
-    const bad = unknown ? `unknown option --${unknown}`
+    const { pos, flags, error } = parseArgs(argv, { cluster: { type: 'string' } });
+    const bad = error ? error.replace('--cluster needs a value', '--cluster needs mainnet-beta or devnet')
       : 'cluster' in flags && !['mainnet-beta', 'devnet'].includes(flags.cluster) ? '--cluster needs mainnet-beta or devnet'
       : pos.length !== 1 ? 'expected exactly one program ID' : null;
     if (bad) {
@@ -110,7 +131,11 @@ async function fetchOrLocalInit({ template, projectName, apiUrl }) {
   if (apiUrl) {
     // accept the base URL with or without /v1, as the README shows both
     const endpoint = `${apiUrl.replace(/\/+$/, '').replace(/\/v1$/, '')}/v1/init?template=${encodeURIComponent(template)}&name=${encodeURIComponent(projectName)}`;
-    const res = await fetch(endpoint);
+    let u;
+    try { u = new URL(endpoint); } catch { throw new Error(`--api is not a URL: ${apiUrl}`); }
+    const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname);
+    if (u.protocol !== 'https:' && !(u.protocol === 'http:' && loopback)) throw new Error('--api must use https (plain http only for localhost)');
+    const res = await fetch(u, { signal: AbortSignal.timeout(10_000) });
     const data = await res.json();
     if (!res.ok || !data.ok) {
       throw new Error(data.error || `API request failed (${res.status})`);
@@ -155,8 +180,18 @@ async function main() {
     process.exitCode = await DELEGATED[argv[0]](argv.slice(1));
     return;
   }
-  const { pos, flags } = parseArgs(argv);
+  const { pos, flags, error } = parseArgs(argv);
+  if (error) {
+    console.error(`${error}. Run "lean-solana --help".`);
+    process.exitCode = 1;
+    return;
+  }
   const cmd = pos[0];
+
+  if (flags.version) {
+    console.log(CLI_VERSION);
+    return;
+  }
 
   if (!cmd || cmd === 'help' || flags.help) {
     printHelp();
@@ -266,10 +301,10 @@ ${elanInstallHelp()}`); process.exitCode = 1; }
     }
 
     const bundle = await fetchOrLocalInit({ template, projectName, apiUrl: flags.api });
-    for (const file of bundle.files) {
-      const dest = join(targetDir, file.path);
+    // Checked in full before the first write, so a bad bundle leaves nothing behind.
+    for (const { dest, content } of checkBundleFiles(bundle.files, targetDir)) {
       mkdirSync(dirname(dest), { recursive: true });
-      writeFileSync(dest, file.content, 'utf8');
+      writeFileSync(dest, content, 'utf8');
     }
 
     if (flags.json) {

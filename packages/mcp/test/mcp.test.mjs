@@ -294,6 +294,13 @@ describe('HTTP transport', () => {
     assert.match(fw.content[0].text, /top-level/);
   });
 
+  it('check_transaction accepts the debitBounds the firewall asks for, and validates its keys', async () => {
+    const okRes = (await (await post(call(1, 'check_transaction', { transaction: TXS[1].raw, debitBounds: { 0: '5', 12: 7 } }))).json());
+    assert.equal(okRes.error, undefined, JSON.stringify(okRes.error));
+    assert.ok(['no_top_level_violation', 'block'].includes(okRes.result.structuredContent.verdict));
+    assert.equal((await (await post(call(2, 'check_transaction', { transaction: TXS[1].raw, debitBounds: { x: '5' } }))).json()).error.code, -32602);
+  });
+
   it('check_mint and check_program match their /v1 routes', async () => {
     const up = fakeUpstream();
     const mcpMint = (await (await post(call(1, 'check_mint', { address: BONK }), { opts: { fetchImpl: up.fetchImpl } })).json()).result.structuredContent;

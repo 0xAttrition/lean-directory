@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { createServer } from 'node:http';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
 import { join, resolve, delimiter } from 'node:path';
@@ -25,6 +26,15 @@ const MAINNET_TX = JSON.parse(readFileSync(join(ROOT, 'packages/agent-guard/test
 
 const runCli = (args, { cli = CLI, cwd, input } = {}) =>
   spawnSync(process.execPath, [cli, ...args], { cwd, env: ENV, encoding: 'utf8', input });
+
+// For tests that serve HTTP from this process: spawnSync would block the server.
+const runCliAsync = (args) => new Promise((done) => {
+  const child = spawn(process.execPath, [CLI, ...args], { env: ENV });
+  let stdout = '', stderr = '';
+  child.stdout.on('data', (d) => { stdout += d; });
+  child.stderr.on('data', (d) => { stderr += d; });
+  child.on('close', (status) => done({ status, stdout, stderr }));
+});
 
 // Test-only: point every [[require]] at this checkout instead of the release tag, so packages that
 // are not in a published tag yet still build. Production templates are never rewritten.
@@ -79,6 +89,62 @@ describe('@leansvm/cli (leansvm / lean-solana)', () => {
     assert.equal(data.to, '0.2.0');
     assert.equal(data.breaking, false);
     assert.ok(data.releases.length >= 1);
+  });
+
+  it('boolean flags before a positional, --version, and unknown flags on built-in commands', () => {
+    const before = runCli(['verify', '--json', 'svm-model']);
+    assert.equal(before.status, 0, before.stderr);
+    assert.equal(JSON.parse(before.stdout).slug, 'svm-model');
+    const version = JSON.parse(readFileSync(resolve(import.meta.dirname, '..', 'package.json'), 'utf8')).version;
+    for (const flag of ['--version', '-v']) assert.equal(runCli([flag]).stdout.trim(), version);
+    const unknown = runCli(['list', '--jsn']);
+    assert.equal(unknown.status, 1);
+    assert.match(unknown.stderr, /unknown option --jsn/);
+    const noValue = runCli(['init', 'full', '--dir']);
+    assert.equal(noValue.status, 1);
+    assert.match(noValue.stderr, /--dir needs a value/);
+  });
+
+  it('diff works for ecosystem tools, which have no changelog', () => {
+    for (const t of REGISTRY.tools.filter((t) => t.tier === 'ecosystem')) {
+      const r = runCli(['diff', t.slug, '--json']);
+      assert.equal(r.status, 0, `${t.slug}: ${r.stderr}`);
+      assert.equal(JSON.parse(r.stdout).ok, true);
+    }
+  });
+
+  it('init --api refuses plain http off loopback and any bundle path outside the target directory', async () => {
+    const http = runCli(['init', 'full', '--dir', join(tmpdir(), 'leansvm-never'), '--api', 'http://example.com']);
+    assert.equal(http.status, 1);
+    assert.match(http.stderr, /must use https/);
+
+    const scratch = mkdtempSync(join(tmpdir(), 'leansvm-api-'));
+    const bundles = [
+      [{ path: '../escape.txt', content: 'x' }],
+      [{ path: 'ok.txt', content: 'x' }, { path: 'a/../../escape.txt', content: 'x' }],
+      [{ path: resolve(scratch, 'abs.txt'), content: 'x' }],
+      [{ path: 'C:escape.txt', content: 'x' }],
+    ];
+    let next = 0;
+    const server = createServer((req, res) => {
+      res.setHeader('content-type', 'application/json');
+      res.end(JSON.stringify({ ok: true, template: 'full', registrySha256: '0'.repeat(64), files: bundles[next++] }));
+    });
+    await new Promise((r) => server.listen(0, '127.0.0.1', r));
+    try {
+      for (let i = 0; i < bundles.length; i++) {
+        const target = join(scratch, `t${i}`);
+        const r = await runCliAsync(['init', 'full', '--dir', target, '--api', `http://127.0.0.1:${server.address().port}`]);
+        assert.equal(r.status, 1, `bundle ${i}: ${r.stdout}${r.stderr}`);
+        assert.match(r.stderr, /escapes the target directory|invalid file path/, `bundle ${i}`);
+        assert.ok(!existsSync(target), `bundle ${i} wrote files before failing`);
+      }
+      assert.ok(!existsSync(join(scratch, 'escape.txt')));
+      assert.ok(!existsSync(join(scratch, 'abs.txt')));
+    } finally {
+      server.close();
+      rmSync(scratch, { recursive: true, force: true });
+    }
   });
 
   it('delegated subcommands reject unknown flags and flags missing a value with exit 1', () => {
