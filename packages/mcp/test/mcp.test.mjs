@@ -160,6 +160,15 @@ describe('static', () => {
   });
 });
 
+describe('verify_tool on ecosystem entries', () => {
+  it('answers for an indexed-external tool instead of failing', async () => {
+    const res = await (await post(call(1, 'verify_tool', { slug: 'lean-svm' }))).json();
+    assertToolResult('verify_tool', res);
+    assert.match(res.result.content[0].text, /not kernel-checked by Lean Directory/);
+    assert.doesNotMatch(res.result.content[0].text, /undefined/);
+  });
+});
+
 describe('HTTP transport', () => {
   for (const version of SUPPORTED_PROTOCOL_VERSIONS) {
     it(`initialize negotiates ${version} and accepts it as a header`, async () => {

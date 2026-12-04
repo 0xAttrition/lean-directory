@@ -207,6 +207,15 @@ ${elanInstallHelp()}`); process.exitCode = 1; }
     }
     const v = tool.verification;
     console.log(`Tool:       ${tool.packageName}@${tool.version} (${tool.tier})`);
+    if (v.theoremCount === undefined) {
+      // Ecosystem tools are indexed from GitHub, not built by us: no theorem counts to print.
+      console.log(`Status:     ${v.status.toUpperCase()}, not kernel-checked by Lean Directory`);
+      if (v.note) console.log(`Note:       ${v.note}`);
+      if (tool.lean?.toolchain) console.log(`Toolchain:  ${tool.lean.toolchain}`);
+      console.log(`Repo:       ${tool.repository.url}`);
+      console.log(`Check it:   git clone ${tool.repository.url} && cd ${tool.repository.repo} && lake build`);
+      return;
+    }
     console.log(`Status:     ${v.status.toUpperCase()} (${v.toolchain})`);
     console.log(`Theorems:   ${v.theoremCount} proven, ${v.sorryCount} sorry, ${v.customAxiomCount} custom axioms`);
     console.log(`Axioms:     [${v.axioms.join(', ')}]`);

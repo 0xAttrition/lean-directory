@@ -86,9 +86,9 @@ export const TOOLS = [
       const v = tool.verification ?? null;
       return ok(
         { ok: true, slug: tool.slug, packageName: tool.packageName, version: tool.version, tier: tool.tier, verification: v },
-        v
+        v?.theoremCount !== undefined
           ? `${tool.slug}: ${v.status}, ${v.theoremCount} theorems, ${v.sorryCount} sorry, axioms ${v.axioms.join(', ')} (registry build at ${v.verifiedAt}).`
-          : `${tool.slug} is an ${tool.tier} entry; this registry did not build it, so there is no receipt.`
+          : `${tool.slug} is an ${tool.tier} entry (${v?.status ?? 'unverified'}), not kernel-checked by Lean Directory: there is no receipt. Run lake build in ${tool.repository?.url ?? 'its repository'} to check it yourself.`
       );
     },
   },

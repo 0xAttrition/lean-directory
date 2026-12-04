@@ -49,6 +49,16 @@ describe('@leansvm/cli (leansvm / lean-solana)', () => {
     assert.equal(data.stats.totalCustomAxioms, 0);
   });
 
+  it('verify prints every ecosystem tool without crashing and says we did not kernel-check it', () => {
+    for (const t of REGISTRY.tools.filter((t) => t.tier === 'ecosystem')) {
+      const r = runCli(['verify', t.slug]);
+      assert.equal(r.status, 0, `${t.slug}: ${r.stderr}`);
+      assert.doesNotMatch(r.stdout, /undefined/, t.slug);
+      assert.match(r.stdout, /not kernel-checked by Lean Directory/, t.slug);
+      assert.ok(r.stdout.includes(t.repository.url), t.slug);
+    }
+  });
+
   it('prints machine-readable kernel verification receipt with verify <slug>', () => {
     const r = runCli(['verify', 'vault-specs', '--json']);
     assert.equal(r.status, 0, r.stderr);
