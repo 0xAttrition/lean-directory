@@ -1,5 +1,5 @@
 use anchor_lang::prelude::*;
-use vault_specs_core::fee_splitter as core;
+use vault_specs_core::fee_splitter as logic;
 
 declare_id!("Sp1it11111111111111111111111111111111111111");
 
@@ -69,21 +69,21 @@ pub enum SplitterError {
     MathOverflow,
 }
 
-impl From<core::SplitterError> for SplitterError {
-    fn from(e: core::SplitterError) -> Self {
+impl From<logic::SplitterError> for SplitterError {
+    fn from(e: logic::SplitterError) -> Self {
         match e {
-            core::SplitterError::InvalidBpsSum => SplitterError::InvalidBpsSum,
-            core::SplitterError::MathOverflow => SplitterError::MathOverflow,
+            logic::SplitterError::InvalidBpsSum => SplitterError::InvalidBpsSum,
+            logic::SplitterError::MathOverflow => SplitterError::MathOverflow,
         }
     }
 }
 
-fn core_err(e: core::SplitterError) -> Error {
+fn core_err(e: logic::SplitterError) -> Error {
     SplitterError::from(e).into()
 }
 
-fn to_core(s: &SplitterState) -> core::Splitter {
-    core::Splitter {
+fn to_core(s: &SplitterState) -> logic::Splitter {
+    logic::Splitter {
         treasury_bps: s.treasury_bps,
         creator_bps: s.creator_bps,
         pool: s.pool,
@@ -92,7 +92,7 @@ fn to_core(s: &SplitterState) -> core::Splitter {
     }
 }
 
-fn store(s: &mut SplitterState, next: core::Splitter) {
+fn store(s: &mut SplitterState, next: logic::Splitter) {
     s.treasury_bps = next.treasury_bps;
     s.creator_bps = next.creator_bps;
     s.pool = next.pool;
@@ -101,12 +101,12 @@ fn store(s: &mut SplitterState, next: core::Splitter) {
 }
 
 pub fn apply_initialize(s: &mut SplitterState, treasury_bps: u16, creator_bps: u16) -> Result<()> {
-    store(s, core::initialize(treasury_bps, creator_bps).map_err(core_err)?);
+    store(s, logic::initialize(treasury_bps, creator_bps).map_err(core_err)?);
     Ok(())
 }
 
 pub fn apply_split(s: &mut SplitterState) -> Result<()> {
-    store(s, core::split(to_core(s)).map_err(core_err)?);
+    store(s, logic::split(to_core(s)).map_err(core_err)?);
     Ok(())
 }
 
@@ -128,13 +128,13 @@ mod tests {
         s.treasury = 4;
         s.creator = 5;
         apply_initialize(&mut s, 2_500, 7_500).unwrap();
-        assert_eq!(to_core(&s), core::Splitter { treasury_bps: 2_500, creator_bps: 7_500, pool: 0, treasury: 0, creator: 0 });
+        assert_eq!(to_core(&s), logic::Splitter { treasury_bps: 2_500, creator_bps: 7_500, pool: 0, treasury: 0, creator: 0 });
     }
 
     #[test]
     fn split_matches_core_and_sends_dust_to_treasury() {
         let mut s = state(3_333, 6_667, 1_000_003);
-        let want = core::split(to_core(&s)).unwrap();
+        let want = logic::split(to_core(&s)).unwrap();
         apply_split(&mut s).unwrap();
         assert_eq!(to_core(&s), want);
         assert_eq!(s.pool, 0);

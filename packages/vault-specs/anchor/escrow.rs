@@ -1,5 +1,5 @@
 use anchor_lang::prelude::*;
-use vault_specs_core::escrow as core;
+use vault_specs_core::escrow as logic;
 
 declare_id!("Escro11111111111111111111111111111111111111");
 
@@ -91,23 +91,23 @@ pub enum EscrowError {
     UnauthorizedMaker,
 }
 
-impl From<core::EscrowError> for EscrowError {
-    fn from(e: core::EscrowError) -> Self {
+impl From<logic::EscrowError> for EscrowError {
+    fn from(e: logic::EscrowError) -> Self {
         match e {
-            core::EscrowError::AlreadySettled => EscrowError::AlreadySettled,
-            core::EscrowError::AlreadyCancelled => EscrowError::AlreadyCancelled,
-            core::EscrowError::UnauthorizedTaker => EscrowError::UnauthorizedTaker,
-            core::EscrowError::UnauthorizedMaker => EscrowError::UnauthorizedMaker,
+            logic::EscrowError::AlreadySettled => EscrowError::AlreadySettled,
+            logic::EscrowError::AlreadyCancelled => EscrowError::AlreadyCancelled,
+            logic::EscrowError::UnauthorizedTaker => EscrowError::UnauthorizedTaker,
+            logic::EscrowError::UnauthorizedMaker => EscrowError::UnauthorizedMaker,
         }
     }
 }
 
-fn core_err(e: core::EscrowError) -> Error {
+fn core_err(e: logic::EscrowError) -> Error {
     EscrowError::from(e).into()
 }
 
-fn to_core(e: &EscrowState) -> core::Escrow {
-    core::Escrow {
+fn to_core(e: &EscrowState) -> logic::Escrow {
+    logic::Escrow {
         maker: e.maker.to_bytes(),
         taker: e.taker.to_bytes(),
         maker_deposit: e.maker_deposit,
@@ -117,7 +117,7 @@ fn to_core(e: &EscrowState) -> core::Escrow {
     }
 }
 
-fn store(e: &mut EscrowState, next: core::Escrow) {
+fn store(e: &mut EscrowState, next: logic::Escrow) {
     e.maker_deposit = next.maker_deposit;
     e.taker_deposit = next.taker_deposit;
     e.settled = next.settled;
@@ -126,14 +126,14 @@ fn store(e: &mut EscrowState, next: core::Escrow) {
 
 /// Returns `(to_maker, to_taker)` lamports.
 pub fn apply_settle(e: &mut EscrowState, signer: Pubkey) -> Result<(u64, u64)> {
-    let out = core::settle(to_core(e), signer.to_bytes()).map_err(core_err)?;
+    let out = logic::settle(to_core(e), signer.to_bytes()).map_err(core_err)?;
     store(e, out.escrow);
     Ok((out.to_maker, out.to_taker))
 }
 
 /// Returns the lamports refunded to the maker.
 pub fn apply_cancel(e: &mut EscrowState, signer: Pubkey) -> Result<u64> {
-    let out = core::cancel(to_core(e), signer.to_bytes()).map_err(core_err)?;
+    let out = logic::cancel(to_core(e), signer.to_bytes()).map_err(core_err)?;
     store(e, out.escrow);
     Ok(out.refund_to_maker)
 }

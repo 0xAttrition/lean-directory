@@ -1,6 +1,6 @@
 use anchor_lang::prelude::*;
 use anchor_lang::system_program::{self, Transfer};
-use vault_specs_core::token_vault as core;
+use vault_specs_core::token_vault as logic;
 
 declare_id!("Vau1t11111111111111111111111111111111111111");
 
@@ -120,26 +120,26 @@ pub enum VaultError {
     BalanceOverflow,
 }
 
-impl From<core::VaultError> for VaultError {
-    fn from(e: core::VaultError) -> Self {
+impl From<logic::VaultError> for VaultError {
+    fn from(e: logic::VaultError) -> Self {
         match e {
-            core::VaultError::VaultLocked => VaultError::VaultLocked,
-            core::VaultError::Unauthorized => VaultError::Unauthorized,
-            core::VaultError::InsufficientFunds => VaultError::InsufficientFunds,
-            core::VaultError::BalanceOverflow => VaultError::BalanceOverflow,
+            logic::VaultError::VaultLocked => VaultError::VaultLocked,
+            logic::VaultError::Unauthorized => VaultError::Unauthorized,
+            logic::VaultError::InsufficientFunds => VaultError::InsufficientFunds,
+            logic::VaultError::BalanceOverflow => VaultError::BalanceOverflow,
         }
     }
 }
 
-fn core_err(e: core::VaultError) -> Error {
+fn core_err(e: logic::VaultError) -> Error {
     VaultError::from(e).into()
 }
 
-fn to_core(v: &VaultState) -> core::Vault {
-    core::Vault { authority: v.authority.to_bytes(), balance: v.balance, locked: v.locked }
+fn to_core(v: &VaultState) -> logic::Vault {
+    logic::Vault { authority: v.authority.to_bytes(), balance: v.balance, locked: v.locked }
 }
 
-fn store(v: &mut VaultState, next: core::Vault) {
+fn store(v: &mut VaultState, next: logic::Vault) {
     v.balance = next.balance;
     v.locked = next.locked;
 }
@@ -151,19 +151,19 @@ pub fn init_vault(v: &mut VaultState, authority: Pubkey) {
 }
 
 pub fn apply_deposit(v: &mut VaultState, amount: u64) -> Result<()> {
-    store(v, core::deposit(to_core(v), amount).map_err(core_err)?);
+    store(v, logic::deposit(to_core(v), amount).map_err(core_err)?);
     Ok(())
 }
 
 /// Returns the lamports to pay out.
 pub fn apply_withdraw(v: &mut VaultState, signer: Pubkey, amount: u64) -> Result<u64> {
-    let out = core::withdraw(to_core(v), signer.to_bytes(), amount).map_err(core_err)?;
+    let out = logic::withdraw(to_core(v), signer.to_bytes(), amount).map_err(core_err)?;
     store(v, out.vault);
     Ok(out.paid)
 }
 
 pub fn apply_lock(v: &mut VaultState, signer: Pubkey) -> Result<()> {
-    store(v, core::lock(to_core(v), signer.to_bytes()).map_err(core_err)?);
+    store(v, logic::lock(to_core(v), signer.to_bytes()).map_err(core_err)?);
     Ok(())
 }
 
@@ -184,7 +184,7 @@ mod tests {
         let auth = Pubkey::new_unique();
         let mut v = vault(Pubkey::default(), 9, true);
         init_vault(&mut v, auth);
-        assert_eq!(to_core(&v), core::Vault { authority: auth.to_bytes(), balance: 0, locked: false });
+        assert_eq!(to_core(&v), logic::Vault { authority: auth.to_bytes(), balance: 0, locked: false });
     }
 
     #[test]

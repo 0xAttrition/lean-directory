@@ -1,5 +1,5 @@
 use anchor_lang::prelude::*;
-use vault_specs_core::timelock_vault as core;
+use vault_specs_core::timelock_vault as logic;
 
 declare_id!("TimeL11111111111111111111111111111111111111");
 
@@ -105,24 +105,24 @@ pub enum TimeLockError {
     MathOverflow,
 }
 
-impl From<core::TimeLockError> for TimeLockError {
-    fn from(e: core::TimeLockError) -> Self {
+impl From<logic::TimeLockError> for TimeLockError {
+    fn from(e: logic::TimeLockError) -> Self {
         match e {
-            core::TimeLockError::InvalidSchedule => TimeLockError::InvalidSchedule,
-            core::TimeLockError::CliffNotReached => TimeLockError::CliffNotReached,
-            core::TimeLockError::UnauthorizedBeneficiary => TimeLockError::UnauthorizedBeneficiary,
-            core::TimeLockError::ExceedsVested => TimeLockError::ExceedsVested,
-            core::TimeLockError::MathOverflow => TimeLockError::MathOverflow,
+            logic::TimeLockError::InvalidSchedule => TimeLockError::InvalidSchedule,
+            logic::TimeLockError::CliffNotReached => TimeLockError::CliffNotReached,
+            logic::TimeLockError::UnauthorizedBeneficiary => TimeLockError::UnauthorizedBeneficiary,
+            logic::TimeLockError::ExceedsVested => TimeLockError::ExceedsVested,
+            logic::TimeLockError::MathOverflow => TimeLockError::MathOverflow,
         }
     }
 }
 
-fn core_err(e: core::TimeLockError) -> Error {
+fn core_err(e: logic::TimeLockError) -> Error {
     TimeLockError::from(e).into()
 }
 
-fn to_core(v: &TimeLockState) -> core::TimeLock {
-    core::TimeLock {
+fn to_core(v: &TimeLockState) -> logic::TimeLock {
+    logic::TimeLock {
         beneficiary: v.beneficiary.to_bytes(),
         authority: v.authority.to_bytes(),
         total_allocation: v.total_allocation,
@@ -132,7 +132,7 @@ fn to_core(v: &TimeLockState) -> core::TimeLock {
     }
 }
 
-fn store(v: &mut TimeLockState, next: core::TimeLock) {
+fn store(v: &mut TimeLockState, next: logic::TimeLock) {
     v.beneficiary = Pubkey::new_from_array(next.beneficiary);
     v.authority = Pubkey::new_from_array(next.authority);
     v.total_allocation = next.total_allocation;
@@ -149,7 +149,7 @@ pub fn apply_initialize(
     cliff_slot: u64,
     end_slot: u64,
 ) -> Result<()> {
-    let next = core::initialize(
+    let next = logic::initialize(
         beneficiary.to_bytes(),
         authority.to_bytes(),
         total_allocation,
@@ -163,7 +163,7 @@ pub fn apply_initialize(
 
 /// Returns the lamports to pay out.
 pub fn apply_claim(v: &mut TimeLockState, signer: Pubkey, current_slot: u64, amount: u64) -> Result<u64> {
-    let out = core::claim(to_core(v), signer.to_bytes(), current_slot, amount).map_err(core_err)?;
+    let out = logic::claim(to_core(v), signer.to_bytes(), current_slot, amount).map_err(core_err)?;
     store(v, out.vault);
     Ok(out.paid)
 }
@@ -195,7 +195,7 @@ mod tests {
         let v = lock(b, a);
         assert_eq!(
             to_core(&v),
-            core::TimeLock { beneficiary: b.to_bytes(), authority: a.to_bytes(), total_allocation: 1_000, claimed: 0, cliff_slot: 100, end_slot: 1_000 }
+            logic::TimeLock { beneficiary: b.to_bytes(), authority: a.to_bytes(), total_allocation: 1_000, claimed: 0, cliff_slot: 100, end_slot: 1_000 }
         );
     }
 
