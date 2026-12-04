@@ -1039,6 +1039,17 @@ describe('prove receipt contract (recorded live runs)', () => {
     assert.deepEqual(filled('share-math').proof.refinements, [{ function: 'deposit', spec: 'share-math.deposit' }, { function: 'redeem', spec: 'share-math.redeem' }]);
   });
 
+  it('fetches dependencies with the same platform-tools cargo that resolves and builds them offline', () => {
+    // cargo >= 1.85 names its registry cache differently, so a host-cargo fetch is invisible to an older platform-tools cargo.
+    const plan = reproducePlan(filled('vault-specs'), { work: join(mkdtempSync(join(tmpdir(), 'cache-')), 'work'), verifierDir: resolve(REGISTRY, '..') });
+    const names = plan.steps.map((s) => s.name);
+    assert.ok(names.indexOf('platform-tools toolchain') < names.indexOf('fetch dependencies'));
+    const v = { cid: 'c1', buildPath: '/src', manifestPath: '/src/Cargo.toml', toolchain: '1.86.0-x86_64-unknown-linux-gnu', sbfToolchain: '1.84.1-sbpf-solana-v1.51' };
+    const argv = plan.steps.find((s) => s.name === 'fetch dependencies').argv(v);
+    assert.ok(argv.includes('RUSTUP_TOOLCHAIN=1.84.1-sbpf-solana-v1.51'), argv.join(' '));
+    assert.ok(!argv.includes('RUSTUP_TOOLCHAIN=1.86.0-x86_64-unknown-linux-gnu'));
+  });
+
   it('CI asks prove for exactly the attested slug=function pairs', () => {
     const i = filled('vault-specs');
     const plan = reproducePlan(i, { work: join(mkdtempSync(join(tmpdir(), 'contract-')), 'work'), verifierDir: resolve(REGISTRY, '..') });

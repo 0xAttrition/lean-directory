@@ -255,9 +255,10 @@ export function reproducePlan(input, { work, verifierDir, repoUrl = input.reposi
       } },
     // Profile settings change the compiled logic without any build script; parsed with Python's tomllib (data only).
     { name: 'release profile', argv: (v) => [PYTHON, '-I', '-c', TOML_TO_JSON, v.rootManifest], env: base, set: (s) => { checkReleaseProfile(JSON.parse(s)); return {}; } },
-    { name: 'fetch dependencies', argv: (v) => [...exec(v, v.buildPath, v.toolchain), 'cargo', 'fetch', '--config', SPARSE, '--locked', '--manifest-path', v.manifestPath], env: base },
-    { name: 'disconnect network', argv: (v) => ['docker', 'network', 'disconnect', 'bridge', v.cid], env: base },
     { name: 'platform-tools toolchain', argv: (v) => ['docker', 'exec', '-w', '/', v.cid, 'rustup', 'toolchain', 'list'], env: base, set: (s) => sbfToolchain(s, b.arch) },
+    // Fetch with the cargo that later reads the cache offline: cargo 1.85 renamed the registry cache dir, so a host-cargo fetch is invisible to an older platform-tools cargo.
+    { name: 'fetch dependencies', argv: (v) => [...exec(v, v.buildPath, v.sbfToolchain), 'cargo', 'fetch', '--config', SPARSE, '--locked', '--manifest-path', v.manifestPath], env: base },
+    { name: 'disconnect network', argv: (v) => ['docker', 'network', 'disconnect', 'bridge', v.cid], env: base },
     {
       name: 'resolve logic crate features',
       // cargo tree runs no build scripts; it resolves features for the sbf target with the platform-tools rustc.
