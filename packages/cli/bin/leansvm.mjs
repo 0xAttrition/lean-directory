@@ -1,11 +1,14 @@
 #!/usr/bin/env node
-import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { REGISTRY } from '../../../registry/index.mjs';
 import { VALID_TEMPLATES, buildStarterProject, buildToolDiff } from '../../../registry/templates.mjs';
+
+// In the repo the CLI's package.json is packages/cli/package.json; in the npm tarball it is the root one.
+const CLI_VERSION = JSON.parse(readFileSync(['../package.json', '../../../package.json'].map((p) => new URL(p, import.meta.url)).find((u) => existsSync(u)), 'utf8')).version;
 
 function parseArgs(argv) {
   const pos = [];
@@ -29,7 +32,7 @@ function parseArgs(argv) {
 }
 
 function printHelp() {
-  console.log(`lean-solana v${REGISTRY.tools[0]?.version || '0.2.0'} — ${REGISTRY.tagline}
+  console.log(`lean-solana v${CLI_VERSION} — ${REGISTRY.tagline}
 
 Usage:
   lean-solana init [template] [--dir <path>] [--name <pkg>] [--api <url>] [--force]

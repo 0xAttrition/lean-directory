@@ -47,6 +47,8 @@ if [ ! -x "$PROVE_HOME/bin/charon" ]; then
   command -v rustup >/dev/null || curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
   [ -d "$SRC/charon" ] || git clone -q https://github.com/AeneasVerif/charon "$SRC/charon"
   git -C "$SRC/charon" checkout -q "$CHARON_REV"
+  # Charon builds crates/minirust from a git submodule; a plain clone leaves it empty.
+  git -C "$SRC/charon" submodule update --init --recursive -q
   ( cd "$SRC/charon/charon" && CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-4} cargo build --release -q )
   ln -sf "$SRC/charon/charon/target/release/charon" "$PROVE_HOME/bin/charon"
   ln -sf "$SRC/charon/charon/target/release/charon-driver" "$PROVE_HOME/bin/charon-driver"

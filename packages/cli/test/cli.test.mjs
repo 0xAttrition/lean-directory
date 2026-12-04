@@ -179,6 +179,7 @@ describe('@leansvm/cli (leansvm / lean-solana)', () => {
       const bin = join(pkg, JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8')).bin['lean-solana']);
       const run = (args, input) => runCli(args, { cli: bin, cwd: scratch, input });
 
+      assert.ok(run(['--help']).stdout.startsWith(`lean-solana v${packed.version} `), 'help names the published version');
       const list = run(['list', '--json']);
       assert.equal(list.status, 0, list.stderr);
       assert.equal(JSON.parse(list.stdout).stats.coreTools, CORE.length);
