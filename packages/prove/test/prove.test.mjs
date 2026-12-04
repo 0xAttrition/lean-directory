@@ -2,6 +2,7 @@
 // LEANSVM_PROVE_LIVE=1 also runs the real pipeline (needs `lean-solana prove doctor` to report a ready runner).
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -41,6 +42,50 @@ test('parseSpecArg expands families and accepts function overrides', () => {
 
 test('share-math is offered as a family', () => {
   assert.deepEqual(parseSpecArg('share-math').map((o) => o.slug), ['share-math.deposit', 'share-math.redeem']);
+});
+
+// ---- amm-cp (Raydium CP-Swap case study) ----
+const CASE = path.join(PACKAGES, '..', 'docs', 'case-studies', 'raydium-cp-swap');
+const CASE_CRATE = path.join(CASE, 'crate');
+const UPSTREAM = JSON.parse(fs.readFileSync(path.join(CASE, 'UPSTREAM.json'), 'utf8'));
+const gitBlob = (buf) => crypto.createHash('sha1').update(Buffer.concat([Buffer.from(`blob ${buf.length}\0`), buf])).digest('hex');
+// Same rule as the extraction: kept 1-based inclusive ranges joined by one blank line, ending in a newline.
+const takeLines = (text, ranges) => ranges.map(([a, b]) => text.split('\n').slice(a - 1, b).join('\n')).join('\n\n') + '\n';
+
+test('amm-cp is offered as a family whose default functions exist in the committed crate', () => {
+  const obs = parseSpecArg('amm-cp');
+  assert.deepEqual(obs.map((o) => o.slug), ['amm-cp.trading-fee', 'amm-cp.swap-base-input', 'amm-cp.lp-to-tokens']);
+  for (const { function: fn } of obs) {
+    const parts = fn.split('::');
+    const [type, name] = parts.slice(-2);
+    const src = read(path.join(CASE_CRATE, 'src', ...parts.slice(0, -2)) + '.rs');
+    assert.match(src, new RegExp(`impl ${type} \\{[\\s\\S]*pub fn ${name}\\(`), fn);
+  }
+});
+
+test('amm-cp: the lakefile and proof lint accept AmmMath, and the receipt carries each domain', () => {
+  assert.match(lakefile('RaydiumCpSwapCore', false), /name = "AmmMath"/);
+  assert.deepEqual(lintUserProof('import AmmMath.ConstantProduct\nimport ProveLib.AmmConstantProduct'), []);
+  const obligations = parseSpecArg('amm-cp');
+  const c = { ...check([]), obligations: obligations.map((o, i) => ({ ...o, theorem: `ProveBridge.t${i}`, status: 'proven' })) };
+  const r = buildReceipt({ crate: discoverCrate(CASE_CRATE), features: [], defaultFeatures: true, obligations, translate: { status: 0, charon: 'x' },
+    check: c, runner: 'docker', images: { translate: 'sha256:aa', check: 'sha256:aa' } });
+  assert.equal(r.ok, true);
+  assert.equal(r.proven.length, 3);
+  assert.match(r.proven[1], /swapOut \(for inputs with input \* output_vault <= u128::MAX.*outside this domain the function is not covered by this proof\)/);
+  assert.match(r.proven[0], /never panics/);
+  assert.doesNotMatch(JSON.stringify(r), /panics outside/);
+  assert.deepEqual(r.trusted.filter((t) => /stated domain/.test(t)),
+    ['Callers of raydium_cp_swap_core::curve::constant_product::ConstantProductCurve::swap_base_input_without_fees stay inside its stated domain: by reading, not proven']);
+});
+
+test('case-study crate: identical files and LICENSE match their upstream blob ids, and every file is listed', () => {
+  assert.equal(gitBlob(fs.readFileSync(path.join(CASE, 'LICENSE'))), UPSTREAM.licenseBlob);
+  for (const f of UPSTREAM.files.filter((x) => x.identical)) assert.equal(gitBlob(fs.readFileSync(path.join(CASE, f.local))), f.upstreamBlob, f.local);
+  const listed = [...UPSTREAM.files.map((x) => x.local), ...UPSTREAM.authored].sort();
+  const onDisk = fs.readdirSync(CASE_CRATE, { recursive: true }).filter((p) => fs.statSync(path.join(CASE_CRATE, p)).isFile())
+    .map((p) => `crate/${p.replaceAll('\\', '/')}`).sort();
+  assert.deepEqual(onDisk, listed);
 });
 
 // ---- crate discovery and staging ----
@@ -574,6 +619,39 @@ test('live: share-math correct variants prove and buggy ones fail on their own g
   assertAllProven(proveProgram(good.dir, { spec: good.spec }), 2);
   const bug = shareVariants((fn) => fn.startsWith('bug_'));
   assertBugsFail(proveProgram(bug.dir, { spec: bug.spec }), 3);
+});
+
+test('live: the Raydium CP-Swap case-study crate proves all three amm-cp obligations', live, () => {
+  const r = proveProgram(CASE_CRATE, { spec: 'amm-cp' });
+  assertAllProven(r, 3);
+  assert.equal(r.receipt.verification.sourceSha256, discoverCrate(CASE_CRATE).sourceSha256);
+});
+
+test('live: every amm-cp mutant fails its own obligation', live, () => {
+  const m = variantCrate(CASE_CRATE, [path.join(FIX, 'amm_cp_mutants.rs')],
+    (fn) => (fn.startsWith('fee_') ? 'amm-cp.trading-fee' : fn.startsWith('swap_') ? 'amm-cp.swap-base-input' : 'amm-cp.lp-to-tokens'));
+  const r = proveProgram(m.dir, { spec: m.spec });
+  assert.equal(r.error, undefined, r.error);
+  const why = reasons(r);
+  console.log(JSON.stringify(statuses(r), null, 1));
+  assert.equal(r.receipt.obligations.length, 10);
+  // Some mutants stop on a tactic limit instead of a false goal; SPIKE-C0.md gives a concrete counterexample for each.
+  for (const [fn, st] of Object.entries(statuses(r))) {
+    assert.equal(st, 'failed', fn);
+    assert.doesNotMatch(why[fn], /^not certified/, fn);
+  }
+  assert.equal(r.exitCode, 1);
+});
+
+test('live: the case-study crate files are the pinned upstream bytes', { skip: !LIVE, timeout: 120_000 }, async () => {
+  const raw = (p) => fetch(`https://raw.githubusercontent.com/raydium-io/raydium-cp-swap/${UPSTREAM.commit}/${p}`)
+    .then(async (res) => { assert.equal(res.status, 200, p); return Buffer.from(await res.arrayBuffer()); });
+  assert.equal(gitBlob(await raw('LICENSE')), UPSTREAM.licenseBlob);
+  for (const f of UPSTREAM.files) {
+    const up = await raw(f.upstream);
+    assert.equal(gitBlob(up), f.upstreamBlob, f.upstream);
+    assert.equal(read(path.join(CASE, f.local)), f.identical ? up.toString('utf8') : takeLines(up.toString('utf8'), f.lines), f.local);
+  }
 });
 
 test('live: a build with one failing obligation certifies nothing', live, () => {

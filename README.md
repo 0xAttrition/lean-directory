@@ -26,7 +26,7 @@ cd leansvm-full && lake build
 
 | Tool | Where | What it checks | What it does not check |
 |---|---|---|---|
-| `prove` | `lean-solana prove <crate> --spec <slug>` | That your plain-Rust logic functions refine a Lean Directory spec (six VaultSpecs and two ShareMath obligations). Charon and Aeneas translate the crate and the Lean kernel checks one refinement theorem per obligation | Anchor glue, Borsh decoding, CPI, the sBPF compiler. Charon, Aeneas and the Lean kernel are trusted. The Aeneas Lean library needs Mathlib; the core libraries do not |
+| `prove` | `lean-solana prove <crate> --spec <slug>` | That your plain-Rust logic functions refine a Lean Directory spec (six VaultSpecs, two ShareMath and three AmmMath constant-product obligations). Charon and Aeneas translate the crate and the Lean kernel checks one refinement theorem per obligation | Anchor glue, Borsh decoding, CPI, the sBPF compiler. Charon, Aeneas and the Lean kernel are trusted. The Aeneas Lean library needs Mathlib; the core libraries do not |
 | Program badge | `GET /v1/programs/:programId` and `/badge.svg` | OtterSec verified-build status, the live ProgramData hash and upgrade authority, and whether a CI-reproduced attestation matches the deployed bytecode | The link from source to proof is checked by CI, not proven. A self-attested or unbound record never shows green |
 | Transaction firewall | `lean-solana firewall`, `POST /v1/firewall/check`, MCP `check_transaction` | Decodes a legacy or v0 transaction and checks its top-level instructions against a policy. The policy evaluator's rules are proven in `AgentGuard.Firewall` | CPI inner instructions. Signer balance, `debitBounds` and lookup-table contents are trusted as the caller gives them |
 | Live mint check | `lean-solana mint`, `GET /v1/mint/:address`, MCP `check_mint` | SPL Token and Token-2022 mint facts, extension and fee-config flags, computed by a JS mirror of MintProof from the RPC node's answer | The live answer is not kernel-checked unless you compile the `includeLean=1` certificate. The RPC node is trusted |
@@ -52,6 +52,7 @@ Base URL `https://lean.directory`. Defined in `apps/workbench/src/worker.mjs`.
 | `GET /v1/programs` | Submitted program attestations, each with `ciReproduced` true or false |
 | `GET /v1/programs/:programId` | Program status, verified-build evidence, upgrade authority and attestation binding |
 | `GET /v1/programs/:programId/badge.svg` | Status badge naming the proven scope and whether the program is upgradeable |
+| `GET /v1/status` | Whether each live dependency passed the external monitor's last check, and when. A check that has not run recently is `stale`, never up |
 | `POST /v1/firewall/check` | Firewall verdict `no_top_level_violation` or `block`, per-instruction flags and violations. No RPC |
 | `POST /mcp` | MCP Streamable HTTP (stateless). `OPTIONS /mcp` answers the browser preflight |
 
@@ -72,7 +73,7 @@ npx lean-solana mint <mint-address>                   # live mint facts over RPC
 npx lean-solana program <programId>                   # program status (SOLANA_RPC_URL overrides the public endpoint)
 npx lean-solana firewall <base64-tx>                  # top-level instruction check, no network
 npx lean-solana prove ./crate --spec share-math       # refinement check (needs the prove toolchain: prove doctor, prove setup)
-npx lean-solana mcp                                   # MCP over stdio
+npx -y lean-solana mcp                                # MCP over stdio
 ```
 
 `init` also takes `--name`, `--force`, `--json` and `--api https://lean.directory` (fetch the starter from the live API instead of the bundled registry).
@@ -92,12 +93,12 @@ Each library has a `lean-toolchain` pinned to `leanprover/lean4:v4.36.0`, no Mat
 | [`@leansvm/agent-guard`](./packages/agent-guard/README.md) | 8 | 46 | 64 | MoneyMath, Slippage, Lease, Transaction, Reconciliation, WireFormat and Firewall proofs, static JS/TS money-bug scanner, transaction firewall |
 | [`@leansvm/share-math`](./packages/share-math/README.md) | 5 | 17 | 26 | Virtual-offset vault share maths, reference `rust-core` and Anchor program, 5 mutations |
 | [`@leansvm/amm-math`](./packages/amm-math/README.md) | 5 | 25 | 25 | Constant-product and CLMM maths pinned to Raydium CP-Swap and CLMM |
-| [`@leansvm/prove`](./packages/prove/README.md) | none | none | 37 | `lean-solana prove` and `audit-annotations` |
-| [`@leansvm/mcp`](./packages/mcp/README.md) | none | none | 41 | MCP tool table, HTTP and stdio transports |
-| [`lean-solana`](./packages/cli/package.json) | none | none | 8 | The CLI and its npm pack |
-| [`apps/workbench`](./apps/workbench) | none | none | 89 | Cloudflare Worker (API, `/mcp` and site), configured by `wrangler.jsonc` |
+| [`@leansvm/prove`](./packages/prove/README.md) | none | none | 43 | `lean-solana prove` and `audit-annotations` |
+| [`@leansvm/mcp`](./packages/mcp/README.md) | none | none | 44 | MCP tool table, HTTP and stdio transports |
+| [`lean-solana`](./packages/cli/package.json) | none | none | 9 | The CLI and its npm pack |
+| [`apps/workbench`](./apps/workbench) | none | none | 122 | Cloudflare Worker (API, `/mcp` and site), configured by `wrangler.jsonc` |
 
-Lean file and theorem totals for the seven libraries: 36 files, 197 theorems. Lean counts come from `scripts/build-registry.mjs`; test counts come from `node --test` in each package during `npm test`. The `mint-proof` total includes 1 live mainnet test and the `prove` total includes 12 live pipeline tests; they are skipped unless `MINT_PROOF_LIVE=1` or `LEANSVM_PROVE_LIVE=1` is set. `scripts/test/registry.test.mjs` adds 11 registry tests.
+Lean file and theorem totals for the seven libraries: 36 files, 197 theorems. Lean counts come from `scripts/build-registry.mjs`; test counts come from `node --test` in each package during `npm test`. The `mint-proof` total includes 1 live mainnet test and the `prove` total includes 15 live pipeline tests; they are skipped unless `MINT_PROOF_LIVE=1` or `LEANSVM_PROVE_LIVE=1` is set. `scripts/test/registry.test.mjs` adds 11 registry tests.
 
 ## Ecosystem index (`tier: "ecosystem"`)
 

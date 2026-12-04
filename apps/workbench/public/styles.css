@@ -195,6 +195,13 @@ body[data-searching] #registry { margin-top: 0; }
 
 /* ---------- footer, toast ---------- */
 .foot { max-width: var(--size-content); margin: 0 auto; padding: var(--space-20) var(--space-8) var(--space-10); color: var(--color-text-subtle); }
+/* one static line: a square mark and the words; the words carry the state, the mark only repeats it */
+.status-line { margin-bottom: var(--space-2); }
+.status-line a { color: inherit; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 0.2em; transition: text-decoration-color var(--motion-fast) var(--motion-ease); }
+.status-line a:hover { text-decoration-color: currentColor; }
+.status-mark { display: inline-block; width: 0.5em; height: 0.5em; margin-right: var(--space-2); vertical-align: 0.1em; border: var(--size-hair) solid var(--color-text-subtle); }
+.status-line[data-state="up"] .status-mark { background: var(--color-sol-green); border-color: var(--color-line-strong); }
+.status-line[data-state="degraded"] .status-mark, .status-line[data-state="down"] .status-mark { background: var(--color-fault-text); border-color: var(--color-fault-text); }
 
 .toast { position: fixed; left: 50%; bottom: var(--space-6); z-index: 4; translate: -50% 0; max-width: min(var(--size-toast), calc(100vw - var(--space-5) * 2)); padding: var(--space-3) var(--space-4); background: var(--color-text); color: var(--on-ink); border-radius: var(--radius-panel); box-shadow: var(--shadow-toast); overflow-wrap: anywhere; animation: toast-in var(--motion-base) var(--motion-ease) both; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(var(--space-2)); } }

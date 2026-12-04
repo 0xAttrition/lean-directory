@@ -1,7 +1,7 @@
 name: prove (Charon + Aeneas + Lean)
 
 # Runs the real prove pipeline in Docker mode (two --network none containers per run) on the vault-specs
-# and share-math logic crates: reference crates and correct variants proven, every mutation variant
+# and share-math logic crates and the Raydium CP-Swap case-study crate (amm-cp): reference crates and correct variants proven, every mutation variant
 # rejected, the statement-macro attack refused. The cold image build is ~41 min and ~16 GB, so this runs
 # only when prove inputs change, weekly, or by hand.
 on:
@@ -16,6 +16,8 @@ on:
       - packages/share-math/rust-core/**
       - packages/share-math/anchor/**
       - packages/share-math/ShareMath/**
+      - packages/amm-math/**
+      - docs/case-studies/**
       - .github/workflows/prove.yml
   pull_request:
     paths:
@@ -27,6 +29,8 @@ on:
       - packages/share-math/rust-core/**
       - packages/share-math/anchor/**
       - packages/share-math/ShareMath/**
+      - packages/amm-math/**
+      - docs/case-studies/**
       - .github/workflows/prove.yml
   schedule:
     - cron: "17 4 * * 1"
@@ -77,6 +81,8 @@ jobs:
         run: |
           node packages/prove/bin/prove.mjs packages/vault-specs/rust-core --spec vault-specs --json | tee prove-receipt-vault-specs.json
           node packages/prove/bin/prove.mjs packages/share-math/rust-core --spec share-math --json | tee prove-receipt-share-math.json
+          # Commit this one as docs/case-studies/raydium-cp-swap/receipt.json; it replaces the WSL receipt there.
+          node packages/prove/bin/prove.mjs docs/case-studies/raydium-cp-swap/crate --spec amm-cp --json | tee prove-receipt-raydium-cp-swap.json
 
       - uses: actions/upload-artifact@v4
         if: always()

@@ -129,6 +129,7 @@
       <li><a class="row" data-href="/v1/programs" target="_blank" rel="noopener"><span class="c-name mono">/v1/programs</span><span class="c-what" id="ep-programs">Submitted program attestations. Each entry carries ciReproduced true or false.</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a></li>
       <li><a class="row" data-href="/v1/programs/TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA" target="_blank" rel="noopener"><span class="c-name mono">/v1/programs/:programId</span><span class="c-what">OtterSec verified-build status, on-chain upgrade authority, and whether a CI-reproduced proof matches the live bytecode.</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a></li>
       <li><a class="row" data-href="/v1/programs/TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA/badge.svg" target="_blank" rel="noopener"><span class="c-name mono">/v1/programs/:programId/badge.svg</span><span class="c-what">Status badge naming the proven scope and whether the program is upgradeable. Never green without a CI-reproduced proof.</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a></li>
+      <li><a class="row" data-href="/v1/status" target="_blank" rel="noopener"><span class="c-name mono">/v1/status</span><span class="c-what">Whether each live dependency passed the external monitor's last check, and when. A check that misses its schedule reads stale, never up.</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a></li>
       <li><div class="row"><span class="c-name mono">POST /v1/firewall/check</span><span class="c-what">Static pre-sign check on top-level Solana transaction instructions. No RPC; prefer <code>lean-solana firewall</code> to keep transactions local.</span><span></span></div></li>
       <li><div class="row"><span class="c-name mono">POST /mcp</span><span class="c-what">Stateless Streamable HTTP MCP server with the registry, mint, program and transaction tools.</span><span></span></div></li>
     </ul>
@@ -201,6 +202,8 @@
 </main>
 
 <footer class="foot">
+  <p class="status-line" data-state="stale" aria-live="polite"><a id="status-line" data-href="/v1/status" target="_blank" rel="noopener"><span class="status-mark" aria-hidden="true"></span><span id="status-text">Live checks: loading.</span></a></p>
+  <p><a href="/case-studies/raydium-cp-swap/">Case study: three functions from Raydium CP-Swap, checked against a Lean spec</a></p>
   <p><span data-name></span> is independent and not affiliated with the Lean FRO or the Solana Foundation.</p>
 </footer>
 

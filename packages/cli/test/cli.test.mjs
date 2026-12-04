@@ -170,6 +170,12 @@ describe('@leansvm/cli (leansvm / lean-solana)', () => {
       const tar = spawnSync('tar', ['-xzf', filename], { cwd: scratch, encoding: 'utf8' });
       assert.equal(tar.status, 0, tar.stderr);
       const pkg = join(scratch, 'package');
+      const packed = JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8'));
+      const server = JSON.parse(readFileSync(join(ROOT, 'server.json'), 'utf8'));
+      assert.equal(packed.mcpName, server.name);
+      assert.equal(packed.name, server.packages[0].identifier);
+      assert.equal(packed.version, server.version);
+      assert.ok(existsSync(join(pkg, 'packages', 'amm-math', 'AmmMath', 'ConstantProduct.lean')), 'AmmMath bundled for prove --spec amm-cp');
       const bin = join(pkg, JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8')).bin['lean-solana']);
       const run = (args, input) => runCli(args, { cli: bin, cwd: scratch, input });
 

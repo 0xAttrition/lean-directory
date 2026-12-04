@@ -332,3 +332,16 @@ describe('UI-BAR.md and DESIGN.md static compliance', () => {
     assert.ok(!/<text\b/i.test(svg), 'Logo mark must contain no text or letters');
   });
 });
+
+describe('dev server static files', () => {
+  it('serves a nested directory index.html and refuses missing paths', async () => {
+    const { staticFile } = await import('../scripts/dev-server.mjs');
+    const page = resolve(PUBLIC, 'case-studies', 'raydium-cp-swap', 'index.html');
+    assert.equal(staticFile('/'), resolve(PUBLIC, 'index.html'));
+    assert.equal(staticFile('/case-studies/raydium-cp-swap/'), page);
+    assert.equal(staticFile('/case-studies/raydium-cp-swap'), page);
+    assert.equal(staticFile('/styles.css'), resolve(PUBLIC, 'styles.css'));
+    assert.equal(staticFile('/case-studies/'), null);
+    assert.equal(staticFile('/nope.html'), null);
+  });
+});

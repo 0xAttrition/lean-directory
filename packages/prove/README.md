@@ -27,8 +27,11 @@ See [docs/PROVE-GUIDE.md](../../docs/PROVE-GUIDE.md) for the offered specs, how 
 | `timelock.claim` | `timelock_vault::claim` | `VaultSpecs.TimeLockVault.claim` |
 | `share-math.deposit` | `deposit` (crate root) | `ShareMath.deposit` |
 | `share-math.redeem` | `redeem` (crate root) | `ShareMath.redeem` |
+| `amm-cp.trading-fee` | `curve::fees::Fees::trading_fee` | `AmmMath.ConstantProduct.tradeFee` |
+| `amm-cp.swap-base-input` | `curve::constant_product::ConstantProductCurve::swap_base_input_without_fees` | `AmmMath.ConstantProduct.swapOut` (fee 0), for inputs where `input * output_vault` and `input_vault + input` fit in `u128` and `input_vault + input > 0` |
+| `amm-cp.lp-to-tokens` | `curve::constant_product::ConstantProductCurve::lp_tokens_to_trading_tokens` | `AmmMath.ConstantProduct.lpToTokensFloor` / `lpToTokensCeil` |
 
-Families: `token-vault`, `escrow`, `timelock`, `fee-split`, `vault-specs` (the first six), `share-math` (deposit and redeem). Every obligation slug is `family.operation`, the form registry attestations use.
+Families: `token-vault`, `escrow`, `timelock`, `fee-split`, `vault-specs` (the first six), `share-math` (deposit and redeem), `amm-cp` (the three curve helpers). The `amm-cp` specs fit Raydium-shaped signatures only (`u128` arguments, upstream module paths); [docs/case-studies/raydium-cp-swap](../../docs/case-studies/raydium-cp-swap/README.md) runs them on three functions extracted from Raydium CP-Swap. A spec with a precondition puts it in the receipt's `proven` line and adds a `trusted` line saying callers stay inside it. Every obligation slug is `family.operation`, the form registry attestations use.
 
 ## Receipt
 
@@ -121,7 +124,8 @@ A `proven` obligation means the Lean kernel accepted a theorem that the Aeneas t
 
 - Charon's and Aeneas's translation of Rust semantics, and Aeneas's Lean models of the standard library;
 - the models `prove` supplies for std functions Aeneas leaves opaque (listed in `trusted` when used: `TryFrom<uN>::try_from`, Option `?`, `Result::ok`);
-- the spec definitions in `packages/vault-specs` and `packages/share-math`;
+- the spec definitions in `packages/vault-specs`, `packages/share-math` and `packages/amm-math`;
+- for a spec with a precondition (`amm-cp.swap-base-input`), that callers stay inside it;
 - that the program you deploy calls these functions and builds them with the same features. The Anchor handler around the logic is not proved; the wrapper lint is text-level and shows which handlers call which functions, and flags annotated handlers that bypass the logic crate and handlers that compute amounts or write account fields themselves.
 
 ## Annotation audit

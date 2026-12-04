@@ -5,6 +5,7 @@ import http from 'node:http';
 import { Readable } from 'node:stream';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { handleApiRequest, isApiPath } from '../src/worker.mjs';
 
 const PUBLIC_DIR = resolve(import.meta.dirname, '..', 'public');
@@ -19,6 +20,14 @@ const MIME = {
   '.json': 'application/json; charset=utf-8',
   '.png': 'image/png',
 };
+
+/** File under public/ for a URL path, or null. A directory serves its index.html, as Workers Static Assets does. */
+export function staticFile(pathname) {
+  let filePath = join(PUBLIC_DIR, pathname.replace(/^\/+/, ''));
+  if (!filePath.startsWith(PUBLIC_DIR) || !existsSync(filePath)) return null;
+  if (statSync(filePath).isDirectory()) filePath = join(filePath, 'index.html');
+  return existsSync(filePath) && statSync(filePath).isFile() ? filePath : null;
+}
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || '/', `http://127.0.0.1:${PORT}`);
@@ -37,8 +46,8 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  let filePath = join(PUBLIC_DIR, url.pathname === '/' ? 'index.html' : url.pathname.replace(/^\/+/, ''));
-  if (!filePath.startsWith(PUBLIC_DIR) || !existsSync(filePath) || statSync(filePath).isDirectory()) {
+  const filePath = staticFile(url.pathname);
+  if (!filePath) {
     const notFound = join(PUBLIC_DIR, '404.html');
     if (existsSync(notFound)) {
       res.writeHead(404, { 'content-type': 'text/html; charset=utf-8' });
@@ -54,6 +63,8 @@ const server = http.createServer(async (req, res) => {
   res.end(readFileSync(filePath));
 });
 
-server.listen(PORT, '127.0.0.1', () => {
-  console.log(`Lean Directory dev server listening at http://127.0.0.1:${PORT}`);
-});
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  server.listen(PORT, '127.0.0.1', () => {
+    console.log(`Lean Directory dev server listening at http://127.0.0.1:${PORT}`);
+  });
+}

@@ -16,6 +16,7 @@ import { VALID_TEMPLATES, buildStarterProject, buildToolDiff } from '../../../re
 import { readJsonLimited } from './body-limit.mjs';
 import { handleMintRequest, mintCacheKey } from './mint-route.mjs';
 import { handleProgramsRequest, programCacheKey } from './programs.mjs';
+import { getStatus } from './status.mjs';
 import { createUpstreamBudget } from './upstream-budget.mjs';
 
 // One upstream budget per isolate, shared by /v1/mint, /api/inspect, /v1/programs and /mcp.
@@ -118,6 +119,13 @@ export async function handleApiRequest(request, env = {}, opts = {}) {
 
   const programsRes = await handleProgramsRequest(request, env, upstream);
   if (programsRes) return programsRes;
+
+  // Not rate limited: at most one source read per RAW_CACHE_MS per cache, the rest is arithmetic.
+  // no-store: every answer is evaluated against the clock, so no copy may outlive it.
+  if (path === '/v1/status') {
+    if (request.method !== 'GET' && request.method !== 'HEAD') return json({ ok: false, error: 'Method not allowed' }, 405);
+    return json(await getStatus(env, { cache: upstream.cache, fetchImpl: upstream.fetchImpl, now: opts.now }));
+  }
 
   if (path === '/v1/firewall/check' && request.method === 'POST') {
     const body = await readJsonLimited(request);

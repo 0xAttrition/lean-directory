@@ -57,7 +57,7 @@ export function main() {
   fs.rmSync(gen, { recursive: true, force: true });
   // Drop build outputs of earlier runs' crate, proof, Bridge and Expected modules, so an import can only
   // resolve to a module this run builds. The trusted libraries keep their (hash-checked) builds.
-  const keep = new Set(['ProveLib', 'VaultSpecs', 'ShareMath']);
+  const keep = new Set(['ProveLib', 'VaultSpecs', 'ShareMath', 'AmmMath']);
   for (const sub of ['lib/lean', 'ir']) {
     const d = path.join(ws, '.lake', 'build', sub);
     if (fs.existsSync(d)) for (const e of fs.readdirSync(d)) if (!keep.has(e.split('.')[0])) fs.rmSync(path.join(d, e), { recursive: true, force: true });

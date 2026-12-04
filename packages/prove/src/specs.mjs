@@ -36,6 +36,27 @@ export const SPECS = {
     fn: 'redeem', lib: 'ProveLib.ShareMath', macro: 'refines_share_math_redeem',
     spec: 'ShareMath.redeem', unfold: ['ShareMath.previewRedeem', 'ShareMath.mulDivFloor', 'ShareMath.mulDivFloorChecked', 'Nat.div_eq_zero_iff', 'ite_eq_right_iff'], enc: false, tactic: 'prove_share_math',
   },
+  // amm-cp: Raydium CP-Swap's curve helpers (u128 arguments). Only Raydium-shaped signatures fit.
+  // `domain` is the theorem's precondition in words; it goes into the receipt with the result.
+  'amm-cp.trading-fee': {
+    fn: 'curve::fees::Fees::trading_fee', lib: 'ProveLib.AmmConstantProduct', macro: 'refines_amm_cp_trading_fee',
+    spec: 'AmmMath.ConstantProduct.tradeFee', unfold: ['AmmMath.ConstantProduct.tradeFee', 'AmmMath.ConstantProduct.ceilDiv', 'AmmMath.ConstantProduct.FEE_DENOM'],
+    enc: false, tactic: 'prove_amm_cp',
+    domain: 'Some exactly when amount * rate + 1000000 <= u128::MAX, None otherwise; never panics',
+  },
+  'amm-cp.swap-base-input': {
+    fn: 'curve::constant_product::ConstantProductCurve::swap_base_input_without_fees', lib: 'ProveLib.AmmConstantProduct',
+    macro: 'refines_amm_cp_swap_base_input', spec: 'AmmMath.ConstantProduct.swapOut',
+    unfold: ['AmmMath.ConstantProduct.swapOut', 'AmmMath.ConstantProduct.amountInLessFee', 'AmmMath.ConstantProduct.tradeFee', 'AmmMath.ConstantProduct.ceilDiv', 'AmmMath.ConstantProduct.FEE_DENOM'],
+    enc: false, tactic: 'prove_amm_cp',
+    domain: 'for inputs with input * output_vault <= u128::MAX, input_vault + input <= u128::MAX and input_vault + input > 0; outside this domain the function is not covered by this proof',
+  },
+  'amm-cp.lp-to-tokens': {
+    fn: 'curve::constant_product::ConstantProductCurve::lp_tokens_to_trading_tokens', lib: 'ProveLib.AmmConstantProduct',
+    macro: 'refines_amm_cp_lp_to_tokens', spec: 'AmmMath.ConstantProduct.lpToTokensFloor',
+    unfold: ['AmmMath.ConstantProduct.lpToTokensFloor', 'AmmMath.ConstantProduct.lpToTokensCeil'], enc: false, tactic: 'prove_amm_cp',
+    domain: 'and lpToTokensCeil for Ceiling; Some exactly when lp * vault <= u128::MAX for both vaults and supply > 0, None otherwise; never panics',
+  },
 };
 
 // Family slugs expand to every operation in the family.
@@ -46,6 +67,7 @@ export const FAMILIES = {
   'timelock': ['timelock.claim'],
   'fee-split': ['fee-split.split'],
   'share-math': ['share-math.deposit', 'share-math.redeem'],
+  'amm-cp': ['amm-cp.trading-fee', 'amm-cp.swap-base-input', 'amm-cp.lp-to-tokens'],
 };
 
 /**

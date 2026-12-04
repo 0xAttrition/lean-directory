@@ -14,8 +14,8 @@ export { parseSpecArg, SPECS } from './specs.mjs';
 export { auditAnnotations } from './audit-annotations.mjs';
 
 export const MODE = 'aeneas-core-extract';
-export const DEFAULT_SPEC_DIRS = [path.join(PKG, '..', 'vault-specs'), path.join(PKG, '..', 'share-math')];
-export const DEFAULT_LEAN_DIRS = [path.join(PKG, '..', 'vault-specs', 'VaultSpecs'), path.join(PKG, '..', 'share-math', 'ShareMath')];
+export const DEFAULT_SPEC_DIRS = [path.join(PKG, '..', 'vault-specs'), path.join(PKG, '..', 'share-math'), path.join(PKG, '..', 'amm-math')];
+export const DEFAULT_LEAN_DIRS = [path.join(PKG, '..', 'vault-specs', 'VaultSpecs'), path.join(PKG, '..', 'share-math', 'ShareMath'), path.join(PKG, '..', 'amm-math', 'AmmMath')];
 
 export const OUT_OF_SCOPE = ['Anchor macros', 'Borsh deserialization', 'CPI dispatch', 'sBPF compiler'];
 // What a "proven" status rests on besides the Lean kernel.
@@ -23,7 +23,7 @@ export const TRUSTED = [
   'rustc MIR, Charon LLBC extraction, Aeneas LLBC-to-Lean translation, and Aeneas Std scalar library',
   'Anchor account macros, Borsh deserialization, CPI calls, and sBPF compilation',
   'Wrapper argument correspondence between Anchor handlers and pure-logic functions (checked by Rust unit tests and static wrapper lint)',
-  'The Lean Directory spec definitions (VaultSpecs, ShareMath) the theorems refer to',
+  'The Lean Directory spec definitions (VaultSpecs, ShareMath, AmmMath) the theorems refer to',
 ];
 
 const git = (dir, args) => {
@@ -84,8 +84,9 @@ export function buildReceipt({ crate, targetDir = crate.root, gitCommit = null, 
     },
     obligations: obs,
     verification,
-    proven: provenObs.map((o) => `Aeneas-translated ${rustName}::${o.function} refines ${SPECS[o.spec].spec} under the Lean 4.36.0 kernel (with Mathlib v4.36.0 in the Aeneas support library)`),
-    trusted: [...TRUSTED, ...(check?.modeledExternals ?? []).map((m) => `prove model (packages/prove/src/bridge.mjs) of ${m}`)],
+    proven: provenObs.map((o) => `Aeneas-translated ${rustName}::${o.function} refines ${SPECS[o.spec].spec}${SPECS[o.spec].domain ? ` (${SPECS[o.spec].domain})` : ''} under the Lean 4.36.0 kernel (with Mathlib v4.36.0 in the Aeneas support library)`),
+    trusted: [...TRUSTED, ...(check?.modeledExternals ?? []).map((m) => `prove model (packages/prove/src/bridge.mjs) of ${m}`),
+      ...provenObs.filter((o) => SPECS[o.spec].domain?.startsWith('for inputs')).map((o) => `Callers of ${rustName}::${o.function} stay inside its stated domain: by reading, not proven`)],
   };
 }
 

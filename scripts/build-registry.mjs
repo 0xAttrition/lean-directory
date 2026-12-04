@@ -311,6 +311,7 @@ function buildRegistry() {
       programBadge: '/v1/programs/:programId/badge.svg',
       firewall: 'POST /v1/firewall/check',
       mcp: 'POST /mcp',
+      status: '/v1/status',
     },
     tools,
   };

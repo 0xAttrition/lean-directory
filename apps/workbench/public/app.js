@@ -1,5 +1,6 @@
 // W3 v3. Every figure and the example response on this page are read from the API; nothing is typed by hand.
 // ?api=<origin> reads another server.
+import { statusLine, elapsedSince } from './status-line.js';
 
 // The product name lives here and nowhere else: index.html has empty [data-name] slots that this fills.
 const NAME = 'Lean Directory';
@@ -264,5 +265,29 @@ $('registry').addEventListener('click', (e) => {
   const b = e.target.closest('[data-cmd]');
   if (b) copy(b.dataset.cmd);
 });
+
+/* ---------------- footer status line: GET /v1/status every minute and on return to the tab ---------------- */
+const stamp = () => ({ wall: Date.now(), mono: performance.now() });
+const ST = { body: null, received: stamp(), fetched: null };
+function showStatus() {
+  const { state, text } = statusLine(ST.body, 0, elapsedSince(ST.received));
+  $('status-line').parentElement.dataset.state = state;
+  $('status-text').textContent = text;
+}
+async function refreshStatus() {
+  ST.fetched = stamp();
+  try {
+    const body = await get('/v1/status');
+    Object.assign(ST, { body, received: stamp() });
+  } catch { /* the last body stays shown and expires by itself */ }
+  showStatus();
+}
+// One 15 s tick re-renders (so a shown check expires on time) and refetches once a minute has passed.
+const statusTick = () => (!ST.fetched || elapsedSince(ST.fetched) >= 60_000 ? refreshStatus() : showStatus());
+if (API) {
+  refreshStatus();
+  setInterval(statusTick, 15_000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshStatus(); });
+}
 
 await boot();

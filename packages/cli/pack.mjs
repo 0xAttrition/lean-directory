@@ -30,6 +30,8 @@ const BUNDLE = [
   'packages/vault-specs/VaultSpecs',
   'packages/share-math/ShareMath.lean',
   'packages/share-math/ShareMath',
+  'packages/amm-math/AmmMath.lean',
+  'packages/amm-math/AmmMath',
   'LICENSE',
 ];
 
@@ -44,6 +46,7 @@ for (const rel of BUNDLE) {
 writeFileSync(resolve(out, 'package.json'), JSON.stringify({
   name: 'lean-solana',
   version: src.version,
+  mcpName: 'io.github.kaylum54/lean-directory',
   description: 'CLI for Lean Directory, the permissionless API for Lean on Solana: scaffold Lean 4 projects pinned to kernel-checked Solana libraries, check mints, programs and transactions, run prove, and serve MCP over stdio.',
   license: src.license,
   type: 'module',

@@ -141,7 +141,7 @@ export function lakefile(module, hasUserProofs) {
   return [
     'name = "leansvm_prove"', '',
     '[[require]]', 'name = "aeneas"', 'path = "../aeneas-lean"', '',
-    lib('VaultSpecs', 'specs'), lib('ShareMath', 'specs'), lib('ProveLib', 'lib'),
+    lib('VaultSpecs', 'specs'), lib('ShareMath', 'specs'), lib('AmmMath', 'specs'), lib('ProveLib', 'lib'),
     lib(module, 'gen', `globs = ["${module}.+"]\n`),
     hasUserProofs ? lib('UserProofs', 'user', 'globs = ["UserProofs.+"]\n') : '',
     lib('Bridge', 'gen'), lib('Expected', 'gen'),
@@ -207,7 +207,7 @@ const BANNED = [
   /\bopen\b[^\n]*\bin\b/,
   /\bLean\.(Elab|Meta|Parser|Compiler|Environment|Kernel)\b/,
 ];
-const ALLOWED_IMPORT = /^(Aeneas|Mathlib(\.\w+)*|ProveLib(\.\w+)*|VaultSpecs(\.\w+)*|ShareMath(\.\w+)*|UserProofs(\.\w+)*|[A-Z]\w*\.(Funs|Types|FunsExternal))$/;
+const ALLOWED_IMPORT = /^(Aeneas|Mathlib(\.\w+)*|ProveLib(\.\w+)*|VaultSpecs(\.\w+)*|ShareMath(\.\w+)*|AmmMath(\.\w+)*|UserProofs(\.\w+)*|[A-Z]\w*\.(Funs|Types|FunsExternal))$/;
 
 /** Problems in one builder proof file; empty when it passes. */
 export function lintUserProof(text) {

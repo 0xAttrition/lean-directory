@@ -30,10 +30,15 @@ The Lean kernel checks the proof. The result rests on Charon and Aeneas translat
 | `timelock.claim` | `fn(TimeLock, Pubkey, u64 slot, u64 amount) -> Result<Claimed, E>` | exactly when the spec rejects |
 | `share-math.deposit` | `fn(Vault, u64 assets) -> Result<(Vault, u64), E>` | only when the spec rejects, the checked `u128` share computation overflows, or a new total passes `u64::MAX` |
 | `share-math.redeem` | `fn(Vault, u64 shares) -> Result<(Vault, u64), E>` | only when the spec rejects or the checked `u128` payout computation fails |
+| `amm-cp.trading-fee` | `Fees::trading_fee(u128 amount, u64 rate) -> Option<u128>` | `None` exactly when `amount * rate + 1_000_000` passes `u128::MAX`; never panics |
+| `amm-cp.swap-base-input` | `ConstantProductCurve::swap_base_input_without_fees(u128 input, u128 input_vault, u128 output_vault) -> u128` | no `Option`; the theorem assumes `input * output_vault <= u128::MAX`, `input_vault + input <= u128::MAX` and `input_vault + input > 0`, and outside this domain the function is not covered by this proof |
+| `amm-cp.lp-to-tokens` | `ConstantProductCurve::lp_tokens_to_trading_tokens(u128 lp, u128 supply, u128 vault_0, u128 vault_1, RoundDirection) -> Option<TradingTokenResult>` | `None` exactly when `lp * vault_0` or `lp * vault_1` passes `u128::MAX` or `supply = 0`; never panics |
 
 The struct fields must match the reference types in `packages/vault-specs/rust-core/src/` and `packages/share-math/rust-core/src/` by name and type (`Pubkey = [u8; 32]`, amounts `u64`, basis points `u16`, flags `bool`; the share-math `Vault` has `total_assets`, `total_shares`, `v_assets`, `v_shares`). The error enum is yours; the theorem does not look at which variant you return. Your module and function names are free: pass `--spec token-vault.withdraw=my_mod::take` when they differ from the defaults.
 
-The specs live in `packages/vault-specs/VaultSpecs/` (token vault, fee splitter, escrow, timelock) and `packages/share-math/ShareMath/` (virtual-offset share conversion).
+The `amm-cp` family fits Raydium-shaped signatures: the upstream module paths (`curve::fees`, `curve::constant_product`), `u128` arguments, and upstream's `RoundDirection` and `TradingTokenResult` types. [docs/case-studies/raydium-cp-swap](case-studies/raydium-cp-swap/README.md) runs it on three functions extracted from Raydium CP-Swap. When a theorem has a precondition, the receipt's `proven` line carries it in words and `trusted` adds a line saying callers stay inside it, which is checked by reading and is not proven.
+
+The specs live in `packages/vault-specs/VaultSpecs/` (token vault, fee splitter, escrow, timelock), `packages/share-math/ShareMath/` (virtual-offset share conversion) and `packages/amm-math/AmmMath/ConstantProduct.lean` (constant-product fee, swap and LP conversion).
 
 ## The bar each family passed
 
@@ -47,6 +52,7 @@ Each offered family was run against its reference function, perturbed correct va
 | escrow settle / cancel | references, folded settle, signer-first cancel | settle without signer: `⊢ signer = e.taker`; settles twice: `⊢ e.settled = false`; cancel pays the taker: `⊢ maker_deposit = 0` |
 | timelock claim | reference, inlined vesting, remaining-amount form | claims before the cliff: `⊢ cliff_slot ≤ slot`; ignores already claimed: `⊢ claimed + amount ≤ total_allocation …` |
 | share-math deposit / redeem | references, inlined deposit, reordered redeem | deposit rounds shares up, redeem rounds assets up, deposit accepts zero shares; each fails on the arithmetic goal of the clause it breaks |
+| amm-cp | the three functions in `docs/case-studies/raydium-cp-swap/crate` | ten mutants in `packages/prove/test/fixtures/amm_cp_mutants.rs` (fee rounded down, fee without the addition check, swap rounded up, LP ceiling without its bump, LP floor rounded up, zero supply accepted, and others); all ten fail, some on the broken clause and some on a tactic limit, and each has a concrete counterexample in its Rust tests |
 
 The share-math script is the generic one plus two floor-division facts (`0 < p / d` when `0 < d ≤ p`, in both conversion directions) and a lemma that redeeming more shares than exist is rejected by the spec. The `u128 -> u64` `try_from` model states the value link in a `match`, so it survives the case split on the result.
 

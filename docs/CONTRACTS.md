@@ -64,6 +64,12 @@ All seven Lean libraries pin `leanprover/lean4:v4.36.0` in `lean-toolchain`, use
   - `GET /v1/mint/:address` and the legacy `GET /api/inspect?mint=`: one handler, one cache key, status from the result's `httpStatus`
   - `GET /v1/programs`, `GET /v1/programs/:programId`, `GET /v1/programs/:programId/badge.svg`
   - `POST /v1/firewall/check`: `evaluateTxFirewall`, no RPC (`resolveAltsViaRpc` is refused with `400`)
+  - `GET /v1/status` (`src/status.mjs`): whether each live dependency passed the external monitor's last check. Always `200`, `cache-control: no-store`, `405` for other methods, not rate limited. Body: `{ ok, apiVersion, overall, evaluatedAt, source: { kind: "external-monitor", status }, checks }`. `checks` is six entries in this order, `site`, `registry`, `mint`, `program`, `mcp`, `firewall`, each `{ key, label, state, staleAfterMinutes, lastCheckedAt, lastGoodAt }` with ISO timestamps or `null`. `source.status` is `ok`, `unconfigured` or `unavailable`.
+    - Observations come from `fetchObservations(env)`, which reads the URL in the `STATUS_SOURCE_URL` secret (set with Wrangler by the operator, never committed); unset is `unconfigured`. The source answers `{ <key>: { lastCheckedAt, lastGoodAt, fails } }`. Non-200, bad JSON, a body over 16 KB, a throw or a 5 s timeout is `unavailable`. A key repeated in the source JSON counts as missing.
+    - Raw observations are cached at most 60 s (failures never) and evaluated against the clock on every request.
+    - Windows are fixed here, never read from the source: `staleAfterMinutes` 25, and 65 for `program`. Per check: `stale` if the row is missing, any field is missing or malformed (`fails` must be a non-negative integer; a missing `fails` is never 0), `lastCheckedAt` is more than 2 minutes in the future, or it is older than the window; else `down` if `fails > 0` or `lastGoodAt` differs from `lastCheckedAt`; else `up`.
+    - `overall`: `up` if all six are up, `down` if all six are down, `degraded` if any is down, otherwise `stale`.
+    - The footer line (`public/status-line.js`) refetches every 60 s and when the tab becomes visible, and turns a shown check stale by itself once its window passes, using the server's `evaluatedAt` plus the time since the body arrived.
   - `OPTIONS /mcp` and `POST /mcp`: MCP Streamable HTTP; `GET /mcp` answers `405`
   - `GET /api/health`, `GET /api/packages`
   - `POST /api/vault-check`, `/api/guard-check`, `/api/guard-scan`, `/api/tx-policy`: site demos
