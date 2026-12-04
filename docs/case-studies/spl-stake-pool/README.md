@@ -55,7 +55,7 @@ The run's statement audit compares each proved theorem with these macros, so a p
 - The spec definitions in `packages/share-math/ShareMath/StakePool.lean`. They are short; read them.
 - That `crate/` holds the upstream bytes. `UPSTREAM.json` records the upstream git blob id and the kept line ranges; `EXTRACTION.md` has the `diff -u`. The crate keeps every method body byte-identical and reduces the `StakePool` struct to the nine fields the methods read. A unit test checks the LICENSE blob id offline, and a live test refetches the upstream file, checks its blob id and rebuilds the excerpt from the kept ranges.
 - That the program's callers pass the fields these functions read. How the program sets those fields (fee validation, referral bounds) is not part of the proof; see [Not covered](#not-covered).
-- The runner. `receipt.json` is from a WSL run on a laptop (`runner: "local-unisolated"`); see [Receipt](#receipt).
+- The prove image. `receipt.json` comes from the Docker runner in CI, and its `toolchains.images` field records the image digest. See [Receipt](#receipt).
 
 ## Not covered
 
@@ -84,7 +84,7 @@ The live run proves this crate, checks that thirteen deliberately broken version
 
 ## Receipt
 
-`receipt.json` is the receipt from a WSL run on a Windows laptop on 4 Dec 2026, unedited apart from an added `note` key. It is pending the Docker receipt from CI: `.github/workflows/prove.yml` writes `prove-receipt-spl-stake-pool.json`, which should replace it.
+`receipt.json` is the unedited receipt from the Docker runner in CI (`runner: "docker"`), the `prove-receipt-spl-stake-pool.json` artifact of `.github/workflows/prove.yml` at commit 355322b. An earlier WSL run on a laptop gave the same `sourceSha256`, obligations and axioms.
 
 ## Licence
 

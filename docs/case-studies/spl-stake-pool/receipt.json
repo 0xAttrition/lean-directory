@@ -1,16 +1,19 @@
 {
-  "note": "WSL laptop receipt (runner local-unisolated, Windows 11 + WSL Ubuntu, 4 Dec 2026), pending the Docker receipt from .github/workflows/prove.yml in CI. Unedited apart from this note key and the shortened targetDir.",
   "ok": true,
   "mode": "aeneas-core-extract",
-  "runner": "local-unisolated",
-  "targetDir": "docs/case-studies/spl-stake-pool/crate",
-  "gitCommit": "7f51cd48734d3bd48d04255d46a0929489cd4a74",
+  "runner": "docker",
+  "targetDir": "/home/runner/work/lean-directory/lean-directory/docs/case-studies/spl-stake-pool/crate",
+  "gitCommit": "355322bea13a33959793ba8acf728c5124b46098",
   "toolchains": {
     "charon": "0.1.332 (c15e066e00d7e4968a743d5095aa8e14e5a7c530)",
     "aeneas": "aeneas nightly-2026.12.03-bdd300b",
     "lean": "leanprover/lean4:v4.36.0",
     "requiresMathlib": true,
-    "mathlibRev": "v4.36.0@fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+    "mathlibRev": "v4.36.0@fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
+    "images": {
+      "translate": "sha256:0f5e9849aa80454090ab433a2424774f0d1e042020d6bbec48d6df636226e93a",
+      "check": "sha256:0f5e9849aa80454090ab433a2424774f0d1e042020d6bbec48d6df636226e93a"
+    }
   },
   "buildConfig": {
     "crateType": "lib",
