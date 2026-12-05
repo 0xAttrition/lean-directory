@@ -242,3 +242,13 @@ test('R8: every repo crate stages and every good proof and spec file lints clean
   assert.deepEqual(lintUserProof(read(path.join(FIX, 'custom-spec/proofs/Debit.lean')), { customSpec: true }), []);
   assert.deepEqual(lintCustomSpec(read(path.join(FIX, 'custom-spec/ledger_spec.lean'))), []);
 });
+
+test('scalar literals like 32#usize pass; #commands stay refused, also right after a digit', () => {
+  // Catches: the R8 `#` rule refusing Aeneas literals (`Array U8 32#usize` in a Pubkey spec), and a fix that lets
+  // `2#eval ...` through (Lean lexes `#eval` as its own token, so it ends the term and runs as a command).
+  for (const src of ['theorem t (a : Array U8 32#usize) : a = a := rfl\n', 'theorem t : (5#u64).val = 5 := by simp\n', 'theorem t : (0#i128).val = 0 := by simp\n']) {
+    assert.deepEqual(lintUserProof(src), [], `proof: ${src}`);
+    assert.deepEqual(lintCustomSpec(`namespace CustomSpec\n${src}end CustomSpec\n`).filter((p) => !/mention|refer/i.test(p)), [], `spec: ${src}`);
+  }
+  for (const src of ['theorem t : 2 = 2#eval (1 : Nat)\n', 'example : 1#check Nat\n', '#guard true\n', 'theorem t : 32#usizeX = 1\n']) refusedBoth(src);
+});

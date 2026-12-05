@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### prove
+
+- Proof and spec files: Aeneas scalar literals such as `32#usize` and `5#u64` are no longer refused by the `#` command rule. Any other `#word` after a digit is still refused (`2#eval ...` runs `#eval`).
+- `docs/examples/escrow-claim`: a worked `--spec-file` example, an escrow claim proven against a spec its author writes.
+
 ## 0.5.0 (5 Dec 2026)
 
 ### prove

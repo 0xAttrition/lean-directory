@@ -230,7 +230,9 @@ const BANNED = [
   /\bimport\s+all\b/,
   /\b(macro|macro_rules|syntax|notation|notation3|binder_predicate|infix|infixl|infixr|prefix|postfix|elab|elab_rules|axiom|set_option|implemented_by|extern|opaque|partial|initialize|builtin_initialize|run_cmd|run_elab|run_meta|run_tac|attribute|instance|declare_syntax_cat|register_simp_attr|simproc|dsimproc|simproc_decl|dsimproc_decl|builtin_simproc|builtin_dsimproc|builtin_simproc_decl)\b/,
   // Every `#` command (`#guard`, `#eval`, `#check`, ...): several evaluate a term while the module elaborates.
-  /#[A-Za-z_]\w*/,
+  // Aeneas scalar literals (`32#usize`, `5#u64`) pass; any other `#word` after a digit is refused, because Lean
+  // lexes `#eval` as its own token, so `2#eval ...` ends the term and runs as a command.
+  /(?<!\d)#[A-Za-z_]\w*|\d#(?![ui](?:8|16|32|64|128|size)\b)[A-Za-z_]\w*/,
   // Compiled evaluation (`decide +native`, `native_decide`, `Lean.ofReduceBool`) and anything IO or unsafe:
   // `(act : IO Unit).run ()` runs an IO action from a term that #guard or native evaluation computes.
   /\bnative\w*|[rR]educe(Bool|Nat)\b|\b(IO|EIO|BaseIO)\b|unsafe/,
