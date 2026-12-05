@@ -9,7 +9,7 @@ import { lintCustomSpec, lintUserProof, RESERVED_PROOF_FILES } from './bridge.mj
 import { discoverCrate, resolveFeatures, stageCrate, treeSha256 } from './discover.mjs';
 import { lintWrappers } from './lint.mjs';
 import { IMAGE, isPinned, llbcFile, LOCAL_IMAGE, PKG, PREBUILT_IMAGE_DIGEST, bash, detectRunner, imageDigest, runCheck, runTranslate } from './runner.mjs';
-import { SPECS, parseSpecArg } from './specs.mjs';
+import { NO_PANIC, SPECS, parseSpecArg } from './specs.mjs';
 
 export { parseSpecArg, SPECS } from './specs.mjs';
 export { auditAnnotations } from './audit-annotations.mjs';
@@ -21,7 +21,7 @@ export const DEFAULT_LEAN_DIRS = [path.join(PKG, '..', 'vault-specs', 'VaultSpec
 export const OUT_OF_SCOPE = ['Anchor macros', 'Borsh deserialization', 'CPI dispatch', 'sBPF compiler'];
 // What a "proven" status rests on besides the Lean kernel.
 export const TRUSTED = [
-  'rustc MIR, Charon LLBC extraction, Aeneas LLBC-to-Lean translation, and Aeneas Std scalar library',
+  'rustc MIR, Charon LLBC extraction, Aeneas LLBC-to-Lean translation, and the Aeneas Std library models (scalars, Vec, slices, Option, Result)',
   'Anchor account macros, Borsh deserialization, CPI calls, and sBPF compilation',
   'Wrapper argument correspondence between Anchor handlers and pure-logic functions (checked by Rust unit tests and static wrapper lint)',
   'The Lean Directory spec definitions (VaultSpecs, ShareMath, AmmMath, SvmModel) the theorems refer to',
@@ -30,6 +30,14 @@ export const TRUSTED = [
 /** The trusted line that replaces the Lean Directory spec line in an author run. */
 export const authorTrusted = ({ file, sha256 }) =>
   `Author-supplied spec file ${file} (sha256 ${sha256}): written by the crate author, not reviewed by Lean Directory. Read the file to see what was proved.`;
+
+/** What a proven no-panic obligation says. Nothing about the result is claimed. */
+export const NO_PANIC_CLAIM = 'returns on every input in the translated model: no panic (overflow that panics, out-of-bounds access, unwrap of None or Err, division by zero) and no endless loop. `as` casts truncate and wrapping_* operations wrap, as in Rust. Nothing is stated about the value it returns';
+/** Trust lines every no-panic receipt carries: what "returns on every input" does not cover. */
+export const NO_PANIC_TRUSTED = [
+  'Heap allocation is assumed to succeed: no-panic refuses functions whose translation calls alloc.* (Vec and the like), but an allocation Aeneas erases (Box) is not checked; on Solana the 32 KiB heap can still run out',
+  'Solana runtime limits are not modelled: a function proven to return can still exceed the compute budget, call depth or stack size',
+];
 
 const git = (dir, args) => {
   const r = spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8' });
@@ -95,10 +103,10 @@ export function buildReceipt({ crate, targetDir = crate.root, gitCommit = null, 
     obligations: obs,
     verification,
     // An author run proves what the author's file states, nothing more: never "refines", never the Lean Directory spec line.
-    proven: provenObs.map((o) => `Aeneas-translated ${rustName}::${o.function} ${customSpec
+    proven: provenObs.map((o) => `Aeneas-translated ${rustName}::${o.function} ${o.spec === NO_PANIC ? NO_PANIC_CLAIM : customSpec
       ? `satisfies the author-supplied statement ${o.spec} in ${customSpec.file} (sha256 ${customSpec.sha256.slice(0, 12)})`
       : `refines ${SPECS[o.spec].spec}${SPECS[o.spec].domain ? ` (${SPECS[o.spec].domain})` : ''}`} under the Lean 4.36.0 kernel (with Mathlib v4.36.0 in the Aeneas support library)`),
-    trusted: [...(customSpec ? [...TRUSTED.slice(0, 3), authorTrusted(customSpec)] : TRUSTED),
+    trusted: [...(customSpec ? [...TRUSTED.slice(0, 3), authorTrusted(customSpec)] : obligations.every((o) => o.slug === NO_PANIC) ? [...TRUSTED.slice(0, 3), ...NO_PANIC_TRUSTED] : TRUSTED),
       ...(check?.modeledExternals ?? []).map((m) => `prove model (packages/prove/src/bridge.mjs) of ${m}`),
       ...provenObs.filter((o) => SPECS[o.spec]?.domain?.startsWith('for inputs')).map((o) => `Callers of ${rustName}::${o.function} stay inside its stated domain: by reading, not proven`),
       ...new Set(provenObs.map((o) => SPECS[o.spec]?.trusted).filter(Boolean))],
@@ -202,6 +210,7 @@ export function proveProgram(dir, { spec, features = [], noDefaultFeatures = fal
   try {
     const crate = discoverCrate(dir);
     const obligations = parseSpecArg(spec, { hasSpecFile: specFile !== undefined });
+    if (emitAttestation && obligations.some((o) => o.slug === NO_PANIC)) throw new Error('no-panic results are not registry attestations; drop --emit-attestation');
     const feats = resolveFeatures(features, crate.name);
     const author = specFile !== undefined ? readSpecFile(specFile) : null;
     // Every proof file is read once; only these linted bytes are staged for the check stage.

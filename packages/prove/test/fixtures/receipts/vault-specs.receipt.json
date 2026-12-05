@@ -179,7 +179,7 @@
     "Aeneas-translated vault_specs_core::timelock_vault::claim refines VaultSpecs.TimeLockVault.claim under the Lean 4.36.0 kernel (with Mathlib v4.36.0 in the Aeneas support library)"
   ],
   "trusted": [
-    "rustc MIR, Charon LLBC extraction, Aeneas LLBC-to-Lean translation, and Aeneas Std scalar library",
+    "rustc MIR, Charon LLBC extraction, Aeneas LLBC-to-Lean translation, and the Aeneas Std library models (scalars, Vec, slices, Option, Result)",
     "Anchor account macros, Borsh deserialization, CPI calls, and sBPF compilation",
     "Wrapper argument correspondence between Anchor handlers and pure-logic functions (checked by Rust unit tests and static wrapper lint)",
     "The Lean Directory spec definitions (VaultSpecs, ShareMath) the theorems refer to"

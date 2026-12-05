@@ -1,6 +1,6 @@
 // Pure text generation for the Lean side: external-function models, the bridge file, the lakefile,
 // and parsing of `lake build` output. No I/O here so every piece is unit-tested.
-import { authorSpecDef, SPECS } from './specs.mjs';
+import { authorSpecDef, NO_PANIC, SPECS } from './specs.mjs';
 
 export const ALLOWED_AXIOMS = ['propext', 'Classical.choice', 'Quot.sound'];
 
@@ -55,6 +55,47 @@ export const leanName = (rustPath) => rustPath.split('::').join('.');
 /** Theorem short name for an obligation. */
 export const theoremShort = (rustPath) => `${rustPath.split('::').join('_')}_refines`;
 
+/**
+ * Explicit binder names of a translated def, from its header (`def f\n  (a : T) (b c : U) :\n  Result R\n  := do`).
+ * Throws for implicit or instance binders (generic functions), which a no-panic statement cannot quantify.
+ */
+export function binderNames(defText) {
+  const header = defText.replace(/^def \S+/, '').split(/\n\s*:=|\s:=\s/)[0];
+  const names = [];
+  let i = 0;
+  for (;;) {
+    while (/\s/.test(header[i] ?? '')) i++;
+    const open = header[i];
+    if (open !== '(' && open !== '{' && open !== '[' && open !== '⦃') break;
+    if (open !== '(') throw new Error('generic functions (implicit or instance arguments) are not supported by no-panic');
+    let depth = 0;
+    let j = i;
+    for (; j < header.length; j++) {
+      if (header[j] === '(') depth++;
+      else if (header[j] === ')' && --depth === 0) break;
+    }
+    if (j >= header.length) throw new Error('could not read the function header');
+    const group = header.slice(i + 1, j);
+    const colon = group.indexOf(' : ');
+    if (colon < 0) throw new Error('could not read the function header');
+    names.push(...group.slice(0, colon).trim().split(/\s+/));
+    i = j + 1;
+  }
+  if (!/^\s*:/.test(header.slice(i))) throw new Error('could not read the function header');
+  if (names.some((n) => !/^[A-Za-z_][A-Za-z0-9_']*$/.test(n))) throw new Error('could not read the argument names');
+  return names;
+}
+
+/**
+ * `∀ x0 x1, _root_.ns.f x0 x1 ⦃ _ => _root_.True ⦄`: the function returns (no panic, overflow or divergence) on
+ * every input. Only the arity comes from the crate: its own argument names could shadow the function path.
+ */
+export function noPanicStatement(fq, defText) {
+  const xs = binderNames(defText).map((_, i) => `x${i}`);
+  const call = [`_root_.${fq}`, ...xs].join(' ');
+  return `${xs.length ? `∀ ${xs.join(' ')}, ` : ''}${call} ⦃ _ => _root_.True ⦄`;
+}
+
 // Lean models for std functions Aeneas leaves as `axiom`. Each is the plain meaning of the Rust function;
 // they are listed under `trusted` in every receipt.
 const EXTERNAL_MODELS = [
@@ -100,12 +141,15 @@ export function fillExternals(templateText) {
  * bridge theorem's type with it, since a user import can redefine a statement macro.
  * In an author run (`customSpec`, every obligation `author.<op>`) both files import the author's `CustomSpec`
  * module and state `_root_.CustomSpec.<op>_spec`, so a same-named definition under ProveBridge or Expected
- * can never be the statement; the proof must be the builder's `UserProofs.<short>`.
+ * can never be the statement. The proof is the builder's `UserProofs.<short>` when there is one, else prove_refines.
+ * A no-panic obligation states `noPanicStatement` (generated here, never read from a file), proved the same way.
  * @param {{ module: string, ns: string, defs: Map<string,string>, obligations: {slug,function}[], userProofs?: {modules: string[], theorems: Set<string>}, customSpec?: boolean }} o
  */
 export function bridgeLean({ module, ns, defs, obligations, userProofs, modeled = [], customSpec = false }) {
   if (obligations.some((o) => (authorSpecDef(o.slug) !== null) !== customSpec)) throw new Error('author.* specs need --spec-file, and an author run holds only author.* specs');
-  const libs = customSpec ? ['CustomSpec'] : [...new Set(obligations.map((o) => SPECS[o.slug].lib))];
+  // Author and no-panic theorems use prove_refines directly, so they need ProveLib.Common (the family libs import it).
+  const libs = customSpec ? ['CustomSpec', 'ProveLib.Common']
+    : [...new Set(obligations.map((o) => (o.slug === NO_PANIC ? 'ProveLib.Common' : SPECS[o.slug].lib)))];
   const head = [`import ${module}.Funs`, ...libs.map((l) => `import ${l}`), ...(userProofs?.modules ?? []).map((m) => `import ${m}`),
     'open Aeneas Aeneas.Std Aeneas.Std.WP Result',
     '-- u128 fee and share arithmetic needs more than the default 200000 heartbeats.',
@@ -118,21 +162,34 @@ export function bridgeLean({ module, ns, defs, obligations, userProofs, modeled 
     const rel = leanName(o.function);
     const short = theoremShort(o.function);
     if (!defs.has(rel)) { planned.push({ ...o, theorem: `ProveBridge.${short}`, status: 'not-attempted', reason: `no translated function ${rel}` }); continue; }
-    if (customSpec) {
-      // No family tactic exists for an author statement: the builder's proof is the only proof.
-      if (!userProofs?.theorems.has(short)) {
-        planned.push({ ...o, theorem: `ProveBridge.${short}`, status: 'failed', reason: `no proof theorem UserProofs.${short} for author spec ${o.slug}` });
-        continue;
+    const fq = `${ns}.${rel}`;
+    const unfold = [...reachableDefs(defs, rel).map((d) => `${ns}.${d}`), ...modeled.map((m) => `_root_.${m}`)];
+    if (customSpec || o.slug === NO_PANIC) {
+      let statement;
+      if (customSpec) statement = `_root_.${authorSpecDef(o.slug)}`;
+      else {
+        // Aeneas models allocation (Vec::with_capacity, vec![x; n], push) as succeeding where Rust panics or Solana aborts.
+        const allocs = reachableDefs(defs, rel).some((d) => /(?<![\w.])alloc\./.test(defs.get(d) ?? ''));
+        if (allocs) {
+          planned.push({ ...o, theorem: `ProveBridge.${short}`, status: 'failed', reason: 'no-panic: the function allocates (it calls alloc.*, such as Vec), and the translation models allocation as always succeeding, so a no-panic result would not hold on Solana' });
+          continue;
+        }
+        try { statement = noPanicStatement(fq, defs.get(rel)); } catch (e) {
+          planned.push({ ...o, theorem: `ProveBridge.${short}`, status: 'failed', reason: `no-panic: ${e.message}` });
+          continue;
+        }
       }
+      // The builder's proof when there is one; otherwise the shared script, with the author definition unfolded first.
+      const proof = userProofs?.theorems.has(short) ? [`  UserProofs.${short}`]
+        : customSpec ? ['  by', `  unfold ${statement}`, `  prove_refines [${unfold.join(', ')}] [${statement}]`]
+          : [`  by prove_refines [${unfold.join(', ')}] []`];
       const start = lines.length + 1;
-      lines.push(`-- ${o.slug}: ${o.function}`, `theorem ${short} : _root_.${authorSpecDef(o.slug)} :=`, `  UserProofs.${short}`, '');
+      lines.push(`-- ${o.slug}: ${o.function}`, `theorem ${short} : ${statement} :=`, ...proof, '');
       ranges.push({ theorem: `ProveBridge.${short}`, start, end: lines.length });
-      planned.push({ ...o, theorem: `ProveBridge.${short}`, status: 'pending' });
+      planned.push({ ...o, theorem: `ProveBridge.${short}`, status: 'pending', statement });
       continue;
     }
-    const fq = `${ns}.${rel}`;
     const usesEnc = spec.enc !== false;
-    const unfold = [...reachableDefs(defs, rel).map((d) => `${ns}.${d}`), ...modeled.map((m) => `_root_.${m}`)];
     const specs = [spec.spec, ...(spec.unfold ?? []), ...(usesEnc ? ['henc'] : [])];
     const proof = userProofs?.theorems.has(short)
       ? `UserProofs.${short}${usesEnc ? ' enc henc' : ''}`
@@ -146,10 +203,11 @@ export function bridgeLean({ module, ns, defs, obligations, userProofs, modeled 
   const userImports = new Set((userProofs?.modules ?? []).map((m) => `import ${m}`));
   const expected = [...head.filter((l) => !userImports.has(l)).slice(0, -1), 'namespace Expected',
     ...planned.filter((p) => p.status === 'pending')
-      .map((p) => (customSpec ? `theorem ${theoremShort(p.function)} : _root_.${authorSpecDef(p.slug)} := by sorry`
+      .map((p) => (p.statement ? `theorem ${theoremShort(p.function)} : ${p.statement} := by sorry`
         : `${SPECS[p.slug].macro} ${theoremShort(p.function)} ${ns}.${leanName(p.function)} := by sorry`)),
     'end Expected', ''];
-  return { text: lines.join('\n') + '\n', expected: expected.join('\n'), ranges, planned };
+  // `statement` only feeds Expected.lean; the check stage reports obligations without it.
+  return { text: lines.join('\n') + '\n', expected: expected.join('\n'), ranges, planned: planned.map(({ statement, ...p }) => p) };
 }
 
 /** lakefile.toml for the warm workspace. Aeneas (and Mathlib through it) come from the pinned install. */

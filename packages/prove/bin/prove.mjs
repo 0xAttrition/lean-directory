@@ -5,12 +5,15 @@
 // Exit: 0 all obligations proven, 1 a proof, lint or input failed, 2 the toolchain is unavailable.
 import { pathToFileURL } from 'node:url';
 import { auditAnnotations, DEFAULT_LEAN_DIRS, doctor, proveProgram, setup } from '../src/index.mjs';
+import { scaffold } from '../src/scaffold.mjs';
 
 const USAGE = `usage:
   lean-solana prove <crate-dir> --spec <slug[,slug]> [--json] [--proofs <dir>]
                     [--features <list>] [--no-default-features] [--wrappers <anchor-dir>]
                     [--emit-attestation <path>] [--runner wsl|local|docker]
-  lean-solana prove <crate-dir> --spec-file <spec.lean> --spec author.<op>=<rust::path>[,...] --proofs <dir> [...]
+  lean-solana prove <crate-dir> --spec no-panic=<rust::path>[,...] [...]
+  lean-solana prove scaffold <crate-dir> --fn <rust::path> [--out <spec.lean>]
+  lean-solana prove <crate-dir> --spec-file <spec.lean> --spec author.<op>=<rust::path>[,...] [--proofs <dir>] [...]
   lean-solana prove doctor
   lean-solana prove setup [--runner wsl|local|docker] [--image <ref>]
   lean-solana audit-annotations <dir> [--json]`;
@@ -30,6 +33,8 @@ export function parseArgs(argv) {
     else if (a === '--emit-attestation') o.emitAttestation = next();
     else if (a === '--runner') o.runner = next();
     else if (a === '--image') o.image = next();
+    else if (a === '--fn') o.fn = next();
+    else if (a === '--out') o.out = next();
     else if (a === '-h' || a === '--help') o.help = true;
     else if (a.startsWith('-')) throw new Error(`unknown option ${a}`);
     else o.positional.push(a);
@@ -60,6 +65,16 @@ export async function main(argv = process.argv.slice(2)) {
   const [cmd, arg] = o.positional;
   if (cmd === 'doctor') { const d = doctor(); console.log(d.text); return d.exitCode; }
   if (cmd === 'setup') return setup({ runner: o.runner, image: o.image });
+  if (cmd === 'scaffold') {
+    if (!arg || !o.fn) { console.error(USAGE); return 1; }
+    try {
+      const r = scaffold(arg, o.fn, { out: o.out });
+      console.log([`wrote ${r.file}`,
+        `as written it proves only that ${o.fn} returns on every input; replace each True with what it must do, then run:`,
+        `  ${r.command}`, ...(r.generic ? ['note: generic functions may need explicit type arguments in the statement'] : [])].join('\n'));
+      return 0;
+    } catch (e) { console.error(`prove scaffold: ${e.message}`); return 1; }
+  }
   if (cmd === 'audit-annotations') {
     if (!arg) { console.error(USAGE); return 1; }
     const r = auditAnnotations(arg, DEFAULT_LEAN_DIRS);

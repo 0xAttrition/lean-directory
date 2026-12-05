@@ -68,7 +68,7 @@ From `lean-solana prove packages/share-math/rust-core --spec share-math --json` 
     "sourceSha256": "2aede6566e95e3653df4038727ffe7599cdc773b5e9d5f464b0abf829c3a052d"
   },
   "proven": ["Aeneas-translated share_math_core::deposit refines ShareMath.deposit under the Lean 4.36.0 kernel (with Mathlib v4.36.0 in the Aeneas support library)", "…"],
-  "trusted": ["rustc MIR, Charon LLBC extraction, Aeneas LLBC-to-Lean translation, and Aeneas Std scalar library", "…",
+  "trusted": ["rustc MIR, Charon LLBC extraction, Aeneas LLBC-to-Lean translation, and the Aeneas Std library models (scalars, Vec, slices, Option, Result)", "…",
               "prove model (packages/prove/src/bridge.mjs) of core.result.Result.ok"]
 }
 ```
@@ -126,7 +126,9 @@ For a failed `stake-pool.*` obligation, the check stage searches for a concrete 
 lean-solana prove <crate-dir> --spec-file spec.lean --spec author.debit=ledger::debit --proofs proofs/
 ```
 
-For a function no offered family covers, the crate author can supply the statement. The spec file is one Lean file in `namespace CustomSpec` that imports the translated crate (`<Module>.Funs`) and defines one `Prop` per operation: `--spec author.<op>=<rust::path>` binds `CustomSpec.<op>_spec` (dashes become underscores) to that function. Every `author.*` entry needs an explicit `=<rust::path>`. The proof is a `--proofs` file with `theorem UserProofs.<fn>_refines : CustomSpec.<op>_spec`, where `<fn>` is the function path with `::` replaced by `_`; proof files may `import CustomSpec` only in an author run.
+For a function no offered family covers, the crate author can supply the statement. The spec file is one Lean file in `namespace CustomSpec` that imports the translated crate (`<Module>.Funs`) and defines one `Prop` per operation: `--spec author.<op>=<rust::path>` binds `CustomSpec.<op>_spec` (dashes become underscores) to that function. Every `author.*` entry needs an explicit `=<rust::path>`. `lean-solana prove scaffold <crate-dir> --fn <rust::path>` writes a starting file with the import, the names and one `True` per result case (see [No-panic and scaffold](#no-panic-and-scaffold)).
+
+The proof is optional. With no `--proofs` file, the bridge unfolds `_root_.CustomSpec.<op>_spec` and runs the shared `prove_refines` script; a goal it cannot close is printed. To supply your own, add a `--proofs` file with `theorem UserProofs.<fn>_refines : CustomSpec.<op>_spec`, where `<fn>` is the function path with `::` replaced by `_`; proof files may `import CustomSpec` only in an author run. Either way the statement the audit compares is the same.
 
 How the file is handled:
 
@@ -139,6 +141,19 @@ How the file is handled:
 Runs are all-or-none: `prove` refuses a `--spec` list that mixes `author.*` with Lean Directory specs, `author.*` without `--spec-file`, and `--spec-file` without `author.*`.
 
 The receipt gains a top-level `customSpec: { file, sha256 }`. Each `proven` line says the function "satisfies the author-supplied statement author.<op> in <file> (sha256 <12 hex>)", never "refines", and `trusted` replaces the Lean Directory spec definitions line with "Author-supplied spec file <file> (sha256 ...): written by the crate author, not reviewed by Lean Directory". The human output adds an `author spec` line. In the registry, the attestation names `proof.customSpecPath`, the sealed record carries `prove.customSpec { path, sha256 }`, and the badge is grey: `N fns meet author spec <sha256 first 8> (<mutability>)`. It is never green.
+
+## No-panic and scaffold
+
+```
+lean-solana prove <crate-dir> --spec no-panic=escrow::claim[,no-panic=<rust::path>...]
+lean-solana prove scaffold <crate-dir> --fn escrow::claim [--out claim_spec.lean]
+```
+
+`no-panic=<rust::path>` needs no Lean. `prove` writes the statement itself: `∀ x0 x1, _root_.<crate>.<path> x0 x1 ⦃ _ => _root_.True ⦄`, the function returns on every input. Only the argument count comes from the translated crate, so its argument names cannot shadow the function path; Bridge.lean and Expected.lean state the same generated text and the audit compares them as for any family. The shared `prove_refines` script proves it, or a `--proofs` theorem `UserProofs.<fn>_refines` with the same statement. A pass rules out every failure the translation models: a panic, overflow that panics (`+`, `-`, `*` in Rust's checked semantics), an out-of-bounds index, a failed `unwrap` or `expect`, division by zero and an endless loop. An `as` cast truncates and `wrapping_*` operations wrap, as in Rust, so they are not failures. Nothing is said about the value returned. Aeneas models allocation as always succeeding (`Vec::with_capacity(n)` is total there; Rust panics past `isize::MAX` bytes and Solana aborts past its 32 KiB heap), so a function whose translation reaches any `alloc.*` definition is refused (`no-panic: the function allocates ...`); an allocation Aeneas erases, such as `Box::new`, is not caught and is listed under `trusted`. Solana's compute budget, call depth and stack size are not modelled either. Generic functions are refused (`no-panic: generic functions ...`), `no-panic` cannot share a run with other specs, and `--emit-attestation` is refused, since a no-panic result is not a registry attestation. The receipt's `proven` line says the function "returns on every input in the translated model", with those limits, and `trusted` drops the Lean Directory spec definitions line and adds the allocation and Solana-runtime lines.
+
+A failing no-panic run prints the goal the script could not close, which is the condition under which the function fails: `⊢ ↑x1 ≤ ↑x0` for an unchecked `balance - amount`. As with any run, one failing theorem fails the shared Lean build, so run a failing function on its own to see the others certified.
+
+`scaffold` reads the function's Rust signature (no toolchain) and writes a spec file: the import (`<CamelCase package name>.Funs`), the Lean path, one name per argument (Lean keywords and the crate's own name get a trailing `_`), and a `match` on `Ok`/`Err` or `some`/`none` with `True` in each arm. As written it is a no-panic statement in author form and proves as is. Replace each `True` with what the function must do. It refuses methods (`self`), argument patterns that are not plain names, an ambiguous function name and an existing output file, and it runs the spec lint on what it writes.
 
 ## Crate refusals
 

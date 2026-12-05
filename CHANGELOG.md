@@ -1,9 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.5.1 (5 Dec 2026)
 
 ### prove
 
+- `--spec no-panic=<rust::path>`: prove writes and proves the statement that the function returns on every input in the translated model (no panic, overflow that panics, out-of-bounds access or endless loop; `as` casts and `wrapping_*` behave as in Rust). No Lean is needed. A function that allocates (its translation reaches `alloc.*`) is refused, since Aeneas models allocation as always succeeding; Box and Solana's compute and stack limits are listed under `trusted` (REVIEW-051). Only the argument count comes from the crate; Bridge and Expected state the same generated text. Generic functions are refused, it cannot share a run with other specs, and it is never a registry attestation.
+- Author specs no longer need a proof file: with no `--proofs`, the bridge unfolds the author statement and runs the shared `prove_refines` script. The statement the audit compares is unchanged.
+- The first `trusted` line now names the Aeneas Std library models (scalars, Vec, slices, Option, Result), not only the scalar library.
+- `lean-solana prove scaffold <crate> --fn <rust::path>` writes a starting author spec from the Rust signature: the import, the names, and a `True` per result case. As written it proves as is; the author replaces each `True`. It never overwrites a file or writes through a symlink.
 - Proof and spec files: Aeneas scalar literals such as `32#usize` and `5#u64` are no longer refused by the `#` command rule. Any other `#word` after a digit is still refused (`2#eval ...` runs `#eval`).
 - `docs/examples/escrow-claim`: a worked `--spec-file` example, an escrow claim proven against a spec its author writes.
 

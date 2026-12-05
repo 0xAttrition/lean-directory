@@ -65,6 +65,8 @@ Usage:
       Checks Node, elan, lean and lake, and prints how to install what's missing
   lean-solana prove <crate-dir> --spec <family.function[,...]> [--json]   (also: prove doctor | prove setup)
       Checks that plain-Rust logic functions refine a Lean Directory spec (Charon, Aeneas, Lean kernel)
+  lean-solana prove <crate-dir> --spec no-panic=<rust::path>   (no Lean needed: proves the function never panics)
+  lean-solana prove scaffold <crate-dir> --fn <rust::path>   (writes a starting spec for --spec-file)
   lean-solana audit-annotations <dir> [--json]
   lean-solana mint <address|USDC|BONK|JUP|WIF> [--json] [--rpc <url>] [--fee-config <addr>] [--emit-lean <path>] [--verify]
       Live SPL Token / Token-2022 mint facts and flags over RPC (default public mainnet)

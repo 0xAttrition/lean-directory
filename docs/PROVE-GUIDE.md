@@ -14,7 +14,7 @@ For each obligation `prove` states a theorem of this form (token-vault withdraw 
   | .Err _ => spec (v, signer, amount) = none ⦄
 ```
 
-The triple also rules out panics: Aeneas turns an overflowing `+`, an out-of-range cast and an explicit `panic!` into `fail`, which the triple does not allow. Pubkeys are compared through an arbitrary injective encoding, so the proof holds for every key.
+The triple also rules out panics: Aeneas turns an overflowing `+`, `-` or `*`, an out-of-bounds index and an explicit `panic!` into `fail`, which the triple does not allow. An `as` cast truncates and `wrapping_*` operations wrap, as in Rust, so they are not failures. Pubkeys are compared through an arbitrary injective encoding, so the proof holds for every key.
 
 The Lean kernel checks the proof, and after the build `leanchecker` replays every untrusted module again (the crate modules, `Expected`, `Bridge` and your proof files), one process per module. A replay failure fails every obligation, so a proof that switched the kernel check off cannot pass. The result rests on Charon and Aeneas translating Rust correctly, on the std-function models listed in the receipt's `trusted` field, on the spec definitions themselves, and on your program calling these functions. The Anchor handler (account loading, signer flags, lamport and token movement) is outside the theorem. Keep it thin.
 
@@ -147,12 +147,29 @@ For the stake-pool family, a failed obligation also carries a counterexample whe
 
 If the goal looks true for your code, the script may not handle your shape. You can supply a proof yourself: put Lean files in a directory, state the theorem inside `namespace UserProofs` with the family macro the bridge uses (for example `refines_token_vault_withdraw token_vault_withdraw_refines my_crate.token_vault.withdraw := by ...`, see `packages/prove/lean/ProveLib/`), and pass `--proofs <dir>`. The bridge then uses your theorem for that obligation. Proof files may only state and prove theorems: `prove` refuses files with macros, syntax or notation, `set_option`, axioms, attributes (except `@[step]`, `@[scalar_tac ...]` and `@[simp]`), quoted identifiers (`«...»`), instances, `open ... in` (on one line or split over several), every `#` command (`#guard` and `#eval` evaluate code while the file builds), `native` in any form (`decide +native`, `native_decide`, `Lean.ofReduceBool`), the words `IO`, `EIO`, `BaseIO` and anything containing `unsafe`, `meta`, a `module` header or meta-level imports. Every `import` must start its line, so `public import`, `meta import`, `import all` and the word `import` inside a comment are refused too. After the build it checks that each theorem's statement equals the trusted statement in `Expected.lean` and that every declaration in your files, used or not, depends only on the allowed three axioms. Keep only regular Lean files in the directory (a symlink or subdirectory is refused), and do not name one `Expected.lean`, `Audit.lean` or `Bridge.lean`. The full rule list is in [packages/prove/README.md](../packages/prove/README.md#statement-audit-and-proof-file-rules).
 
-## Your own spec (`--spec-file`)
+## No Lean needed: no-panic
 
-When no offered family fits a function, you can write the statement yourself and prove the function against it:
+To check that a function can never panic (an overflowing `+`, `-` or `*`, an index out of bounds, an `unwrap` of `None`) or loop forever, for any input:
 
 ```
-lean-solana prove crate --spec-file ledger_spec.lean --spec author.debit=ledger::debit --proofs proofs/
+lean-solana prove crate --spec no-panic=escrow::claim
+```
+
+`prove` writes that statement itself and proves it. Nothing is said about what the function returns. If it fails, the printed goal is the condition the code does not handle: `⊢ ↑x1 ≤ ↑x0` means `balance - amount` overflows when `amount > balance`. Generic functions are not supported yet, and a function that allocates (`Vec` and the like) is refused, because the translation treats allocation as always succeeding. Solana's compute budget and stack limits are not checked. Details: [packages/prove/README.md](../packages/prove/README.md#no-panic-and-scaffold).
+
+## Your own spec (`--spec-file`)
+
+When no offered family fits a function, you can write the statement yourself and prove the function against it. Start from a generated file:
+
+```
+lean-solana prove scaffold crate --fn ledger::debit
+lean-solana prove crate --spec-file debit_spec.lean --spec author.debit=ledger::debit
+```
+
+`scaffold` writes `debit_spec.lean` with the import, the names and a `True` for each result case. As written it proves as is (it only says the function returns). Replace each `True` with what the function must do and run it again. A proof file is optional: with no `--proofs`, `prove` tries the shared proof script on your statement and prints the goal it cannot close. A finished spec looks like this, written by hand or from the scaffold:
+
+```
+lean-solana prove crate --spec-file ledger_spec.lean --spec author.debit=ledger::debit
 ```
 
 `ledger_spec.lean` imports your crate's translated module and defines the statement in `namespace CustomSpec`:
@@ -169,7 +186,7 @@ def debit_spec : Prop :=
 end CustomSpec
 ```
 
-The proof goes in `proofs/`, as `theorem ledger_debit_refines : CustomSpec.debit_spec` inside `namespace UserProofs` (the file may `import CustomSpec` and `ProveLib.Common`; `prove_refines [fn] [CustomSpec.debit_spec]` handles simple shapes). The spec file follows the proof-file rules and may not use `sorry`, `sorryAx` or `admit`. A run is all author specs or none: mixing `author.*` with Lean Directory specs is refused.
+If the shared script cannot prove it, write the proof yourself: it goes in `proofs/` (pass `--proofs proofs/`), as `theorem ledger_debit_refines : CustomSpec.debit_spec` inside `namespace UserProofs` (the file may `import CustomSpec` and `ProveLib.Common`; `prove_refines [fn] [CustomSpec.debit_spec]` handles simple shapes). The spec file follows the proof-file rules and may not use `sorry`, `sorryAx` or `admit`. A run is all author specs or none: mixing `author.*` with Lean Directory specs is refused.
 
 What a pass means: Lean checked that the translated function satisfies the statement in your file, nothing more. The receipt records the file name and its sha256 and says "satisfies the author-supplied statement", never "refines". The registry badge is grey (`N fns meet author spec <hash>`), never green. `prove` only checks that the statement mentions the bound function. A tautology or an impossible precondition passes and gets the same label, so anyone relying on the result has to read the spec file. Details are in [packages/prove/README.md](../packages/prove/README.md#author-specs---spec-file).
 

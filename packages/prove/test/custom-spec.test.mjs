@@ -96,8 +96,11 @@ test('phase 2: bridgeLean names _root_.CustomSpec.<op>_spec and imports CustomSp
   assert.match(b.expected, /theorem ledger_debit_refines : _root_\.CustomSpec\.debit_spec := by sorry/);
   assert.doesNotMatch(b.expected, /UserProofs/);
   const none = bridge.bridgeLean({ module: 'CustomSpecSample', ns: 'custom_spec_sample', defs: debitDefs, obligations: AUTHOR, customSpec: true });
-  assert.equal(none.planned[0].status, 'failed');
-  assert.match(none.planned[0].reason, /no proof theorem UserProofs\.ledger_debit_refines/);
+  // 0.5.1: with no proof file, the shared script tries the author statement; Expected is unchanged.
+  assert.equal(none.planned[0].status, 'pending');
+  assert.match(none.text, /theorem ledger_debit_refines : _root_\.CustomSpec\.debit_spec :=\n {2}by\n {2}unfold _root_\.CustomSpec\.debit_spec\n {2}prove_refines \[custom_spec_sample\.ledger\.debit\] \[_root_\.CustomSpec\.debit_spec\]\n/);
+  assert.match(none.expected, /theorem ledger_debit_refines : _root_\.CustomSpec\.debit_spec := by sorry/);
+  assert.equal(none.ranges[0].end - none.ranges[0].start, 5, 'the range covers every line of the generated proof');
   const builtIn = bridge.bridgeLean({ module: 'M', ns: 'm', defs: new Map([['token_vault.withdraw', '']]), obligations: [{ slug: 'token-vault.withdraw', function: 'token_vault::withdraw' }] });
   assert.doesNotMatch(builtIn.text + builtIn.expected, /CustomSpec/);
   assert.match(bridge.lakefile('CustomSpecSample', true, true), /name = "CustomSpec"\nsrcDir = "custom"/);

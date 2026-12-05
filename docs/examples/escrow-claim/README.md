@@ -6,6 +6,8 @@ An escrow where the recipient claims what is held. No Lean Directory spec family
 npx lean-solana@latest prove crate --spec-file claim_spec.lean --spec author.claim=escrow::claim --proofs proofs
 ```
 
+From 0.5.1 `--proofs proofs` is optional: with no proof file, `prove` runs the same script itself. To start a spec like this for your own function, run `lean-solana prove scaffold crate --fn escrow::claim`.
+
 Checked with `lean-solana` 0.5.0 on 5 Dec 2026: `proven` in 94 s, axioms `propext`, `Classical.choice` and `Quot.sound` only, kernel replay ok. With the `if e.claimed` check deleted, the run fails and the goal it prints is `e.claimed = false`.
 
 ## Files
