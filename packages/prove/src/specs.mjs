@@ -81,6 +81,16 @@ Object.assign(SPECS, {
   'stake-pool.lamports-per-token': spOp('StakePool::get_lamports_per_pool_token', 'refines_stake_pool_lamports_per_token', 'lamportsPerPoolToken', []),
 });
 
+// svm-transfer: a lamport transfer between two shim accounts (`&mut` structs with plain fields, not
+// solana_program::AccountInfo) against SvmModel.Transfer.transferLamports. Fixture: test/fixtures/svm-transfer.
+// `trusted` goes into receipt.trusted[] when the obligation is proven.
+SPECS['svm-transfer.transfer-lamports'] = {
+  fn: 'transfer_lamports', lib: 'ProveLib.SvmTransfer', macro: 'refines_svm_transfer_lamports',
+  spec: 'SvmModel.Transfer.transferLamports', enc: false, tactic: 'prove_svm_transfer',
+  domain: 'all inputs; never panics',
+  trusted: 'svm-transfer proves Rust written against plain-field AccountInfo shim structs passed as &mut; the adapter from solana_program::AccountInfo (Rc<RefCell<...>> borrows) onto the shim is not proven',
+};
+
 // Family slugs expand to every operation in the family.
 export const FAMILIES = {
   'token-vault': ['token-vault.withdraw', 'token-vault.deposit'],
@@ -91,24 +101,45 @@ export const FAMILIES = {
   'share-math': ['share-math.deposit', 'share-math.redeem'],
   'amm-cp': ['amm-cp.trading-fee', 'amm-cp.swap-base-input', 'amm-cp.lp-to-tokens'],
   'stake-pool': Object.keys(SPECS).filter((s) => s.startsWith('stake-pool.')),
+  'svm-transfer': ['svm-transfer.transfer-lamports'],
 };
+
+/** `author.<op>` -> the statement `CustomSpec.<op>_spec` it names (`-` becomes `_`); null for Lean Directory slugs. */
+export const authorSpecDef = (slug) => (slug.startsWith('author.') ? `CustomSpec.${slug.slice(7).replace(/-/g, '_')}_spec` : null);
+
+const RUST_PATH =/^[A-Za-z_][A-Za-z0-9_]*(::[A-Za-z_][A-Za-z0-9_]*)*$/;
 
 /**
  * Parse `--spec` into obligations. Accepts comma-separated slugs, family slugs, and
- * `slug=module::function` to check a function other than the default.
+ * `slug=module::function` to check a function other than the default. With `--spec-file`, every item must
+ * be `author.<op>=module::function` (a statement `CustomSpec.<op>_spec` in that file). Author and Lean
+ * Directory specs never share a run: the author file is imported into Expected.lean, where it could
+ * redefine names a Lean Directory statement uses.
  * @returns {{ slug: string, function: string }[]}
  */
-export function parseSpecArg(arg) {
+export function parseSpecArg(arg, { hasSpecFile = false } = {}) {
   if (!arg || !arg.trim()) throw new Error('--spec is required, for example --spec token-vault.withdraw');
+  const items = arg.split(',').map((s) => s.trim()).filter(Boolean);
+  const authored = items.filter((s) => s.startsWith('author.')).length;
+  if (authored && authored !== items.length) throw new Error('cannot mix author.* specs with Lean Directory specs in one run');
+  if (authored && !hasSpecFile) throw new Error('--spec-file is required for author.* specs');
+  if (!authored && hasSpecFile) throw new Error('--spec-file needs author.* specs, for example --spec author.debit=ledger::debit');
   const out = [];
-  for (const raw of arg.split(',').map((s) => s.trim()).filter(Boolean)) {
+  for (const raw of items) {
     const [slug, fn] = raw.split('=');
+    if (authored) {
+      if (!/^author\.[a-z0-9][a-z0-9_-]{0,40}$/.test(slug)) throw new Error(`bad author spec "${slug}": use author.<op> with lowercase letters, digits, _ or -`);
+      if (!fn) throw new Error(`${slug} needs =<rust::path>, the function it states something about`);
+      if (!RUST_PATH.test(fn)) throw new Error(`bad function path "${fn}"`);
+      out.push({ slug, function: fn });
+      continue;
+    }
     const slugs = FAMILIES[slug] ?? [slug];
     if (fn && slugs.length !== 1) throw new Error(`"${slug}" is a family; give one operation with =function`);
     for (const s of slugs) {
       if (!SPECS[s]) throw new Error(`unknown spec "${s}". Offered: ${Object.keys(SPECS).join(', ')}`);
       const func = fn ?? SPECS[s].fn;
-      if (!/^[A-Za-z_][A-Za-z0-9_]*(::[A-Za-z_][A-Za-z0-9_]*)*$/.test(func)) throw new Error(`bad function path "${func}"`);
+      if (!RUST_PATH.test(func)) throw new Error(`bad function path "${func}"`);
       out.push({ slug: s, function: func });
     }
   }

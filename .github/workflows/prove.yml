@@ -17,6 +17,8 @@ on:
       - packages/share-math/anchor/**
       - packages/share-math/ShareMath/**
       - packages/amm-math/**
+      - packages/svm-model/SvmModel/**
+      - packages/svm-model/SvmModel.lean
       - docs/case-studies/**
       - .github/workflows/prove.yml
   pull_request:
@@ -30,6 +32,8 @@ on:
       - packages/share-math/anchor/**
       - packages/share-math/ShareMath/**
       - packages/amm-math/**
+      - packages/svm-model/SvmModel/**
+      - packages/svm-model/SvmModel.lean
       - docs/case-studies/**
       - .github/workflows/prove.yml
   schedule:
@@ -42,6 +46,8 @@ jobs:
     timeout-minutes: 150
     env:
       LEANSVM_PROVE_RUNNER: docker
+      # Test the image this job builds from the Dockerfile, even once a GHCR digest is pinned in runner.mjs.
+      LEANSVM_PROVE_IMAGE: leansvm-prove:bdd300b
     steps:
       - uses: actions/checkout@v5
 
@@ -69,7 +75,7 @@ jobs:
       - name: prove tests, live in Docker mode
         env:
           LEANSVM_PROVE_LIVE: "1"
-        run: node --test --test-concurrency=1 packages/prove/test/prove.test.mjs
+        run: node --test --test-concurrency=1 "packages/prove/test/*.test.mjs"
 
       - name: Annotation audit
         run: |

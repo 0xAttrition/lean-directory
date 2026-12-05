@@ -26,7 +26,7 @@ cd leansvm-full && lake build
 
 | Tool | Where | What it checks | What it does not check |
 |---|---|---|---|
-| `prove` | `lean-solana prove <crate> --spec <slug>` | That your plain-Rust logic functions refine a Lean Directory spec (six VaultSpecs, two ShareMath and three AmmMath constant-product obligations). Charon and Aeneas translate the crate and the Lean kernel checks one refinement theorem per obligation | Anchor glue, Borsh decoding, CPI, the sBPF compiler. Charon, Aeneas and the Lean kernel are trusted. The Aeneas Lean library needs Mathlib; the core libraries do not |
+| `prove` | `lean-solana prove <crate> --spec <slug>` | That your plain-Rust logic functions refine a Lean Directory spec (23 obligations: six VaultSpecs, two ShareMath, three AmmMath constant-product, eleven SPL Stake Pool and one SVM lamport transfer), or a statement the author writes with `--spec-file`. Charon and Aeneas translate the crate and the Lean kernel checks one refinement theorem per obligation | Anchor glue, Borsh decoding, CPI, the sBPF compiler. Charon, Aeneas and the Lean kernel are trusted. The Aeneas Lean library needs Mathlib; the core libraries do not |
 | Program badge | `GET /v1/programs/:programId` and `/badge.svg` | OtterSec verified-build status, the live ProgramData hash and upgrade authority, and whether a CI-reproduced attestation matches the deployed bytecode | The link from source to proof is checked by CI, not proven. A self-attested or unbound record never shows green |
 | Transaction firewall | `lean-solana firewall`, `POST /v1/firewall/check`, MCP `check_transaction` | Decodes a legacy or v0 transaction and checks its top-level instructions against a policy. The policy evaluator's rules are proven in `AgentGuard.Firewall` | CPI inner instructions. Signer balance, `debitBounds` and lookup-table contents are trusted as the caller gives them |
 | Live mint check | `lean-solana mint`, `GET /v1/mint/:address`, MCP `check_mint` | SPL Token and Token-2022 mint facts, extension and fee-config flags, computed by a JS mirror of MintProof from the RPC node's answer | The live answer is not kernel-checked unless you compile the `includeLean=1` certificate. The RPC node is trusted |
@@ -86,19 +86,19 @@ Each library has a `lean-toolchain` pinned to `leanprover/lean4:v4.36.0`, no Mat
 
 | Package | Lean files | Theorems | Tests | Purpose |
 |---|---|---|---|---|
-| [`@leansvm/svm-model`](./packages/svm-model/README.md) | 3 | 19 | 17 | Account model, rent formula (`0B = 890,880`, `82B = 1,461,600`), owner/signer/writable/executable guards, CPI privilege non-escalation, multi-instruction lamport conservation |
+| [`@leansvm/svm-model`](./packages/svm-model/README.md) | 4 | 24 | 17 | Account model, rent formula (`0B = 890,880`, `82B = 1,461,600`), owner/signer/writable/executable guards, CPI privilege non-escalation, multi-instruction lamport conservation |
 | [`@leansvm/borsh-lean`](./packages/borsh-lean/README.md) | 3 | 25 | 16 | Borsh little-endian `u8/u16/u32/u64/Bool` roundtrips, 36-byte SPL `COption<Pubkey>`, Anchor 8-byte discriminators, bounded `BorshVec` |
 | [`@leansvm/mint-proof`](./packages/mint-proof/README.md) | 6 | 37 | 59 | SPL Mint (82 bytes), Token-2022 TLV extensions and transfer-fee schedules, pump.fun bonding curve and `FeeSharingConfig` decoders, live mint check |
 | [`@leansvm/vault-specs`](./packages/vault-specs/README.md) | 6 | 28 | 20 | TokenVault, FeeSplitter, Escrow, TimeLockVault, multi-step traces, Anchor `// @lean-theorem` audit, reference `rust-core`, 6 exploit mutations |
 | [`@leansvm/agent-guard`](./packages/agent-guard/README.md) | 8 | 46 | 64 | MoneyMath, Slippage, Lease, Transaction, Reconciliation, WireFormat and Firewall proofs, static JS/TS money-bug scanner, transaction firewall |
-| [`@leansvm/share-math`](./packages/share-math/README.md) | 5 | 17 | 26 | Virtual-offset vault share maths, reference `rust-core` and Anchor program, 5 mutations |
+| [`@leansvm/share-math`](./packages/share-math/README.md) | 6 | 17 | 26 | Virtual-offset vault share maths, reference `rust-core` and Anchor program, 5 mutations |
 | [`@leansvm/amm-math`](./packages/amm-math/README.md) | 5 | 25 | 25 | Constant-product and CLMM maths pinned to Raydium CP-Swap and CLMM |
-| [`@leansvm/prove`](./packages/prove/README.md) | none | none | 43 | `lean-solana prove` and `audit-annotations` |
-| [`@leansvm/mcp`](./packages/mcp/README.md) | none | none | 44 | MCP tool table, HTTP and stdio transports |
-| [`lean-solana`](./packages/cli/package.json) | none | none | 9 | The CLI and its npm pack |
-| [`apps/workbench`](./apps/workbench) | none | none | 122 | Cloudflare Worker (API, `/mcp` and site), configured by `wrangler.jsonc` |
+| [`@leansvm/prove`](./packages/prove/README.md) | none | none | 185 | `lean-solana prove` and `audit-annotations` |
+| [`@leansvm/mcp`](./packages/mcp/README.md) | none | none | 45 | MCP tool table, HTTP and stdio transports |
+| [`lean-solana`](./packages/cli/package.json) | none | none | 12 | The CLI and its npm pack |
+| [`apps/workbench`](./apps/workbench) | none | none | 127 | Cloudflare Worker (API, `/mcp` and site), configured by `wrangler.jsonc` |
 
-Lean file and theorem totals for the seven libraries: 36 files, 197 theorems. Lean counts come from `scripts/build-registry.mjs`; test counts come from `node --test` in each package during `npm test`. The `mint-proof` total includes 1 live mainnet test and the `prove` total includes 15 live pipeline tests; they are skipped unless `MINT_PROOF_LIVE=1` or `LEANSVM_PROVE_LIVE=1` is set. `scripts/test/registry.test.mjs` adds 11 registry tests.
+Lean file and theorem totals for the seven libraries: 38 files, 202 theorems. Lean counts come from `scripts/build-registry.mjs`; test counts come from `node --test` in each package during `npm test`. The `mint-proof` total includes 1 live mainnet test and the `prove` total includes 29 live pipeline tests; they are skipped unless `MINT_PROOF_LIVE=1` or `LEANSVM_PROVE_LIVE=1` is set. `scripts/test/registry.test.mjs` adds 11 registry tests.
 
 ## Ecosystem index (`tier: "ecosystem"`)
 

@@ -32,6 +32,8 @@ const BUNDLE = [
   'packages/share-math/ShareMath',
   'packages/amm-math/AmmMath.lean',
   'packages/amm-math/AmmMath',
+  'packages/svm-model/SvmModel.lean',
+  'packages/svm-model/SvmModel',
   'LICENSE',
 ];
 

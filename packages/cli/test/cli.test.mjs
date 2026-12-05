@@ -242,6 +242,7 @@ describe('@leansvm/cli (leansvm / lean-solana)', () => {
       assert.equal(packed.name, server.packages[0].identifier);
       assert.equal(packed.version, server.version);
       assert.ok(existsSync(join(pkg, 'packages', 'amm-math', 'AmmMath', 'ConstantProduct.lean')), 'AmmMath bundled for prove --spec amm-cp');
+      assert.ok(existsSync(join(pkg, 'packages', 'svm-model', 'SvmModel', 'Transfer.lean')), 'SvmModel bundled for prove --spec svm-transfer');
       const bin = join(pkg, JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8')).bin['lean-solana']);
       const run = (args, input) => runCli(args, { cli: bin, cwd: scratch, input });
 

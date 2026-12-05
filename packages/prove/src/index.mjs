@@ -1,21 +1,22 @@
 // `lean-solana prove`: check that plain-Rust logic functions refine a Lean Directory spec.
 // Host side: discover and stage the crate, run translate and check stages through a runner, build the receipt.
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { lintUserProof, RESERVED_PROOF_FILES } from './bridge.mjs';
+import { lintCustomSpec, lintUserProof, RESERVED_PROOF_FILES } from './bridge.mjs';
 import { discoverCrate, resolveFeatures, stageCrate, treeSha256 } from './discover.mjs';
 import { lintWrappers } from './lint.mjs';
-import { IMAGE, llbcFile, PKG, bash, detectRunner, imageDigest, runCheck, runTranslate } from './runner.mjs';
+import { IMAGE, isPinned, llbcFile, LOCAL_IMAGE, PKG, PREBUILT_IMAGE_DIGEST, bash, detectRunner, imageDigest, runCheck, runTranslate } from './runner.mjs';
 import { SPECS, parseSpecArg } from './specs.mjs';
 
 export { parseSpecArg, SPECS } from './specs.mjs';
 export { auditAnnotations } from './audit-annotations.mjs';
 
 export const MODE = 'aeneas-core-extract';
-export const DEFAULT_SPEC_DIRS = [path.join(PKG, '..', 'vault-specs'), path.join(PKG, '..', 'share-math'), path.join(PKG, '..', 'amm-math')];
-export const DEFAULT_LEAN_DIRS = [path.join(PKG, '..', 'vault-specs', 'VaultSpecs'), path.join(PKG, '..', 'share-math', 'ShareMath'), path.join(PKG, '..', 'amm-math', 'AmmMath')];
+export const DEFAULT_SPEC_DIRS = [path.join(PKG, '..', 'vault-specs'), path.join(PKG, '..', 'share-math'), path.join(PKG, '..', 'amm-math'), path.join(PKG, '..', 'svm-model')];
+export const DEFAULT_LEAN_DIRS = [path.join(PKG, '..', 'vault-specs', 'VaultSpecs'), path.join(PKG, '..', 'share-math', 'ShareMath'), path.join(PKG, '..', 'amm-math', 'AmmMath'), path.join(PKG, '..', 'svm-model', 'SvmModel')];
 
 export const OUT_OF_SCOPE = ['Anchor macros', 'Borsh deserialization', 'CPI dispatch', 'sBPF compiler'];
 // What a "proven" status rests on besides the Lean kernel.
@@ -23,8 +24,12 @@ export const TRUSTED = [
   'rustc MIR, Charon LLBC extraction, Aeneas LLBC-to-Lean translation, and Aeneas Std scalar library',
   'Anchor account macros, Borsh deserialization, CPI calls, and sBPF compilation',
   'Wrapper argument correspondence between Anchor handlers and pure-logic functions (checked by Rust unit tests and static wrapper lint)',
-  'The Lean Directory spec definitions (VaultSpecs, ShareMath, AmmMath) the theorems refer to',
+  'The Lean Directory spec definitions (VaultSpecs, ShareMath, AmmMath, SvmModel) the theorems refer to',
 ];
+
+/** The trusted line that replaces the Lean Directory spec line in an author run. */
+export const authorTrusted = ({ file, sha256 }) =>
+  `Author-supplied spec file ${file} (sha256 ${sha256}): written by the crate author, not reviewed by Lean Directory. Read the file to see what was proved.`;
 
 const git = (dir, args) => {
   const r = spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8' });
@@ -35,7 +40,7 @@ const git = (dir, args) => {
  * Assemble the receipt. `check` is check-stage's JSON (or null when the stage did not run).
  */
 export function buildReceipt({ crate, targetDir = crate.root, gitCommit = null, sourceSha256 = crate.sourceSha256, features, defaultFeatures,
-  obligations, translate, check, runner, images, lint = { links: [], errors: [] } }) {
+  obligations, translate, check, runner, images, lint = { links: [], errors: [] }, timings = {}, customSpec = null }) {
   const byFn = new Map((check?.obligations ?? []).map((o) => [o.function, o]));
   const failAll = !check || check.stage !== 'lean';
   const why = translate?.status !== 0 ? `translation failed:\n${(translate?.out ?? '').slice(-3000)}`
@@ -44,7 +49,9 @@ export function buildReceipt({ crate, targetDir = crate.root, gitCommit = null, 
     const r = byFn.get(o.function);
     const base = { function: o.function, spec: o.slug, theorem: r?.theorem ?? `ProveBridge.${o.function.split('::').join('_')}_refines` };
     if (failAll) return { ...base, status: 'failed', reason: why };
-    return r.reason ? { ...base, status: r.status, reason: r.reason } : { ...base, status: r.status };
+    // A counterexample is reported only beside a failure; ok and the exit code never read it.
+    const cex = r.status === 'failed' && r.counterexample ? { counterexample: r.counterexample } : {};
+    return r.reason ? { ...base, status: r.status, reason: r.reason, ...cex } : { ...base, status: r.status };
   });
   const provenObs = obs.filter((o) => o.status === 'proven');
   const rustName = crate.name.replace(/-/g, '_'); // the path Rust code uses: `share-math-core` is `share_math_core`
@@ -57,10 +64,13 @@ export function buildReceipt({ crate, targetDir = crate.root, gitCommit = null, 
     customAxiomCount: check?.customAxiomCount ?? 0,
     axioms: check?.axioms ?? [],
     sourceSha256,
+    kernelReplay: check?.kernelReplay ?? null,
   };
+  const ct = check?.timings ?? {};
   return {
     ok: obs.length > 0 && provenObs.length === obs.length && verification.lakeBuildExitCode === 0
-      && verification.sorryCount === 0 && verification.customAxiomCount === 0 && lint.errors.length === 0,
+      && verification.sorryCount === 0 && verification.customAxiomCount === 0 && lint.errors.length === 0
+      && verification.kernelReplay?.ok === true,
     mode: MODE,
     runner: runner === 'docker' ? 'docker' : 'local-unisolated',
     targetDir,
@@ -73,7 +83,7 @@ export function buildReceipt({ crate, targetDir = crate.root, gitCommit = null, 
       mathlibRev: check?.mathlib ?? null,
       ...(images ? { images } : {}),
     },
-    buildConfig: { crateType: 'lib', features, defaultFeatures },
+    buildConfig: { crateType: 'lib', features, defaultFeatures, stagedCrates: crate.crates },
     coverage: {
       scope: 'pure-logic-only',
       translatedFunctions: obligations.map((o) => `${rustName}::${o.function}`),
@@ -84,9 +94,19 @@ export function buildReceipt({ crate, targetDir = crate.root, gitCommit = null, 
     },
     obligations: obs,
     verification,
-    proven: provenObs.map((o) => `Aeneas-translated ${rustName}::${o.function} refines ${SPECS[o.spec].spec}${SPECS[o.spec].domain ? ` (${SPECS[o.spec].domain})` : ''} under the Lean 4.36.0 kernel (with Mathlib v4.36.0 in the Aeneas support library)`),
-    trusted: [...TRUSTED, ...(check?.modeledExternals ?? []).map((m) => `prove model (packages/prove/src/bridge.mjs) of ${m}`),
-      ...provenObs.filter((o) => SPECS[o.spec].domain?.startsWith('for inputs')).map((o) => `Callers of ${rustName}::${o.function} stay inside its stated domain: by reading, not proven`)],
+    // An author run proves what the author's file states, nothing more: never "refines", never the Lean Directory spec line.
+    proven: provenObs.map((o) => `Aeneas-translated ${rustName}::${o.function} ${customSpec
+      ? `satisfies the author-supplied statement ${o.spec} in ${customSpec.file} (sha256 ${customSpec.sha256.slice(0, 12)})`
+      : `refines ${SPECS[o.spec].spec}${SPECS[o.spec].domain ? ` (${SPECS[o.spec].domain})` : ''}`} under the Lean 4.36.0 kernel (with Mathlib v4.36.0 in the Aeneas support library)`),
+    trusted: [...(customSpec ? [...TRUSTED.slice(0, 3), authorTrusted(customSpec)] : TRUSTED),
+      ...(check?.modeledExternals ?? []).map((m) => `prove model (packages/prove/src/bridge.mjs) of ${m}`),
+      ...provenObs.filter((o) => SPECS[o.spec]?.domain?.startsWith('for inputs')).map((o) => `Callers of ${rustName}::${o.function} stay inside its stated domain: by reading, not proven`),
+      ...new Set(provenObs.map((o) => SPECS[o.spec]?.trusted).filter(Boolean))],
+    // Wall-clock ms per stage; null for a stage that did not run. Not part of any reproduction check.
+    timings: { translateMs: timings.translateMs ?? null, aeneasMs: ct.aeneasMs ?? null, lakeMs: ct.lakeMs ?? null, auditMs: ct.auditMs ?? null,
+      replayMs: ct.replayMs ?? null, totalMs: timings.totalMs ?? null },
+    // Only in an author run: the file name and sha256 of the exact bytes linted and checked.
+    ...(customSpec ? { customSpec: { file: customSpec.file, sha256: customSpec.sha256 } } : {}),
   };
 }
 
@@ -99,7 +119,7 @@ export const exitCodeFor = (receipt) => (receipt.ok ? 0 : 1);
  * `repository.programTarget`, `repository.buildConfig.baseImage`) are left null for the builder; CI derives
  * theorems, counts, digests, axioms and the logic crate's features when it reproduces the run.
  */
-export function attestation({ crate, receipt, proofs }) {
+export function attestation({ crate, receipt, proofs, specFile }) {
   const top = git(crate.root, ['rev-parse', '--show-toplevel']);
   const rel = (p) => (top ? path.relative(top, p).split(path.sep).join('/') || '.' : null);
   const origin = git(crate.root, ['remote', 'get-url', 'origin']);
@@ -119,6 +139,7 @@ export function attestation({ crate, receipt, proofs }) {
       method: MODE,
       crateDir: rel(crate.root),
       ...(proofs ? { proofPackagePath: rel(path.resolve(proofs)) } : {}),
+      ...(specFile ? { customSpecPath: rel(path.resolve(specFile)) } : {}),
       refinements: receipt.obligations.map((o) => ({ function: o.function, spec: o.spec })),
     },
     coverage: { outOfScope: [...OUT_OF_SCOPE] },
@@ -126,6 +147,12 @@ export function attestation({ crate, receipt, proofs }) {
 }
 
 class ToolingError extends Error {}
+
+/** Guidance appended to a failed translation when Cargo could not resolve a dependency offline; '' otherwise. */
+export const offlineHint = (out) => (/no matching package named|failed to select a version|attempting to make an HTTP request|--offline/.test(out)
+  ? '\nprove: registry dependencies are not fetched, because the translate stage runs offline. Keep the logic crate free of'
+    + ' registry dependencies (inline the pure logic), or pre-populate the runner\'s cargo cache. Build scripts and proc macros stay refused.'
+  : '');
 
 /** Hash of the Lean sources the check stage trusts, to detect changes made while the crate built. */
 function trustedSha(specDirs) {
@@ -139,47 +166,93 @@ function trustedSha(specDirs) {
   return parts.join(',');
 }
 
+/** The bytes of a regular file, read through one descriptor that refuses symlinks. */
+function readRegular(file, what) {
+  const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0));
+  try {
+    if (!fs.fstatSync(fd).isFile() || fs.lstatSync(file).isSymbolicLink()) throw new Error(`${what} must be a regular file, not a link: ${file}`);
+    return fs.readFileSync(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+/**
+ * Read an author spec file once: a regular `.lean` file (no symlinks), linted and hashed from the same
+ * bytes. Only these bytes are staged for the check stage; the path is never read again.
+ */
+export function readSpecFile(specFile) {
+  if (!/\.lean$/.test(specFile)) throw new Error(`--spec-file must be a .lean file: ${specFile}`);
+  const bytes = readRegular(specFile, '--spec-file');
+  const problems = lintCustomSpec(bytes.toString('utf8'));
+  if (problems.length) throw new Error(`spec file refused:\n${problems.map((p) => `${path.basename(specFile)} ${p}`).join('\n')}`);
+  return { bytes, customSpec: { file: path.basename(specFile), sha256: createHash('sha256').update(bytes).digest('hex') } };
+}
+
 /**
  * Run the full pipeline. Returns { exitCode, receipt?, error? }. Exit 1: invalid input or a proof did
  * not pass. Exit 2: the toolchain is unavailable. No receipt is produced when input is invalid.
+ * `stages` replaces the runner calls in tests.
  */
 export function proveProgram(dir, { spec, features = [], noDefaultFeatures = false, proofs, runner: requested, specDirs = DEFAULT_SPEC_DIRS,
-  wrappers, emitAttestation } = {}) {
+  wrappers, emitAttestation, specFile, stages = { detectRunner, runTranslate, runCheck } } = {}) {
   let stage;
+  const t0 = performance.now();
+  const ms = (t) => Math.round(performance.now() - t);
   try {
     const crate = discoverCrate(dir);
-    const obligations = parseSpecArg(spec);
+    const obligations = parseSpecArg(spec, { hasSpecFile: specFile !== undefined });
     const feats = resolveFeatures(features, crate.name);
+    const author = specFile !== undefined ? readSpecFile(specFile) : null;
+    // Every proof file is read once; only these linted bytes are staged for the check stage.
+    let proofFiles = null;
     if (proofs) {
-      const problems = fs.readdirSync(proofs, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name)
-        .flatMap((f) => (RESERVED_PROOF_FILES.includes(f) ? [`${f}: this file name is reserved for files prove generates`]
-          : lintUserProof(fs.readFileSync(path.join(proofs, f), 'utf8')).map((p) => `${f} ${p}`)));
+      const problems = [];
+      proofFiles = fs.readdirSync(proofs, { withFileTypes: true }).flatMap((e) => {
+        if (!e.isFile()) { problems.push(`${e.name}: only regular files are allowed in the proofs dir (no symlinks or subdirectories)`); return []; }
+        if (RESERVED_PROOF_FILES.includes(e.name)) { problems.push(`${e.name}: this file name is reserved for files prove generates`); return []; }
+        const bytes = readRegular(path.join(proofs, e.name), 'proof file');
+        problems.push(...lintUserProof(bytes.toString('utf8'), { customSpec: author !== null }).map((p) => `${e.name} ${p}`));
+        return [{ name: e.name, bytes }];
+      });
       if (problems.length) throw new Error(`proof files refused:\n${problems.join('\n')}`);
     }
     const wrapperDir = wrappers ?? [path.join(crate.root, '..', 'anchor')].find((d) => fs.existsSync(d));
     const lint = wrapperDir ? lintWrappers(wrapperDir, crate.name.replace(/-/g, '_')) : { links: [], errors: [] };
 
-    const runner = detectRunner(requested);
+    const runner = stages.detectRunner(requested);
     if (!runner) throw new ToolingError('no prove toolchain found; run `lean-solana prove doctor`');
     const images = runner === 'docker' ? { translate: imageDigest(), check: imageDigest() } : undefined;
 
     stage = fs.mkdtempSync(path.join(os.tmpdir(), 'leansvm-prove-'));
-    stageCrate(crate, path.join(stage, 'crate'));
-    // The staged tree is exactly what Charon reads (lib-only manifest included).
+    const { targetRel, stagedCrates } = stageCrate(crate, path.join(stage, 'crate'));
+    // The staged tree is exactly what Charon reads (lib-only manifests and the pruned workspace manifest included).
     const sourceSha256 = treeSha256(path.join(stage, 'crate'));
     fs.mkdirSync(path.join(stage, 'llbc'));
     fs.writeFileSync(path.join(stage, 'obligations.json'), JSON.stringify(obligations));
+    const stagedSpec = author && path.join(stage, 'CustomSpec.lean');
+    if (author) fs.writeFileSync(stagedSpec, author.bytes);
+    const stagedProofs = proofFiles && path.join(stage, 'proofs');
+    if (proofFiles) {
+      fs.mkdirSync(stagedProofs);
+      for (const f of proofFiles) fs.writeFileSync(path.join(stagedProofs, f.name), f.bytes);
+    }
 
     const before = runner === 'docker' ? null : trustedSha(specDirs);
     const LLBC = llbcFile(crate.name);
-    const translate = runTranslate(runner, { stage, features: feats, defaultFeatures: !noDefaultFeatures, llbc: LLBC });
+    const tt = performance.now();
+    // stagedCrates[0] is the target; the rest are path dependencies whose bodies Charon must translate.
+    const translate = stages.runTranslate(runner, { stage, features: feats, defaultFeatures: !noDefaultFeatures, llbc: LLBC, targetRel,
+      includes: stagedCrates.slice(1).map((c) => c.name.replace(/-/g, '_')) });
+    const translateMs = ms(tt);
+    if (translate.status !== 0) translate.out += offlineHint(translate.out);
     const refused = translate.status === 3 && /@@REFUSED@@ (.*)/.exec(translate.out);
     if (refused) throw new Error(`build scripts and proc macros are refused; cargo metadata for ${crate.name} lists: ${refused[1]}`);
     if (before !== null && trustedSha(specDirs) !== before) throw new ToolingError('the trusted Lean sources changed while the crate was translated; refusing to check');
     const hasLlbc = fs.existsSync(path.join(stage, 'llbc', LLBC));
     let check = null;
     if (translate.status === 0 && hasLlbc) {
-      const c = runCheck(runner, { stage, llbcName: LLBC, specs: specDirs, proofs: proofs && path.resolve(proofs) });
+      const c = stages.runCheck(runner, { stage, llbcName: LLBC, specs: specDirs, proofs: stagedProofs ?? undefined, specFile: stagedSpec ?? undefined });
       if (!c.result) throw new ToolingError(`check stage produced no result:\n${c.out.slice(-3000)}`);
       check = c.result;
     } else if (translate.status === 0) {
@@ -188,9 +261,10 @@ export function proveProgram(dir, { spec, features = [], noDefaultFeatures = fal
     }
     if (check?.stage === 'lean' && check.obligations.some((o) => o.status === 'pending')) throw new ToolingError('check stage left pending obligations');
     const receipt = buildReceipt({ crate, targetDir: crate.root, gitCommit: git(crate.root, ['rev-parse', 'HEAD']), sourceSha256,
-      features: feats, defaultFeatures: !noDefaultFeatures, obligations, translate, check, runner, images, lint });
+      features: feats, defaultFeatures: !noDefaultFeatures, obligations, translate, check, runner, images, lint, timings: { translateMs, totalMs: ms(t0) },
+      customSpec: author?.customSpec ?? null });
     if (emitAttestation && receipt.ok) {
-      fs.writeFileSync(emitAttestation, `${JSON.stringify(attestation({ crate, receipt, proofs }), null, 2)}\n`);
+      fs.writeFileSync(emitAttestation, `${JSON.stringify(attestation({ crate, receipt, proofs, specFile }), null, 2)}\n`);
     }
     return { exitCode: exitCodeFor(receipt), receipt };
   } catch (e) {
@@ -208,32 +282,60 @@ const SETUP_STEPS = {
   local: ['lean-solana prove setup --runner local   (runs packages/prove/docker/install.sh: ~41 min, ~16 GB)'],
   docker: [
     'start Docker (Docker Desktop on Windows/macOS)',
-    `lean-solana prove setup --runner docker   (builds ${IMAGE} from packages/prove/docker/Dockerfile.aeneas)`,
-    `or: lean-solana prove setup --runner docker --image <registry>/${IMAGE}   (pull a pre-warmed image instead)`,
+    isPinned(IMAGE) ? `lean-solana prove setup --runner docker   (pulls ${IMAGE})`
+      : `lean-solana prove setup --runner docker   (builds ${IMAGE} from packages/prove/docker/Dockerfile.aeneas, ~41 min)`,
+    `or: lean-solana prove setup --runner docker --image <ref>   (pull an image you trust instead)`,
   ],
 };
 
-/** Report which runners are ready and the exact steps for the ones that are not. */
-export function doctor() {
+// The stake-pool case study peaked at 3.1 GB RSS in a 4 GB WSL (SPIKE-CHECKS.md G3); below this a run may be OOM-killed.
+export const MIN_AVAILABLE_BYTES = 3 * 1024 ** 3;
+
+/** The `memory:` line (and a warning below MIN_AVAILABLE_BYTES) for `bytes` available; unknown when unparsable. */
+export function memoryLines(bytes, where) {
+  if (!Number.isFinite(bytes) || bytes <= 0) return [`memory: unknown (${where})`];
+  return [`memory: ${(bytes / 1e9).toFixed(1)} GB available (${where})`,
+    ...(bytes < MIN_AVAILABLE_BYTES ? ['warning: a prove run can peak near 3 GB; close other programs or the run may be killed for lack of memory'] : [])];
+}
+
+/** Report which runners are ready, the memory they have, and the exact steps for the ones that are not. */
+export function doctor({ probe, digest = PREBUILT_IMAGE_DIGEST, freemem = os.freemem } = {}) {
   const lines = [`node ${process.version} on ${process.platform}`];
   const candidates = process.platform === 'win32' ? ['wsl', 'docker'] : ['local', 'docker'];
   let any = null;
   for (const r of candidates) {
-    const ok = detectRunner(r) === r;
+    const ok = detectRunner(r, probe) === r;
     lines.push(`${r.padEnd(6)} ${ok ? 'ready' : 'not set up'}${ok && r !== 'docker' ? ' (unisolated: use docker for crates you did not write)' : ''}`);
     if (ok) any ??= r;
     else lines.push(...SETUP_STEPS[r].map((s) => `         ${s}`));
+  }
+  lines.push(digest ? `prebuilt image: ghcr.io/kaylum54/leansvm-prove@${digest}`
+    : `prebuilt image: no prebuilt image pinned yet; setup --runner docker builds ${LOCAL_IMAGE} locally`);
+  if (any && any !== 'docker') {
+    const m = /^(\d+)\s*$/m.exec((probe?.bash ?? bash)(any, "awk '/MemAvailable/{print $2}' /proc/meminfo").out ?? '');
+    lines.push(...memoryLines(m ? Number(m[1]) * 1024 : NaN, `${any}, MemAvailable`));
+  } else {
+    lines.push(...memoryLines(freemem(), 'this host'));
   }
   lines.push(any ? `prove will use: ${any}` : 'no runner is ready; follow one of the setups above');
   return { exitCode: any ? 0 : 2, text: lines.join('\n') };
 }
 
-/** Install the toolchain (wsl/local) or build or pull the image (docker). Streams output. */
-export function setup({ runner = process.platform === 'win32' ? 'wsl' : 'local', image } = {}) {
+/**
+ * Install the toolchain (wsl/local) or get the image (docker): pull `image` when given or when `target` is
+ * digest-pinned, else build `target` locally. Streams output.
+ */
+export function setup({ runner = process.platform === 'win32' ? 'wsl' : 'local', image, target = IMAGE, spawn = spawnSync } = {}) {
   if (runner === 'docker') {
-    const args = image ? ['pull', image] : ['build', '-f', path.join(PKG, 'docker', 'Dockerfile.aeneas'), '-t', IMAGE, path.join(PKG, 'docker')];
-    let r = spawnSync('docker', args, { stdio: 'inherit' });
-    if (image && r.status === 0) r = spawnSync('docker', ['tag', image, IMAGE], { stdio: 'inherit' });
+    const docker = (args) => spawn('docker', args, { stdio: 'inherit' });
+    const from = image ?? (isPinned(target) ? target : null);
+    if (!from) return docker(['build', '-f', path.join(PKG, 'docker', 'Dockerfile.aeneas'), '-t', target, path.join(PKG, 'docker')]).status ?? 2;
+    let r = docker(['pull', from]);
+    if (r.status === 0 && from !== target) {
+      // Docker cannot tag to a digest reference, so a pinned default is selected by env instead.
+      if (isPinned(target)) console.log(`pulled ${from}; set LEANSVM_PROVE_IMAGE=${from} to use it`);
+      else r = docker(['tag', from, target]);
+    }
     return r.status ?? 2;
   }
   const r = bash(runner, fs.readFileSync(path.join(PKG, 'docker', 'install.sh'), 'utf8').replace(/\r/g, ''));

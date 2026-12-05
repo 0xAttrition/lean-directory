@@ -10,7 +10,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const PKG = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const IMAGE = process.env.LEANSVM_PROVE_IMAGE ?? 'leansvm-prove:bdd300b';
+// Set to 'sha256:<64 hex>' once .github/workflows/publish-prove-image.yml has published the image.
+// Published 5 Dec 2026 by publish-prove-image.yml (run 47476455774) from Dockerfile.aeneas.
+export const PREBUILT_IMAGE_DIGEST = 'sha256:4d7cc65964bec47a6120a5a02a3e34c0e063b7bc6d9546afa998b0b303281559';
+export const LOCAL_IMAGE = 'leansvm-prove:bdd300b';
+/** The image prove runs: LEANSVM_PROVE_IMAGE, else the pinned GHCR digest, else the locally built tag. */
+export const imageFor = (digest = PREBUILT_IMAGE_DIGEST, env = process.env) =>
+  env.LEANSVM_PROVE_IMAGE ?? (digest ? `ghcr.io/kaylum54/leansvm-prove@${digest}` : LOCAL_IMAGE);
+export const IMAGE = imageFor();
+export const isPinned = (ref) => /@sha256:[0-9a-f]{64}$/.test(ref);
 export const WSL_DISTRO = process.env.LEANSVM_PROVE_WSL_DISTRO ?? 'Ubuntu';
 export const IMAGE_HOME = '/opt/leansvm-prove';
 
@@ -55,8 +63,16 @@ export function buildTargets(meta, allow) {
 export const BUILD_TARGET_CHECK =`const bad = (${buildTargets})(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')), ${JSON.stringify(BUILD_SCRIPT_ALLOW)});
 if (bad.length) { console.log('@@REFUSED@@ ' + bad.join('; ')); process.exit(3); }`;
 
-/** Bash for the translate stage: copy the staged crate, run Charon, write the LLBC to `out`. */
-export function translateScript({ src, out, home, features, defaultFeatures, llbc }) {
+/**
+ * Bash for the translate stage: copy the staged tree, run Charon in the target crate (`targetRel` inside the
+ * staged workspace), write the LLBC to `out`. `includes` are the Rust names of the staged path-dependency
+ * crates: Charon translates their bodies instead of leaving them as axioms (SPIKE-CHECKS Q6).
+ */
+export function translateScript({ src, out, home, features, defaultFeatures, llbc, targetRel = '.', includes = [] }) {
+  if (targetRel !== '.' && (!/^[A-Za-z0-9_./-]+$/.test(targetRel) || targetRel.split('/').some((s) => s === '..' || s === '' || s === '.'))) {
+    throw new Error(`bad staged crate path "${targetRel}"`);
+  }
+  for (const c of includes) if (!/^[A-Za-z_]\w*$/.test(c)) throw new Error(`bad crate name "${c}"`);
   const cargoArgs = [];
   if (features.length) cargoArgs.push('--features', features.join(','));
   if (!defaultFeatures) cargoArgs.push('--no-default-features');
@@ -75,14 +91,14 @@ export function translateScript({ src, out, home, features, defaultFeatures, llb
     'test -x "$TC/bin/cargo"',
     'export PATH="$TC/bin:$PATH"',
     `cp -r ${q(src)}/. "$W"/`,
-    'cd "$W"',
+    targetRel === '.' ? 'cd "$W"' : `cd "$W"/${q(targetRel)}`,
     // No build scripts or proc macros anywhere in the resolved graph (cargo metadata runs neither).
     // Offline: a dependency that is not already present fails here, before anything is compiled.
     '"$TC/bin/cargo" metadata --format-version 1 --offline --all-features > "$D/meta.json"',
     `node -e ${q(BUILD_TARGET_CHECK)} "$D/meta.json"`,
     'rm "$D/meta.json"',
     'echo "@@CHARON_VERSION@@ $(charon version)"',
-    `charon cargo --preset=aeneas --dest-file "$D/${llbc}"${cargoArgs.length ? ` -- ${cargoArgs.map(q).join(' ')}` : ''}`,
+    `charon cargo --preset=aeneas${includes.map((c) => ` --include ${q(c)}`).join('')} --dest-file "$D/${llbc}"${cargoArgs.length ? ` -- ${cargoArgs.map(q).join(' ')}` : ''}`,
     `mkdir -p ${q(out)}`,
     `cp "$D/${llbc}" ${q(out)}/${llbc}`,
     'rm -rf "$W" "$D"',
@@ -90,9 +106,9 @@ export function translateScript({ src, out, home, features, defaultFeatures, llb
 }
 
 /** Arguments for check-stage.mjs. */
-export function checkArgs({ pkg, llbc, obligationsFile, specs, proofs, home }) {
+export function checkArgs({ pkg, llbc, obligationsFile, specs, proofs, specFile, home }) {
   return [`${pkg}/src/check-stage.mjs`, '--home', home, '--llbc', llbc, '--obligations', `@${obligationsFile}`,
-    '--specs', specs.join(','), ...(proofs ? ['--proofs', proofs] : [])];
+    '--specs', specs.join(','), ...(proofs ? ['--proofs', proofs] : []), ...(specFile ? ['--spec-file', specFile] : [])];
 }
 
 /** docker run args for the translate container: no network, only the staged crate (read-only) and the LLBC out dir. */
@@ -102,14 +118,19 @@ export function dockerTranslateArgs(stage) {
     IMAGE, 'bash', '-l', '-s'];
 }
 
-/** docker run args for the check container: no network, the LLBC dir, prove package, specs and proofs, all read-only. */
-export function dockerCheckArgs({ stage, llbcName, specs, proofs }) {
+/**
+ * docker run args for the check container: no network, the LLBC dir, prove package, specs, proofs and the
+ * staged author spec file (`specFile`, the copy the host hashed), all read-only.
+ */
+export function dockerCheckArgs({ stage, llbcName, specs, proofs, specFile }) {
   const mounts = ['-v', `${toDockerPath(path.join(stage, 'llbc'))}:/in:ro`, '-v', `${toDockerPath(PKG)}:/opt/prove:ro`];
   const inSpecs = specs.map((s, i) => { mounts.push('-v', `${toDockerPath(s)}:/specs/${i}:ro`); return `/specs/${i}`; });
   if (proofs) mounts.push('-v', `${toDockerPath(proofs)}:/proofs:ro`);
   mounts.push('-v', `${toDockerPath(path.join(stage, 'obligations.json'))}:/obligations.json:ro`);
+  if (specFile) mounts.push('-v', `${toDockerPath(specFile)}:/custom-spec.lean:ro`);
   return ['run', '--rm', '--network', 'none', ...mounts, IMAGE, 'node',
-    ...checkArgs({ pkg: '/opt/prove', llbc: `/in/${llbcName}`, obligationsFile: '/obligations.json', specs: inSpecs, proofs: proofs && '/proofs', home: IMAGE_HOME })];
+    ...checkArgs({ pkg: '/opt/prove', llbc: `/in/${llbcName}`, obligationsFile: '/obligations.json', specs: inSpecs, proofs: proofs && '/proofs',
+      specFile: specFile && '/custom-spec.lean', home: IMAGE_HOME })];
 }
 
 function exec(cmd, args, input) {
@@ -135,38 +156,54 @@ export function detectRunner(requested = process.env.LEANSVM_PROVE_RUNNER, probe
   return order.find(ready) ?? null;
 }
 
-export function imageDigest() {
-  const r = exec('docker', ['image', 'inspect', '--format', '{{.Id}}', IMAGE]);
-  return r.status === 0 ? r.out.trim() : null;
+/** What the receipt records for the image: the digest reference itself when pinned, else the local image id. */
+export function imageDigest(image = IMAGE, execFn = exec) {
+  const r = execFn('docker', ['image', 'inspect', '--format', '{{.Id}}', image]);
+  if (r.status !== 0) return null;
+  return isPinned(image) ? image : r.out.trim();
+}
+
+// At most one heavy stage at a time per machine on WSL and local runners, which share ~/.leansvm-prove/ws.
+// The kernel drops a flock when its holder dies, so a killed run never leaves a stale lock.
+export const WS_LOCK = 'exec 9>"$HOME/.leansvm-prove/ws.lock"\nflock -w 3600 9 || { echo "prove: waited an hour for ~/.leansvm-prove/ws.lock"; exit 75; }';
+
+/** Bash for the translate stage on a WSL or local runner. */
+export function hostTranslateScript(runner, { stage, ...opts }) {
+  const p = runner === 'wsl' ? toWslPath : (x) => x;
+  return `${WS_LOCK}\n${translateScript({ src: p(path.join(stage, 'crate')), out: p(path.join(stage, 'llbc')), home: '$HOME/.leansvm-prove', ...opts })}`;
+}
+
+/** Bash for the check stage on a WSL or local runner. */
+export function hostCheckScript(runner, { stage, llbcName, specs, proofs, specFile }) {
+  const p = runner === 'wsl' ? toWslPath : (x) => x;
+  const args = checkArgs({ pkg: p(PKG), llbc: p(path.join(stage, 'llbc', llbcName)), obligationsFile: p(path.join(stage, 'obligations.json')),
+    specs: specs.map(p), proofs: proofs && p(proofs), specFile: specFile && p(specFile), home: '$HOME/.leansvm-prove' });
+  return `${WS_LOCK}\nexport PATH=$HOME/.elan/bin:$PATH\nnode ${args.map((a) => (a.startsWith('$HOME') ? `"${a}"` : q(a))).join(' ')}`;
 }
 
 /**
  * Translate stage. `stage` is a host directory holding the staged crate under `crate/`; the LLBC lands in
  * `stage/llbc/`. Returns { status, out, charon }.
  */
-export function runTranslate(runner, { stage, features, defaultFeatures, llbc }) {
+export function runTranslate(runner, { stage, ...opts }) {
   let r;
   if (runner === 'docker') {
-    const script = translateScript({ src: '/src', out: '/out', home: IMAGE_HOME, features, defaultFeatures, llbc });
+    const script = translateScript({ src: '/src', out: '/out', home: IMAGE_HOME, ...opts });
     r = exec('docker', dockerTranslateArgs(stage), script);
   } else {
-    const p = runner === 'wsl' ? toWslPath : (x) => x;
-    r = bash(runner, translateScript({ src: p(path.join(stage, 'crate')), out: p(path.join(stage, 'llbc')), home: '$HOME/.leansvm-prove', features, defaultFeatures, llbc }));
+    r = bash(runner, hostTranslateScript(runner, { stage, ...opts }));
   }
   const charon = /@@CHARON_VERSION@@ (.*)/.exec(r.out)?.[1]?.trim() ?? null;
   return { ...r, charon };
 }
 
 /** Check stage. Returns { status, out, result } where `result` is check-stage's JSON or null. */
-export function runCheck(runner, { stage, llbcName, specs, proofs }) {
+export function runCheck(runner, { stage, llbcName, specs, proofs, specFile }) {
   let r;
   if (runner === 'docker') {
-    r = exec('docker', dockerCheckArgs({ stage, llbcName, specs, proofs }));
+    r = exec('docker', dockerCheckArgs({ stage, llbcName, specs, proofs, specFile }));
   } else {
-    const p = runner === 'wsl' ? toWslPath : (x) => x;
-    const args = checkArgs({ pkg: p(PKG), llbc: p(path.join(stage, 'llbc', llbcName)), obligationsFile: p(path.join(stage, 'obligations.json')),
-      specs: specs.map(p), proofs: proofs && p(proofs), home: '$HOME/.leansvm-prove' });
-    r = bash(runner, `export PATH=$HOME/.elan/bin:$PATH\nnode ${args.map((a) => (a.startsWith('$HOME') ? `"${a}"` : q(a))).join(' ')}`);
+    r = bash(runner, hostCheckScript(runner, { stage, llbcName, specs, proofs, specFile }));
   }
   const m = /@@PROVE_RESULT@@ (.*)/.exec(r.out);
   return { ...r, result: m ? JSON.parse(m[1]) : null };

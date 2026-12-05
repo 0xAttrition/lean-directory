@@ -18,6 +18,7 @@ Formal Lean 4 model of Solana Virtual Machine (SVM) account ownership, rent exem
 | Account ownership (data) | `mutateAccountData` | `callerProgram = acct.owner` | `non_owner_cannot_mutate_data` |
 | Read-only immutability | `mutateAccountData` | `acct.isWritable = true` | `readonly_account_immutable` |
 | Executable immutability | `debitCreditTransfer`, `mutateAccountData` | `acct.executable = false` | `transfer_rejects_executable`, `executable_account_immutable` |
+| u64 lamport transfer (`lean-solana prove` family `svm-transfer`) | `transferLamports` | `debitCreditTransfer` plus `fromAcct.pubkey ≠ toAcct.pubkey` and `toAcct.lamports + amount ≤ u64Max` | `transferLamports_refines`, `transferLamports_conserves`, `transferLamports_rejects_self`, `transferLamports_rejects_overflow` |
 | CPI signer non-escalation | `cpiInvoke` | Callee `isSigner = true` requires caller `isSigner = true` | `cpi_no_signer_escalation` |
 | CPI writable non-escalation | `cpiInvoke` | Callee `isWritable = true` requires caller `isWritable = true` | `cpi_no_writable_escalation` |
 
@@ -33,7 +34,7 @@ Formula: `rentExemptMinimum(dataLen) = (128 + dataLen) * 3480 * 2 = (128 + dataL
 
 ## Theorem Index
 
-All 19 public theorems are proven in Lean 4 core without `sorry` or custom axioms.
+All 24 public theorems are proven in Lean 4 core without `sorry` or custom axioms.
 
 | FQN | File | Statement |
 | --- | --- | --- |
@@ -56,6 +57,11 @@ All 19 public theorems are proven in Lean 4 core without `sorry` or custom axiom
 | `SvmModel.Execution.cpi_no_writable_escalation` | `SvmModel/Execution.lean` | `cpiInvoke caller callee = some granted → granted.isWritable = true → caller.isWritable = true` |
 | `SvmModel.Execution.runIx_conserves_total_lamports` | `SvmModel/Execution.lean` | `runIx accounts ix = some accounts' → totalLamports accounts' = totalLamports accounts` |
 | `SvmModel.Execution.batch_conserves_total_lamports` | `SvmModel/Execution.lean` | `runIxBatch accounts ixs = some accounts' → totalLamports accounts' = totalLamports accounts` |
+| `SvmModel.Transfer.transferLamports_refines` | `SvmModel/Transfer.lean` | `transferLamports ... = some r → debitCreditTransfer ... = some r` |
+| `SvmModel.Transfer.transferLamports_of_model` | `SvmModel/Transfer.lean` | `fromAcct.pubkey ≠ toAcct.pubkey → toAcct.lamports + amount ≤ u64Max → transferLamports ... = debitCreditTransfer ...` |
+| `SvmModel.Transfer.transferLamports_conserves` | `SvmModel/Transfer.lean` | `transferLamports ... = some (from', to') → from'.lamports + to'.lamports = fromAcct.lamports + toAcct.lamports` |
+| `SvmModel.Transfer.transferLamports_rejects_self` | `SvmModel/Transfer.lean` | `fromAcct.pubkey = toAcct.pubkey → transferLamports ... = none` |
+| `SvmModel.Transfer.transferLamports_rejects_overflow` | `SvmModel/Transfer.lean` | `u64Max < toAcct.lamports + amount → transferLamports ... = none` |
 
 ## Usage
 

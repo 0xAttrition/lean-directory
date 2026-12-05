@@ -126,6 +126,10 @@
           "description": "Optional directory of builder-written Lean refinement proofs, relative to the repository root.",
           "maxLength": 200
         },
+        "customSpecPath": {
+          "$ref": "#/$defs/leanFile",
+          "description": "Author-supplied Lean spec file (lean-solana prove --spec-file), relative to the repository root. Required exactly when the refinements use author.<op> specs, which cannot be mixed with Lean Directory specs."
+        },
         "refinements": {
           "type": "array",
           "minItems": 1,
@@ -167,6 +171,11 @@
     "hash": {
       "type": "string",
       "pattern": "^[0-9a-f]{64}$"
+    },
+    "leanFile": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*(/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*\\.lean$",
+      "maxLength": 200
     },
     "refinementRequest": {
       "type": "object",
@@ -405,6 +414,23 @@
             "sourceSha256": {
               "$ref": "#/$defs/hash",
               "description": "verification.sourceSha256 from the prove receipt."
+            },
+            "customSpec": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "path",
+                "sha256"
+              ],
+              "description": "Present exactly when the input names proof.customSpecPath: that path and the sha256 of the bytes lean-solana prove linted and checked (receipt customSpec.sha256). The theorems state what this file says; Lean Directory did not write or review it.",
+              "properties": {
+                "path": {
+                  "$ref": "#/$defs/leanFile"
+                },
+                "sha256": {
+                  "$ref": "#/$defs/hash"
+                }
+              }
             },
             "buildConfig": {
               "type": "object",

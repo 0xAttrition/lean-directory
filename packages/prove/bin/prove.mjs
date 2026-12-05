@@ -10,6 +10,7 @@ const USAGE = `usage:
   lean-solana prove <crate-dir> --spec <slug[,slug]> [--json] [--proofs <dir>]
                     [--features <list>] [--no-default-features] [--wrappers <anchor-dir>]
                     [--emit-attestation <path>] [--runner wsl|local|docker]
+  lean-solana prove <crate-dir> --spec-file <spec.lean> --spec author.<op>=<rust::path>[,...] --proofs <dir> [...]
   lean-solana prove doctor
   lean-solana prove setup [--runner wsl|local|docker] [--image <ref>]
   lean-solana audit-annotations <dir> [--json]`;
@@ -23,6 +24,7 @@ export function parseArgs(argv) {
     else if (a === '--no-default-features') o.noDefaultFeatures = true;
     else if (a === '--spec') o.spec = next();
     else if (a === '--proofs') o.proofs = next();
+    else if (a === '--spec-file') o.specFile = next();
     else if (a === '--features') o.features.push(next());
     else if (a === '--wrappers') o.wrappers = next();
     else if (a === '--emit-attestation') o.emitAttestation = next();
@@ -35,11 +37,18 @@ export function parseArgs(argv) {
   return o;
 }
 
-function human(receipt) {
-  const lines = receipt.obligations.map((o) => `${o.status.padEnd(13)} ${o.spec.padEnd(22)} ${o.function}${o.reason ? `\n${o.reason.split('\n').filter((l) => l.startsWith('⊢') || l.startsWith(' ') || l.startsWith('not certified') || l.startsWith('the theorem')).slice(0, 8).map((l) => `    ${l}`).join('\n')}` : ''}`);
+const secs = (ms) => (ms === null ? '-' : `${(ms / 1000).toFixed(1)}s`);
+
+export function human(receipt) {
+  const lines = receipt.obligations.map((o) => `${o.status.padEnd(13)} ${o.spec.padEnd(22)} ${o.function}${o.counterexample ? `\n    ${o.counterexample.summary}` : ''}${o.reason ? `\n${o.reason.split('\n').filter((l) => l.startsWith('⊢') || l.startsWith(' ') || l.startsWith('not certified') || l.startsWith('the theorem')).slice(0, 8).map((l) => `    ${l}`).join('\n')}` : ''}`);
   for (const e of receipt.coverage.wrapperLintErrors) lines.push(`wrapper lint: ${e}`);
   const v = receipt.verification;
+  const kr = v.kernelReplay;
   lines.push(`axioms: ${v.axioms.join(', ') || 'none'}; sorry: ${v.sorryCount}; custom axioms: ${v.customAxiomCount}; lake exit ${v.lakeBuildExitCode}; runner ${receipt.runner}`);
+  lines.push(`kernel replay: ${kr ? `${kr.ok ? 'passed' : `failed (exit ${kr.exitCode})`}, ${kr.tool} over ${kr.modules.length} modules` : 'not run'}`);
+  const t = receipt.timings;
+  lines.push(`timings: translate ${secs(t.translateMs)}, aeneas ${secs(t.aeneasMs)}, lake ${secs(t.lakeMs)}, audit ${secs(t.auditMs)}, replay ${secs(t.replayMs)}, total ${secs(t.totalMs)}`);
+  if (receipt.customSpec) lines.push(`author spec ${receipt.customSpec.file} sha256 ${receipt.customSpec.sha256.slice(0, 12)}: what was proved is what that file states (not a Lean Directory spec)`);
   lines.push(receipt.ok ? 'all obligations proven' : 'not proven');
   return lines.join('\n');
 }
@@ -60,7 +69,7 @@ export async function main(argv = process.argv.slice(2)) {
   }
   if (!cmd || !o.spec) { console.error(USAGE); return 1; }
   const r = proveProgram(cmd, { spec: o.spec, features: o.features, noDefaultFeatures: o.noDefaultFeatures, proofs: o.proofs,
-    runner: o.runner, wrappers: o.wrappers, emitAttestation: o.emitAttestation });
+    runner: o.runner, wrappers: o.wrappers, emitAttestation: o.emitAttestation, specFile: o.specFile });
   if (r.error) { console.error(`prove: ${r.error}`); return r.exitCode; }
   console.log(o.json ? JSON.stringify(r.receipt, null, 2) : human(r.receipt));
   return r.exitCode;

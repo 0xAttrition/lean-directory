@@ -40,7 +40,7 @@ All seven Lean libraries pin `leanprover/lean4:v4.36.0` in `lean-toolchain`, use
 
 ## `packages/prove` (`@leansvm/prove`)
 - `bin/prove.mjs` (bin `leansvm-prove`, also `lean-solana prove` and `lean-solana audit-annotations`): `prove <crateDir> --spec <slug>`, `prove doctor`, `prove setup`.
-- It checks that plain-Rust logic functions refine a Lean Directory spec (`SPECS`: six VaultSpecs obligations and two ShareMath obligations). Charon and Aeneas translate the crate; the Lean kernel checks one refinement theorem per obligation. Charon, Aeneas, the Aeneas std-function models, the Lean kernel and the Anchor glue around the checked functions are trusted. The Aeneas Lean library needs Mathlib, which the receipt records.
+- It checks that plain-Rust logic functions refine a Lean Directory spec (`SPECS`: six VaultSpecs, two ShareMath, three AmmMath constant-product, eleven SPL Stake Pool and one `svm-transfer` obligation). `--spec-file <spec.lean> --spec author.<op>=<rust::path>` proves a function against a statement the crate author writes in `namespace CustomSpec`; the receipt labels it as the author's statement. Charon and Aeneas translate the crate; the Lean kernel checks one refinement theorem per obligation. Charon, Aeneas, the Aeneas std-function models, the Lean kernel and the Anchor glue around the checked functions are trusted. The Aeneas Lean library needs Mathlib, which the receipt records.
 - Exit codes: `0` every obligation proven and the wrapper lint is clean, `1` a failure or invalid input, `2` no toolchain. Live pipeline tests run only with `LEANSVM_PROVE_LIVE=1`.
 
 ## `packages/mcp` (`@leansvm/mcp`)

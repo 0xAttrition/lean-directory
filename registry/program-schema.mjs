@@ -127,6 +127,10 @@ export const PROGRAM_SCHEMA = {
           "description": "Optional directory of builder-written Lean refinement proofs, relative to the repository root.",
           "maxLength": 200
         },
+        "customSpecPath": {
+          "$ref": "#/$defs/leanFile",
+          "description": "Author-supplied Lean spec file (lean-solana prove --spec-file), relative to the repository root. Required exactly when the refinements use author.<op> specs, which cannot be mixed with Lean Directory specs."
+        },
         "refinements": {
           "type": "array",
           "minItems": 1,
@@ -168,6 +172,11 @@ export const PROGRAM_SCHEMA = {
     "hash": {
       "type": "string",
       "pattern": "^[0-9a-f]{64}$"
+    },
+    "leanFile": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]*(/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*\\.lean$",
+      "maxLength": 200
     },
     "refinementRequest": {
       "type": "object",
@@ -407,6 +416,23 @@ export const PROGRAM_SCHEMA = {
               "$ref": "#/$defs/hash",
               "description": "verification.sourceSha256 from the prove receipt."
             },
+            "customSpec": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "path",
+                "sha256"
+              ],
+              "description": "Present exactly when the input names proof.customSpecPath: that path and the sha256 of the bytes lean-solana prove linted and checked (receipt customSpec.sha256). The theorems state what this file says; Lean Directory did not write or review it.",
+              "properties": {
+                "path": {
+                  "$ref": "#/$defs/leanFile"
+                },
+                "sha256": {
+                  "$ref": "#/$defs/hash"
+                }
+              }
+            },
             "buildConfig": {
               "type": "object",
               "additionalProperties": false,
@@ -446,7 +472,11 @@ export const CI_ONLY_FIELDS = [
   'theoremCount', 'theoremNames', 'theorem', 'sorryCount', 'customAxiomCount', 'axioms', 'sourceSha256',
   'mathlibRev', 'obligations', 'ciReproduced', 'reproducedAt', 'ciRunId', 'ciRunUrl', 'verifierCommit', 'status', 'verified',
   'provenFunctions', 'reproduceCmd', 'executableHash', 'onChainHash', 'deployment', 'lastDeploySlot',
+  'customSpec', 'customSpecSha256', 'specSha256',
 ];
+
+/** True for an author-supplied spec slug (`author.<op>`). No Lean Directory spec or family uses that prefix. */
+export const isAuthorSpec = (slug) => typeof slug === 'string' && slug.startsWith('author.');
 
 const typeOf = (v) => (v === null ? 'null' : Array.isArray(v) ? 'array' : Number.isInteger(v) ? 'integer' : typeof v);
 
@@ -524,7 +554,19 @@ export function validateProgramInput(input, { fileName } = {}) {
   if (typeof input?.repository?.subDir === 'string' && typeof input?.proof?.crateDir === 'string' && sub !== '.' && crate !== sub && !crate.startsWith(`${sub}/`)) {
     errors.push('$.proof.crateDir must be inside $.repository.subDir (the build only sees that directory)');
   }
+  errors.push(...authorSpecErrors(input?.proof, '$.proof'));
   return { ok: errors.length === 0, errors };
+}
+
+// Author specs are all-or-none: in a mixed run an author file could redefine names a Lean Directory statement uses.
+function authorSpecErrors(proof, at) {
+  const refs = Array.isArray(proof?.refinements) ? proof.refinements : [];
+  const authored = refs.filter((r) => isAuthorSpec(r?.spec)).length;
+  const errors = [];
+  if (authored && authored !== refs.length) errors.push(`${at}.refinements mixes author.* specs with Lean Directory specs; attest them separately`);
+  if (authored && proof.customSpecPath === undefined) errors.push(`${at}.customSpecPath is required for author.* specs`);
+  if (!authored && proof?.customSpecPath !== undefined) errors.push(`${at}.customSpecPath is only for author.* specs`);
+  return errors;
 }
 
 // cargoArgs grammar: each of --features <list>, --no-default-features, --locked at most once.
@@ -573,6 +615,10 @@ export function validateProgramRecord(record) {
     if (!hit) errors.push(`no theorem for ${r.function} refining ${r.spec}`);
   }
   if (prove.refinements.length !== input.proof.refinements.length) errors.push('$.prove.refinements must cover exactly the requested refinements');
+  errors.push(...authorSpecErrors(input.proof, '$.input.proof'));
+  const specPath = input.proof.customSpecPath;
+  if ((specPath === undefined) !== (prove.customSpec === undefined)) errors.push('$.prove.customSpec must be present exactly when $.input.proof.customSpecPath is');
+  else if (specPath !== undefined && prove.customSpec.path !== specPath) errors.push('$.prove.customSpec.path does not match $.input.proof.customSpecPath');
   return { ok: errors.length === 0, errors };
 }
 
@@ -613,6 +659,11 @@ export function buildProgramRecord(input, { prove, build, deployment, logicFeatu
   const tc = prove.toolchains ?? {};
   if (typeof v.sourceSha256 !== 'string' || !/^[0-9a-f]{64}$/.test(v.sourceSha256)) throw new Error('prove receipt has no verification.sourceSha256');
   if (typeof tc.mathlibRev !== 'string' || !tc.mathlibRev) throw new Error('prove receipt has no toolchains.mathlibRev');
+  // The spec hash comes only from the receipt (the bytes prove checked); the path only from the input.
+  const specPath = input.proof.customSpecPath;
+  const cs = prove.customSpec;
+  if (specPath !== undefined && !(typeof cs?.sha256 === 'string' && /^[0-9a-f]{64}$/.test(cs.sha256))) throw new Error('prove receipt has no customSpec.sha256 for the author spec file');
+  if (specPath === undefined && cs !== undefined) throw new Error('prove receipt checked an author spec file the attestation does not name');
   const record = {
     schemaVersion: 2,
     input,
@@ -633,6 +684,7 @@ export function buildProgramRecord(input, { prove, build, deployment, logicFeatu
       axioms: v.axioms,
       sourceSha256: v.sourceSha256,
       buildConfig: want,
+      ...(specPath !== undefined ? { customSpec: { path: specPath, sha256: cs.sha256 } } : {}),
     },
   };
   const recordCheck = validateProgramRecord(record);

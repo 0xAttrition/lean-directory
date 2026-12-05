@@ -5,7 +5,7 @@
 // Zero dependencies, Worker-safe, no apps/workbench imports. Every network call goes through the
 // injected fetchImpl so callers can add budgets and tests can mock it.
 import { decodeBase58, encodeBase58 } from '../packages/mint-proof/src/index.mjs';
-import { programEntry } from './program-schema.mjs';
+import { isAuthorSpec, programEntry } from './program-schema.mjs';
 
 export const STATUS = Object.freeze({
   PROOFS_AT_COMMIT: 'build-verified, proofs-at-commit',
@@ -329,7 +329,8 @@ function attestationView(entry) {
     ciReproduced: !!record,
     name: input.name,
     repository: input.repository,
-    proof: { method: input.proof.method, crateDir: input.proof.crateDir, requested: input.proof.refinements },
+    proof: { method: input.proof.method, crateDir: input.proof.crateDir, requested: input.proof.refinements,
+      ...(input.proof.customSpecPath !== undefined ? { customSpecPath: input.proof.customSpecPath } : {}) },
     coverage: input.coverage ?? { outOfScope: [] },
   };
   if (record) {
@@ -343,6 +344,7 @@ function attestationView(entry) {
       customAxiomCount: p.customAxiomCount,
       axioms: p.axioms,
       sourceSha256: p.sourceSha256,
+      ...(p.customSpec ? { customSpec: p.customSpec } : {}),
     });
   }
   return view;
@@ -394,12 +396,15 @@ export async function getProgramStatus(cfg) {
 
   const { status, binding } = decideStatus({ provider, chain, entry });
   const record = entry?.record;
-  const proven = record
-    ? [`CI reproduced Lean 4 refinement theorems ${record.prove.refinements.map((r) => `${r.theorem} (${r.function} refines ${r.spec})`).join(', ')} at commit ${record.input.repository.commit.slice(0, 12)} (0 sorry, 0 custom axioms)`]
-    : [];
-  const statusSummary = status === STATUS.PROOFS_AT_COMMIT
-    ? `The deployed bytecode matches the CI build of the attested commit and config, unchanged since that run; ${record.prove.refinements.length} refinement(s) of ${scopeText(record.prove.refinements)} reproduced in the same run.`
-    : SUMMARIES[status];
+  // A valid record with author.* specs always carries customSpec (validateProgramRecord), so one branch covers it.
+  const cs = record?.prove.customSpec;
+  const at = record && `at commit ${record.input.repository.commit.slice(0, 12)} (0 sorry, 0 custom axioms)`;
+  const proven = !record ? []
+    : cs ? [`CI reproduced Lean 4 theorems ${record.prove.refinements.map((r) => `${r.theorem} (${r.function}, ${r.spec})`).join(', ')} ${at}. Each states what the author-supplied spec file ${cs.path} (sha256 ${cs.sha256}) says; read that file to see what was proved.`]
+    : [`CI reproduced Lean 4 refinement theorems ${record.prove.refinements.map((r) => `${r.theorem} (${r.function} refines ${r.spec})`).join(', ')} ${at}`];
+  const statusSummary = status !== STATUS.PROOFS_AT_COMMIT ? SUMMARIES[status]
+    : cs ? `Author-supplied spec, not a Lean Directory spec: the deployed bytecode matches the CI build of the attested commit and config, unchanged since that run; ${record.prove.refinements.length} theorem(s) stating what spec file ${cs.path} (sha256 ${cs.sha256.slice(0, 12)}) says reproduced in the same run.`
+    : `The deployed bytecode matches the CI build of the attested commit and config, unchanged since that run; ${record.prove.refinements.length} refinement(s) of ${scopeText(record.prove.refinements)} reproduced in the same run.`;
   const { onChainHash, ...upgradeAuthority } = chain;
   return {
     httpStatus: 200,
@@ -427,7 +432,7 @@ export async function getProgramStatus(cfg) {
       upgradeAuthority,
       attestation: attestationView(entry),
       proven,
-      trusted: TRUSTED,
+      trusted: cs ? [...TRUSTED, `Author-supplied spec file ${cs.path} (sha256 ${cs.sha256}): written by the crate author, not reviewed by Lean Directory. Read the file to see what was proved.`] : TRUSTED,
       badgeUrl: `${publicOrigin}/v1/programs/${programId}/badge.svg`,
       checkedAt,
     },
@@ -491,6 +496,13 @@ export function badgeContent(body) {
     const mutable = body.upgradeAuthority?.mutable;
     const qualifier = mutable === false ? 'immutable' : mutable === true ? 'upgradeable' : 'mutability unknown';
     const fns = new Set(refinements.map((r) => r.function)).size;
+    // Author specs are never green or amber (those mean a Lean Directory spec); a missing hash shows nothing.
+    const cs = a.proof.customSpec;
+    if (cs !== undefined || refinements.some((r) => isAuthorSpec(r.spec))) {
+      return typeof cs?.sha256 === 'string' && /^[0-9a-f]{64}$/.test(cs.sha256)
+        ? { text: `${fns} fns meet author spec ${cs.sha256.slice(0, 8)} (${qualifier})`, color: COLORS.grey }
+        : { text: 'status unavailable', color: COLORS.grey };
+    }
     return {
       text: `${fns} fns refine ${scopeText(refinements)} (${a.proof.method}, ${qualifier})`,
       color: mutable === false ? COLORS.green : COLORS.amber,

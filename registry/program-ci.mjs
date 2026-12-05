@@ -129,7 +129,8 @@ export function validateDataDir(checkoutRoot, limits = LIMITS) {
 }
 
 const DEV_NULL = process.platform === 'win32' ? 'NUL' : '/dev/null';
-const pickEnv = (env) => Object.fromEntries(['PATH', 'HOME', 'SystemRoot', 'TEMP', 'TMP', 'DOCKER_HOST'].filter((k) => env[k] !== undefined).map((k) => [k, env[k]]));
+// LEANSVM_PROVE_RUNNER and LEANSVM_PROVE_IMAGE let the workflow pick the prove runner and pinned image.
+const pickEnv = (env) => Object.fromEntries(['PATH', 'HOME', 'SystemRoot', 'TEMP', 'TMP', 'DOCKER_HOST', 'LEANSVM_PROVE_RUNNER', 'LEANSVM_PROVE_IMAGE'].filter((k) => env[k] !== undefined).map((k) => [k, env[k]]));
 const SPARSE = 'registries.crates-io.protocol="sparse"';
 const LIB_KINDS = ['lib', 'cdylib', 'rlib', 'dylib', 'staticlib'];
 
@@ -203,6 +204,9 @@ export function reproducePlan(input, { work, verifierDir, repoUrl = input.reposi
   const crateDir = normPath(input.proof.crateDir);
   const logicRel = b.mountPath === '.' ? crateDir : crateDir === b.mountPath ? '.' : crateDir.startsWith(`${b.mountPath}/`) ? crateDir.slice(b.mountPath.length + 1) : null;
   if (logicRel === null) throw new Error('proof.crateDir must be inside repository.subDir, or the build cannot see it');
+  const specRel = input.proof.customSpecPath === undefined ? null : normPath(input.proof.customSpecPath);
+  const specFile = specRel && resolve(proveSrc, specRel);
+  if (specFile && !within(proveSrc, specFile)) throw new Error('proof.customSpecPath leaves the prove copy');
   const base = pickEnv(env);
   const gitEnv = { ...base, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: DEV_NULL, GIT_TERMINAL_PROMPT: '0', GIT_LFS_SKIP_SMUDGE: '1' };
   const scheme = new URL(repoUrl).protocol.replace(':', '');
@@ -277,10 +281,15 @@ export function reproducePlan(input, { work, verifierDir, repoUrl = input.reposi
     { name: 'executable hash', set: () => ({ executableHash: hashExecutable(join(out, 'deploy', `${lib}.so`)) }) },
     { name: 'prove copy untouched', argv: git(proveSrc, 'status', '--porcelain', '--ignored', '--untracked-files=all'), env: gitEnv, expect: '' },
     { name: 'prove copy at commit', argv: git(proveSrc, 'rev-parse', 'HEAD'), env: gitEnv, expect: commit },
+    ...(specRel ? [{ name: 'custom spec file', set: () => {
+      if (!walk(proveSrc, specRel)?.isFile()) fail(`${specRel} is not a regular file in the prove copy`);
+      return {};
+    } }] : []),
     {
       name: 'lean-solana prove',
       argv: (v) => ['node', join(verifierDir, 'packages/cli/bin/leansvm.mjs'), 'prove', join(proveSrc, crateDir), '--spec', specs, '--json',
-        ...(input.proof.proofPackagePath ? ['--proofs', join(proveSrc, normPath(input.proof.proofPackagePath))] : []), '--no-default-features',
+        ...(input.proof.proofPackagePath ? ['--proofs', join(proveSrc, normPath(input.proof.proofPackagePath))] : []),
+        ...(specFile ? ['--spec-file', specFile] : []), '--no-default-features',
         ...(v.logicFeatures.length ? ['--features', v.logicFeatures.join(',')] : [])],
       env: base,
       cwd: work,

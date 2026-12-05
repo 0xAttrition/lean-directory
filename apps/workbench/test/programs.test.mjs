@@ -1088,3 +1088,112 @@ describe('prove receipt contract (recorded live runs)', () => {
     assert.equal(sameReproduction(fresh, seal(i, otherSource)), false);
   });
 });
+
+describe('A3 author specs (--spec-file): all-or-none, sealed hash, never shown as a Lean Directory spec', () => {
+  const GREY = '#59636e';
+  const SHA = `c0ffee${'0'.repeat(58)}`;
+  const SPEC_PATH = 'specs/ledger_spec.lean';
+  const DEBIT = { function: 'ledger::debit', spec: 'author.debit' };
+  const authorInput = (proof = {}) => input({ proof: { method: 'aeneas-core-extract', crateDir: 'crates/vault-core', customSpecPath: SPEC_PATH, refinements: [DEBIT], ...proof } });
+  const authorProve = (customSpec = { file: 'ledger_spec.lean', sha256: SHA }) =>
+    proveJson({ obligations: [{ ...DEBIT, theorem: 'ProveBridge.ledger_debit_refines', status: 'proven' }], ...(customSpec ? { customSpec } : {}) });
+  const authorRecord = () => record(authorInput(), { prove: authorProve() });
+
+  it('attestation: author refinements need customSpecPath, cannot mix with Lean Directory specs, and the hash cannot be typed in', () => {
+    assert.deepEqual(validateProgramInput(authorInput()), { ok: true, errors: [] });
+    const errs = (i) => validateProgramInput(i).errors.join('\n');
+    assert.match(errs(authorInput({ refinements: [DEBIT, { function: 'vault_core::withdraw', spec: 'token-vault.withdraw' }] })), /mixes author\.\* specs with Lean Directory specs/);
+    assert.match(errs(authorInput({ customSpecPath: undefined })), /customSpecPath is required for author\.\* specs/);
+    assert.match(errs(input({ proof: { ...input().proof, customSpecPath: SPEC_PATH } })), /customSpecPath is only for author\.\* specs/);
+    for (const p of ['../spec.lean', '/abs/spec.lean', 'specs/spec.txt', './spec.lean', 'a//b.lean', 'specs/../../x.lean']) {
+      assert.match(errs(authorInput({ customSpecPath: p })), /customSpecPath has an invalid format/, p);
+    }
+    for (const typed of [{ customSpecSha256: SHA }, { customSpec: { path: SPEC_PATH, sha256: SHA } }, { specSha256: SHA }]) {
+      assert.match(errs(authorInput(typed)), /computed by CI/, Object.keys(typed)[0]);
+    }
+  });
+
+  it('sealing: the hash comes only from the receipt, the path only from the input, and the record checks both', () => {
+    const rec = authorRecord();
+    assert.deepEqual(rec.prove.customSpec, { path: SPEC_PATH, sha256: SHA });
+    assert.ok(validateProgramRecord(rec).ok);
+    assert.equal(record().prove.customSpec, undefined);
+    assert.throws(() => record(authorInput(), { prove: authorProve(null) }), /no customSpec\.sha256/);
+    assert.throws(() => record(authorInput(), { prove: authorProve({ sha256: 'XYZ' }) }), /no customSpec\.sha256/);
+    assert.throws(() => record(input(), { prove: proveJson({ customSpec: { file: 'ledger_spec.lean', sha256: SHA } }) }), /does not name/);
+    const bad = (edit) => { const r = structuredClone(rec); edit(r); return validateProgramRecord(r); };
+    assert.match(bad((r) => { delete r.prove.customSpec; }).errors.join(), /customSpec must be present exactly when/);
+    assert.match(bad((r) => { r.prove.customSpec.path = 'specs/other.lean'; }).errors.join(), /does not match \$\.input\.proof\.customSpecPath/);
+    assert.match(bad((r) => { r.prove.customSpec.sha256 = 'nothex'; }).errors.join(), /sha256 has an invalid format/);
+    const ld = structuredClone(record());
+    ld.prove.customSpec = { path: SPEC_PATH, sha256: SHA };
+    assert.equal(validateProgramRecord(ld).ok, false);
+    // A committed mixed record is refused even though sealing would never produce one.
+    assert.match(bad((r) => {
+      r.input.proof.refinements.push({ function: 'vault_core::withdraw', spec: 'token-vault.withdraw' });
+      r.prove.refinements.push({ function: 'vault_core::withdraw', spec: 'token-vault.withdraw', theorem: 'ProveBridge.token_vault_withdraw_refines' });
+    }).errors.join(), /mixes author/);
+    assert.equal(programEntry(rec.input, { ...rec, prove: { ...rec.prove, customSpec: undefined } }).record, null);
+  });
+
+  it('badge: grey, says "author spec" and the short hash, for every mutability; never green; no hash, no claim', () => {
+    const body = (mutable, proof = {}) => ({
+      status: STATUS.PROOFS_AT_COMMIT,
+      upgradeAuthority: { mutable },
+      attestation: { proof: { method: 'aeneas-core-extract', refinements: [{ ...DEBIT, theorem: 'T.d' }], customSpec: { path: SPEC_PATH, sha256: SHA }, ...proof } },
+    });
+    for (const [m, q] of [[false, 'immutable'], [true, 'upgradeable'], [null, 'mutability unknown']]) {
+      assert.deepEqual(badgeContent(body(m)), { text: `1 fns meet author spec c0ffee00 (${q})`, color: GREY });
+    }
+    assert.deepEqual(badgeContent(body(false, { customSpec: undefined })), { text: 'status unavailable', color: GREY });
+    assert.deepEqual(badgeContent(body(false, { customSpec: { path: SPEC_PATH, sha256: 'c0ffee' } })), { text: 'status unavailable', color: GREY });
+    // A crafted body with a Lean Directory slug but a custom spec attached still renders as an author spec.
+    assert.equal(badgeContent(body(false, { refinements: [{ function: 'a::b', spec: 'token-vault.withdraw', theorem: 'T.b' }] })).color, GREY);
+    assert.match(renderBadgeSvg(body(false)), /meet author spec c0ffee00/);
+  });
+
+  it('status body: author-supplied first, never "refines", and the full hash under trusted', async () => {
+    const { body } = await status([{ input: authorInput(), record: authorRecord() }], upstream({ osec: OSEC_UNKNOWN }));
+    assert.equal(body.status, STATUS.PROOFS_AT_COMMIT);
+    assert.match(body.statusSummary, /^Author-supplied spec, not a Lean Directory spec:/);
+    assert.equal(body.proven.length, 1);
+    assert.doesNotMatch(body.proven[0], /\brefines?\b/); // the theorem name ends in _refines; the claim never says it
+    assert.ok(body.proven[0].includes(`${SPEC_PATH} (sha256 ${SHA})`), body.proven[0]);
+    assert.ok(body.trusted.some((t) => t.includes(SHA) && t.includes('not reviewed by Lean Directory')));
+    assert.deepEqual(body.attestation.proof.customSpec, { path: SPEC_PATH, sha256: SHA });
+    assert.equal(body.attestation.proof.customSpecPath, SPEC_PATH);
+    assert.deepEqual(badgeContent(body), { text: '1 fns meet author spec c0ffee00 (upgradeable)', color: GREY });
+    const ld = (await status([reproduced()], upstream({ osec: OSEC_UNKNOWN }))).body;
+    assert.ok(!ld.trusted.some((t) => /author-supplied/i.test(t)) && !/author-supplied/i.test(ld.statusSummary) && /\brefines\b/.test(ld.proven[0]));
+  });
+
+  it('reproducePlan: customSpecPath goes to prove as --spec-file in the prove copy, must be a regular file there; the prove runner and image env pass through', () => {
+    const work = join(mkdtempSync(join(tmpdir(), 'lean-ci-spec-')), 'work');
+    const env = { PATH: process.env.PATH, LEANSVM_PROVE_RUNNER: 'docker', LEANSVM_PROVE_IMAGE: `ghcr.io/x/prove@sha256:${'d'.repeat(64)}`, GITHUB_TOKEN: 'ghs-not-a-real-token' };
+    const plan = reproducePlan(authorInput(), { work, verifierDir: resolve(REGISTRY, '..'), env });
+    const prove = plan.steps.find((s) => s.name === 'lean-solana prove');
+    const argv = prove.argv({ logicFeatures: [] });
+    assert.deepEqual(argv.slice(argv.indexOf('--spec-file'), argv.indexOf('--spec-file') + 2), ['--spec-file', join(plan.proveSrc, SPEC_PATH)]);
+    assert.equal(argv[argv.indexOf('--spec') + 1], 'author.debit=ledger::debit');
+    assert.deepEqual([prove.env.LEANSVM_PROVE_RUNNER, prove.env.LEANSVM_PROVE_IMAGE, prove.env.GITHUB_TOKEN], [env.LEANSVM_PROVE_RUNNER, env.LEANSVM_PROVE_IMAGE, undefined]);
+    const ldPlan = reproducePlan(input(), { work, verifierDir: resolve(REGISTRY, '..') });
+    assert.ok(!ldPlan.steps.find((s) => s.name === 'lean-solana prove').argv({ logicFeatures: [] }).includes('--spec-file'));
+    assert.ok(!ldPlan.steps.some((s) => s.name === 'custom spec file'));
+    // The file check runs right before prove, on the prove copy.
+    const names = plan.steps.map((s) => s.name);
+    assert.equal(names.indexOf('custom spec file') + 1, names.indexOf('lean-solana prove'));
+    const fileCheck = () => plan.steps.find((s) => s.name === 'custom spec file').set();
+    mkdirSync(join(plan.proveSrc, 'specs'), { recursive: true });
+    assert.throws(fileCheck, /not a regular file in the prove copy/);
+    mkdirSync(join(plan.proveSrc, SPEC_PATH));
+    assert.throws(fileCheck, /not a regular file/);
+    const other = join(plan.proveSrc, 'real.lean');
+    writeFileSync(other, 'namespace CustomSpec\nend CustomSpec\n');
+    const linked = join(plan.proveSrc, 'specs', 'link.lean');
+    let symlinked = false;
+    try { symlinkSync(other, linked, 'file'); symlinked = true; } catch { /* no symlink privilege on this Windows host */ }
+    if (symlinked) assert.throws(() => reproducePlan(authorInput({ customSpecPath: 'specs/link.lean' }), { work, verifierDir: resolve(REGISTRY, '..') }).steps.find((s) => s.name === 'custom spec file').set(), /symlinks are not allowed/);
+    const ok = reproducePlan(authorInput({ customSpecPath: 'real.lean' }), { work, verifierDir: resolve(REGISTRY, '..') });
+    assert.deepEqual(ok.steps.find((s) => s.name === 'custom spec file').set(), {});
+  });
+});

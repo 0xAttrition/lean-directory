@@ -11,10 +11,11 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from '../bin/prove.mjs';
 import { bridgeLean, crateModule, crateNamespace, fillExternals, lakefile, lintUserProof, parseAudit, parseFuns, parseLakeOutput, reachableDefs } from '../src/bridge.mjs';
 import { discoverCrate, forceLibManifest, resolveFeatures, stageCrate } from '../src/discover.mjs';
-import { attestation, auditAnnotations, buildReceipt, DEFAULT_LEAN_DIRS, DEFAULT_SPEC_DIRS, exitCodeFor, proveProgram } from '../src/index.mjs';
+import { attestation, auditAnnotations, buildReceipt, DEFAULT_LEAN_DIRS, DEFAULT_SPEC_DIRS, exitCodeFor, offlineHint, proveProgram } from '../src/index.mjs';
 import { lintSource, lintWrappers } from '../src/lint.mjs';
 import { bash, BUILD_SCRIPT_ALLOW, BUILD_TARGET_CHECK, buildTargets, checkArgs, detectRunner, dockerCheckArgs, dockerTranslateArgs, IMAGE, llbcFile, runCheck, runTranslate, toDockerPath, toWslPath, translateScript } from '../src/runner.mjs';
 import { parseSpecArg, SPECS } from '../src/specs.mjs';
+import { checkWithoutHostLint } from './live-helpers.mjs';
 import { validateProgramInput } from '../../../registry/program-schema.mjs';
 import { ALLOWED_BUILD_IMAGES } from '../../../registry/solana-verify-images.mjs';
 
@@ -76,6 +77,30 @@ test('amm-cp: the lakefile and proof lint accept AmmMath, and the receipt carrie
   assert.doesNotMatch(JSON.stringify(r), /panics outside/);
   assert.deepEqual(r.trusted.filter((t) => /stated domain/.test(t)),
     ['Callers of raydium_cp_swap_core::curve::constant_product::ConstantProductCurve::swap_base_input_without_fees stay inside its stated domain: by reading, not proven']);
+});
+
+// ---- svm-transfer (B5-1: lamport transfer over the AccountInfo shim) ----
+const SVM_CRATE = path.join(FIX, 'svm-transfer');
+const SVM_MUTANTS = ['no_debit', 'no_signer_check', 'self_transfer', 'off_by_one'];
+
+test('svm-transfer: offered as a family, SvmModel is in the workspace and the lint, and the receipt carries the shim boundary', () => {
+  assert.deepEqual(parseSpecArg('svm-transfer'), [{ slug: 'svm-transfer.transfer-lamports', function: 'transfer_lamports' }]);
+  assert.match(lakefile('SvmTransfer', false), /name = "SvmModel"\nsrcDir = "specs"/);
+  assert.deepEqual(lintUserProof('import SvmModel.Transfer\nimport ProveLib.SvmTransfer\ntheorem t : True := trivial'), []);
+  assert.ok(DEFAULT_SPEC_DIRS.some((d) => path.basename(d) === 'svm-model'));
+  assert.ok(DEFAULT_LEAN_DIRS.some((d) => path.basename(d) === 'SvmModel'));
+  const obligations = parseSpecArg('svm-transfer');
+  const c = { ...check([]), obligations: obligations.map((o) => ({ ...o, theorem: 'ProveBridge.t', status: 'proven' })) };
+  const r = buildReceipt({ crate: discoverCrate(SVM_CRATE), features: [], defaultFeatures: true, obligations, translate: { status: 0, charon: 'x' },
+    check: c, runner: 'docker', images: { translate: 'sha256:aa', check: 'sha256:aa' } });
+  assert.equal(r.ok, true);
+  assert.match(r.proven[0], /refines SvmModel\.Transfer\.transferLamports \(all inputs; never panics\)/);
+  assert.equal(r.trusted.filter((t) => /plain-field AccountInfo shim structs.*Rc<RefCell/.test(t)).length, 1);
+  assert.ok(r.trusted.some((t) => /AmmMath, SvmModel\)/.test(t)));
+  // The line is for proven obligations only.
+  const failed = buildReceipt({ crate: discoverCrate(SVM_CRATE), features: [], defaultFeatures: true, obligations, translate: { status: 0, charon: 'x' },
+    check: { ...c, obligations: c.obligations.map((o) => ({ ...o, status: 'failed' })) }, runner: 'docker', images: { translate: 'sha256:aa', check: 'sha256:aa' } });
+  assert.ok(!failed.trusted.some((t) => /shim structs/.test(t)));
 });
 
 // ---- stake-pool (SPL Stake Pool case study) ----
@@ -255,6 +280,31 @@ test('translate script passes features to the Charon cargo invocation', () => {
   assert.doesNotMatch(plain, /\*\.llbc/);
 });
 
+// Catches: Charon run at the staged workspace root (it would build every member) or without --include for
+// sibling crates (their functions would stay axioms), and a staged path that leaves the copy.
+test('translate script enters the staged member and includes sibling crates', () => {
+  const base = { src: '/src', out: '/out', home: '/h', llbc: llbcFile('logic'), features: [], defaultFeatures: true };
+  const ws = translateScript({ ...base, targetRel: 'crates/logic', includes: ['math_util', 'b'] }).split('\n');
+  assert.ok(ws.includes(`cd "$W"/'crates/logic'`));
+  assert.ok(!ws.includes('cd "$W"'));
+  assert.ok(ws.indexOf(`cd "$W"/'crates/logic'`) < ws.findIndex((l) => l.startsWith('"$TC/bin/cargo" metadata')));
+  assert.ok(ws.includes(`charon cargo --preset=aeneas --include 'math_util' --include 'b' --dest-file "$D/logic.llbc"`));
+  // A single crate gets today's script.
+  assert.equal(translateScript({ ...base, targetRel: '.', includes: [] }), translateScript(base));
+  for (const bad of ['../x', 'a/../../b', '/abs', 'a;b', 'a b', '$(x)', 'a//b', './a', '']) {
+    assert.throws(() => translateScript({ ...base, targetRel: bad }), /bad staged crate path/, bad);
+  }
+  for (const bad of ['math-util', 'a;b', '1x', '']) assert.throws(() => translateScript({ ...base, includes: [bad] }), /bad crate name/, bad);
+});
+
+// Catches: an offline resolution failure reported with no hint about why, and the hint on unrelated failures.
+test('offline guidance is added only for offline dependency failures', () => {
+  assert.match(offlineHint('error: no matching package named `anchor-lang` found\nlocation searched: registry `crates-io`'), /runs offline/);
+  assert.match(offlineHint('error: failed to select a version for the requirement `foo = "^1"`'), /runs offline/);
+  assert.match(offlineHint('attempting to make an HTTP request, but --offline was specified'), /runs offline/);
+  assert.equal(offlineHint('error[E0308]: mismatched types'), '');
+});
+
 test('docker stages are isolated: no network, translate sees only the crate, check sees only the LLBC', () => {
   const stage = '/stage';
   const t = dockerTranslateArgs(stage);
@@ -276,8 +326,15 @@ test('checkArgs and detectRunner', () => {
   const probe = (ready) => ({ bash: (r) => ({ status: ready.includes(r) ? 0 : 1 }), exec: () => ({ status: ready.includes('docker') ? 0 : 1 }) });
   assert.equal(detectRunner('docker', probe(['docker'])), 'docker');
   assert.equal(detectRunner('wsl', probe(['docker'])), null);
-  assert.equal(detectRunner(undefined, probe([])), null);
-  assert.equal(detectRunner(undefined, probe(['docker'])), 'docker');
+  // detectRunner(undefined) reads LEANSVM_PROVE_RUNNER, which the live runs set; clear it for the default order.
+  const saved = process.env.LEANSVM_PROVE_RUNNER;
+  delete process.env.LEANSVM_PROVE_RUNNER;
+  try {
+    assert.equal(detectRunner(undefined, probe([])), null);
+    assert.equal(detectRunner(undefined, probe(['docker'])), 'docker');
+  } finally {
+    if (saved !== undefined) process.env.LEANSVM_PROVE_RUNNER = saved;
+  }
 });
 
 test('CLI argument parsing', () => {
@@ -366,11 +423,13 @@ test('fillExternals replaces modelled std axioms and keeps unknown ones', () => 
 
 // ---- receipt ----
 
-const RECEIPT_KEYS = ['ok', 'mode', 'runner', 'targetDir', 'gitCommit', 'toolchains', 'buildConfig', 'coverage', 'obligations', 'verification', 'proven', 'trusted'];
+const RECEIPT_KEYS = ['ok', 'mode', 'runner', 'targetDir', 'gitCommit', 'toolchains', 'buildConfig', 'coverage', 'obligations', 'verification', 'proven', 'trusted', 'timings'];
 const check = (statuses, extra = {}) => ({
   stage: 'lean', aeneasVersion: 'aeneas nightly-2026.12.03-bdd300b', lean: 'Lean (version 4.36.0)', mathlib: 'v4.36.0@fc4f59e',
   modeledExternals: [], lakeBuildExitCode: statuses.includes('failed') ? 1 : 0, sorryCount: 0, customAxiomCount: 0,
   axioms: ['Classical.choice', 'Quot.sound', 'propext'],
+  kernelReplay: { tool: 'leanchecker', ok: true, modules: ['FeatureCrate.Types', 'FeatureCrate.Funs', 'Bridge'], exitCode: 0 },
+  timings: { aeneasMs: 400, lakeMs: 24000, auditMs: 1100, replayMs: 1900 },
   obligations: parseSpecArg('token-vault').map((o, i) => ({ ...o, theorem: `ProveBridge.t${i}`, status: statuses[i], ...(statuses[i] === 'failed' ? { reason: '⊢ goal' } : {}) })),
   ...extra,
 });
@@ -390,11 +449,11 @@ test('receipt follows the PLAN contract', () => {
   assert.equal(r.gitCommit, 'abc');
   assert.deepEqual(r.toolchains, { charon: '0.1.332 (c15e066)', aeneas: 'aeneas nightly-2026.12.03-bdd300b', lean: 'leanprover/lean4:v4.36.0',
     requiresMathlib: true, mathlibRev: 'v4.36.0@fc4f59e', images: { translate: 'sha256:aa', check: 'sha256:aa' } });
-  assert.deepEqual(r.buildConfig, { crateType: 'lib', features: ['signer-check'], defaultFeatures: false });
+  assert.deepEqual(r.buildConfig, { crateType: 'lib', features: ['signer-check'], defaultFeatures: false, stagedCrates: [{ name: 'feature_crate', path: '.' }] });
   assert.deepEqual(Object.keys(r.coverage), ['scope', 'translatedFunctions', 'wrapperLinks', 'wrapperLintErrors', 'outOfScope', 'specsChecked']);
   assert.deepEqual(r.coverage.translatedFunctions, ['feature_crate::token_vault::withdraw', 'feature_crate::token_vault::deposit']);
   assert.deepEqual(Object.keys(r.obligations[0]), ['function', 'spec', 'theorem', 'status']);
-  assert.deepEqual(Object.keys(r.verification), ['lakeBuildExitCode', 'theoremNames', 'theoremCount', 'sorryCount', 'customAxiomCount', 'axioms', 'sourceSha256']);
+  assert.deepEqual(Object.keys(r.verification), ['lakeBuildExitCode', 'theoremNames', 'theoremCount', 'sorryCount', 'customAxiomCount', 'axioms', 'sourceSha256', 'kernelReplay']);
   assert.deepEqual(r.verification.theoremNames, ['ProveBridge.t0', 'ProveBridge.t1']);
   assert.equal(r.verification.theoremCount, 2);
   assert.equal(r.verification.sourceSha256, 'f'.repeat(64));
@@ -614,20 +673,6 @@ function assertAllProven(r, min) {
   assert.equal(r.receipt.verification.sorryCount, 0);
 }
 
-/** Translate and check without the host-side proof lint, to show the Lean-side audit holds on its own. */
-function checkWithoutHostLint(crateDir, obligations, proofs) {
-  const runner = detectRunner();
-  const stage = tmp();
-  const crate = discoverCrate(crateDir);
-  stageCrate(crate, path.join(stage, 'crate'));
-  fs.mkdirSync(path.join(stage, 'llbc'));
-  fs.writeFileSync(path.join(stage, 'obligations.json'), JSON.stringify(obligations));
-  const llbc = llbcFile(crate.name);
-  const t = runTranslate(runner, { stage, features: [], defaultFeatures: true, llbc });
-  assert.equal(t.status, 0, t.out.slice(-2000));
-  return runCheck(runner, { stage, llbcName: llbc, specs: DEFAULT_SPEC_DIRS, proofs }).result;
-}
-
 const live = { skip: !LIVE, timeout: 1_800_000 };
 
 test('live: vault-specs reference crate proves every obligation', live, () => {
@@ -639,6 +684,30 @@ test('live: vault-specs reference crate proves every obligation', live, () => {
 
 test('live: share-math reference crate proves deposit and redeem', live, () => {
   assertAllProven(proveProgram(path.join(PACKAGES, 'share-math', 'rust-core'), { spec: 'share-math' }), 2);
+});
+
+const WS_SAMPLE = path.join(FIX, 'workspace-sample');
+
+// Catches: a workspace member that cannot be staged or translated, or a sibling crate whose functions stay axioms.
+test('live: a workspace member that calls a sibling path crate proves deposit and redeem', live, () => {
+  const r = proveProgram(path.join(WS_SAMPLE, 'crates', 'logic'), { spec: 'share-math' });
+  assertAllProven(r, 2);
+  assert.deepEqual(r.receipt.buildConfig.stagedCrates, [{ name: 'logic', path: 'crates/logic' }, { name: 'math-util', path: 'crates/math-util' }]);
+});
+
+// Catches: a proof that never looks inside the sibling crate (a broken helper there would still pass).
+test('live: a bug in the sibling path crate fails both obligations', live, () => {
+  const d = tmp();
+  fs.cpSync(WS_SAMPLE, d, { recursive: true });
+  const lib = path.join(d, 'crates', 'math-util', 'src', 'lib.rs');
+  const src = read(lib);
+  assert.ok(src.includes('u64::try_from(p / d).ok()'));
+  fs.writeFileSync(lib, src.replace('u64::try_from(p / d).ok()', 'u64::try_from(p / d + 1).ok()'));
+  const r = proveProgram(path.join(d, 'crates', 'logic'), { spec: 'share-math' });
+  assert.equal(r.error, undefined, r.error);
+  console.log(JSON.stringify(reasons(r)).slice(0, 2000));
+  assert.deepEqual(statuses(r), { deposit: 'failed', redeem: 'failed' });
+  assert.equal(r.exitCode, 1);
 });
 
 test('live: perturbed correct vault-specs variants prove', live, () => {
@@ -690,10 +759,49 @@ test('live: every stake-pool mutant fails its own obligation on a goal, and diff
   const m = variantCrate(SP_CRATE, [SP_MUTANTS], (fn) => SP_SLUG[fn.split('_')[0]]);
   const r = proveProgram(m.dir, { spec: m.spec });
   assertBugsFail(r, 13);
+  // Every failed obligation carries a counterexample; a found one shows the mutant and the spec disagreeing.
+  const cex = r.receipt.obligations.map((o) => o.counterexample);
+  for (const [i, c] of cex.entries()) {
+    assert.ok(c, r.receipt.obligations[i].function);
+    if (c.found) assert.notEqual(c.actual, c.expected, c.summary);
+  }
+  console.log(`counterexamples found: ${cex.filter((c) => c.found).length} of ${cex.length}\n${cex.map((c) => c.summary).join('\n')}`);
   // The counterexample test asserts upstream (proven equal to the spec) and the mutant differ on its input.
   const t = spawnSync('cargo', ['test', '--manifest-path', path.join(m.dir, 'Cargo.toml'), '--', '--nocapture'], { encoding: 'utf8' });
   assert.equal(t.status, 0, `${t.stdout}${t.stderr}`.slice(-3000));
   assert.match(t.stdout, /every_mutant_differs_from_upstream \.\.\. ok/);
+});
+
+test('live: the svm-transfer shim fixture proves transfer_lamports with the shim boundary in the receipt', live, () => {
+  const r = proveProgram(SVM_CRATE, { spec: 'svm-transfer' });
+  assertAllProven(r, 1);
+  assert.ok(r.receipt.trusted.some((t) => /shim structs/.test(t)));
+});
+
+test('live: every svm-transfer mutant fails on the spec clause it breaks', live, () => {
+  const r = proveProgram(SVM_CRATE, { spec: SVM_MUTANTS.map((m) => `svm-transfer.transfer-lamports=mutants::${m}`).join(',') });
+  assertBugsFail(r, 4);
+  const why = reasons(r);
+  // Goal texts recorded in docs/plan/prove-upgrades/NOTES-R6.md.
+  assert.match(why['mutants::no_debit'], /↑amount✝ = 0/);
+  assert.match(why['mutants::no_signer_check'], /a✝\.is_signer = true/);
+  assert.match(why['mutants::self_transfer'], /¬a✝\.key = b✝\.key/);
+  assert.match(why['mutants::off_by_one'], /→ ↑a✝\.lamports < ↑amount✝/);
+});
+
+test('live: a correct function with a failing (sorry) proof fails, and the search finds no counterexample', live, () => {
+  const proofs = tmp();
+  fs.writeFileSync(path.join(proofs, 'FeeApply.lean'), ['import SplStakePoolCore.Funs', 'import ProveLib.StakePool',
+    'open Aeneas Aeneas.Std Aeneas.Std.WP Result', 'namespace UserProofs',
+    'refines_stake_pool_fee_apply state_Fee_apply_refines spl_stake_pool_core.state.Fee.apply := by sorry', 'end UserProofs', ''].join('\n'));
+  const r = proveProgram(SP_CRATE, { spec: 'stake-pool.fee-apply', proofs });
+  assert.equal(r.error, undefined, r.error);
+  const [o] = r.receipt.obligations;
+  console.log(JSON.stringify(o).slice(0, 1500));
+  assert.equal(o.status, 'failed');
+  assert.deepEqual(o.counterexample, { found: false, tested: 2000, summary: 'no counterexample found in 2000 inputs' });
+  assert.equal(r.receipt.ok, false);
+  assert.equal(r.exitCode, 1);
 });
 
 test('live: the case-study crate files are the pinned upstream bytes', { skip: !LIVE, timeout: 120_000 }, async () => {
@@ -726,13 +834,13 @@ test('live: a build with one failing obligation certifies nothing', live, () => 
 test('live: obligations follow the selected features', live, () => {
   const def = proveProgram(FEATURE_CRATE, { spec: 'token-vault.withdraw' });
   assert.equal(def.exitCode, 0, def.error);
-  assert.deepEqual(def.receipt.buildConfig, { crateType: 'lib', features: [], defaultFeatures: true });
+  assert.deepEqual(def.receipt.buildConfig, { crateType: 'lib', features: [], defaultFeatures: true, stagedCrates: [{ name: 'feature_crate', path: '.' }] });
   const off = proveProgram(FEATURE_CRATE, { spec: 'token-vault.withdraw', noDefaultFeatures: true });
   assert.equal(off.exitCode, 1, off.error);
   assert.match(off.receipt.obligations[0].reason, /⊢ signer✝ = v✝\.authority/);
   const on = proveProgram(FEATURE_CRATE, { spec: 'token-vault.withdraw', noDefaultFeatures: true, features: ['feature_crate/signer-check'] });
   assert.equal(on.exitCode, 0, on.error);
-  assert.deepEqual(on.receipt.buildConfig, { crateType: 'lib', features: ['signer-check'], defaultFeatures: false });
+  assert.deepEqual(on.receipt.buildConfig, { crateType: 'lib', features: ['signer-check'], defaultFeatures: false, stagedCrates: [{ name: 'feature_crate', path: '.' }] });
 });
 
 test('live: a builder proof file is used when it proves the expected statement', live, () => {
@@ -812,7 +920,7 @@ test('live: an unused sorry in a proof file named Expected.lean fails every obli
   assert.ok(res.sorryCount > 0);
   for (const o of res.obligations) {
     assert.equal(o.status, 'failed', o.function);
-    assert.match(o.reason, /proof file declaration depends on axioms outside the allowed set: sorryAx/, o.function);
+    assert.match(o.reason, /proof or spec file declaration depends on axioms outside the allowed set: sorryAx/, o.function);
   }
 });
 
