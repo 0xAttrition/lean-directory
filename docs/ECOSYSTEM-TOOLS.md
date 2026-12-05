@@ -28,6 +28,7 @@ The repositories below were indexed on 2026-12-03 (`github.indexedAt` in `regist
 - **`solanalib`** ([`solana-foundation/leanprover-solanalib`](https://github.com/solana-foundation/leanprover-solanalib)): Apache-2.0 · `lean4:v4.34.0`. Lean 4 toolbox, published under the `solana-foundation` GitHub organization, modeling Solana runtime concepts and SDK primitives.
 - **`qedsvm`** ([`QEDGen/qedsvm`](https://github.com/QEDGen/qedsvm)): MIT · `lean4:v4.30.0` · 21 stars. Lean 4 reference model of the SVM for executing and verifying compiled sBPF `.so` binaries.
 - **`lean-solana-client`** ([`MidTermDev/lean-Solana-client`](https://github.com/MidTermDev/lean-Solana-client)): MIT · `lean4:v4.36.0` · 20 stars. Open-source Solana validator client and gossip node written in Lean 4 with compile-time bounds safety.
+- **`lean-solana-kit`** ([`MidTermDev/lean-solana-kit`](https://github.com/MidTermDev/lean-solana-kit)): Apache-2.0 · `lean4:v4.36.0` · 0 stars. Write Solana programs in Lean, compile them to sBPF with lean-svm, and prove the bytecode refines the Lean source for programs within the prover's reach (no calls to other programs yet).
 - **`solana-lean-compiler`** ([`dennj/solana-lean`](https://github.com/dennj/solana-lean)): Apache-2.0 · custom stage1. Modified Lean 4 compiler targeting Solana SBF and WebAssembly directly from Lean.
 
 ### Rust-to-Lean Verification Pipelines

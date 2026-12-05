@@ -5,13 +5,13 @@ export const REGISTRY = {
   "origin": "https://lean.directory",
   "tagline": "Every Lean tool for Solana, one API.",
   "altTagline": "The permissionless API for Lean on Solana.",
-  "generatedAt": "2026-12-04T23:39:54.139Z",
+  "generatedAt": "2026-12-05T07:20:10.735Z",
   "toolchain": "leanprover/lean4:v4.36.0",
   "registrySha256": "1a398c95640d83b76e94ded6bfcb7484d61cab267d46cdf8f527a60c2194894d",
   "stats": {
-    "totalTools": 19,
+    "totalTools": 20,
     "coreTools": 7,
-    "ecosystemTools": 12,
+    "ecosystemTools": 13,
     "communityTools": 0,
     "totalLeanFiles": 38,
     "totalTheorems": 202,
@@ -120,11 +120,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-04T23:39:49.091Z",
+        "verifiedAt": "2026-12-05T07:20:05.286Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 196,
-        "axiomAuditMs": 588,
+        "lakeBuildMs": 332,
+        "axiomAuditMs": 2863,
         "leanFileCount": 8,
         "theoremCount": 46,
         "checkedTheoremCount": 46,
@@ -288,11 +288,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-04T23:39:49.872Z",
+        "verifiedAt": "2026-12-05T07:20:06.058Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
         "lakeBuildMs": 192,
-        "axiomAuditMs": 581,
+        "axiomAuditMs": 570,
         "leanFileCount": 5,
         "theoremCount": 25,
         "checkedTheoremCount": 25,
@@ -413,11 +413,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-04T23:39:50.629Z",
+        "verifiedAt": "2026-12-05T07:20:06.819Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 181,
-        "axiomAuditMs": 573,
+        "lakeBuildMs": 182,
+        "axiomAuditMs": 574,
         "leanFileCount": 3,
         "theoremCount": 25,
         "checkedTheoremCount": 25,
@@ -552,11 +552,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-04T23:39:51.482Z",
+        "verifiedAt": "2026-12-05T07:20:07.603Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
         "lakeBuildMs": 189,
-        "axiomAuditMs": 659,
+        "axiomAuditMs": 586,
         "leanFileCount": 6,
         "theoremCount": 37,
         "checkedTheoremCount": 37,
@@ -697,11 +697,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-04T23:39:52.387Z",
+        "verifiedAt": "2026-12-05T07:20:08.792Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 216,
-        "axiomAuditMs": 582,
+        "lakeBuildMs": 191,
+        "axiomAuditMs": 628,
         "leanFileCount": 6,
         "theoremCount": 17,
         "checkedTheoremCount": 17,
@@ -819,11 +819,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-04T23:39:53.189Z",
+        "verifiedAt": "2026-12-05T07:20:09.609Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 185,
-        "axiomAuditMs": 615,
+        "lakeBuildMs": 191,
+        "axiomAuditMs": 623,
         "leanFileCount": 4,
         "theoremCount": 24,
         "checkedTheoremCount": 24,
@@ -947,11 +947,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-04T23:39:54.136Z",
+        "verifiedAt": "2026-12-05T07:20:10.732Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 196,
-        "axiomAuditMs": 659,
+        "lakeBuildMs": 188,
+        "axiomAuditMs": 636,
         "leanFileCount": 6,
         "theoremCount": 28,
         "checkedTheoremCount": 28,
@@ -1326,6 +1326,48 @@ export const REGISTRY = {
       "verification": {
         "status": "indexed-external",
         "note": "Metadata and matching Lean 4.36.0 toolchain verified via live GitHub API."
+      }
+    },
+    {
+      "slug": "lean-solana-kit",
+      "packageName": "MidTermDev/lean-solana-kit",
+      "version": "main",
+      "tier": "ecosystem",
+      "category": "svm-model",
+      "summary": "Write Solana programs in Lean and prove them: proven building blocks, the lsk CLI (new, build, test, prove, deploy, verify) and automatic proofs that the compiled sBPF refines the Lean source for programs within the prover's reach.",
+      "license": "Apache-2.0",
+      "repository": {
+        "url": "https://github.com/MidTermDev/lean-solana-kit",
+        "owner": "MidTermDev",
+        "repo": "lean-solana-kit",
+        "defaultBranch": "main"
+      },
+      "github": {
+        "stars": 0,
+        "language": "Lean",
+        "pushedAt": "2026-12-05T04:17:23Z",
+        "indexedAt": "2026-12-05T07:20:01Z"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "rootModule": "Kit",
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "Kit",
+          "lsk",
+          "Spec (sBPF v3 refinement)"
+        ],
+        "useCase": "Programs written in Lean and compiled to sBPF by lean-svm. Bytecode proofs cover account checks, arithmetic and account data today; calls to other programs and most loops are tested, not proven."
+      },
+      "install": {
+        "cli": "git clone https://github.com/MidTermDev/lean-solana-kit.git && cd lean-solana-kit && lake build",
+        "lakeRequire": "[[require]]\nname = \"lean-solana-kit\"\ngit = \"https://github.com/MidTermDev/lean-solana-kit\"\nrev = \"main\""
+      },
+      "verification": {
+        "status": "indexed-external",
+        "note": "Metadata and matching Lean 4.36.0 toolchain read from the GitHub API on 5 Dec 2026. Depends on aeyakovenko/lean-svm, no Mathlib in its lake manifest."
       }
     },
     {

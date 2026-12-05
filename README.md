@@ -104,7 +104,7 @@ Lean file and theorem totals for the seven libraries: 38 files, 202 theorems. Le
 
 External GitHub projects listed in `registry/ecosystem.json` with `verification.status: "indexed-external"`. They are not built or audited here. Details in [`docs/ECOSYSTEM-TOOLS.md`](./docs/ECOSYSTEM-TOOLS.md), live list at `/v1/tools?tier=ecosystem`.
 
-- Solana runtime and clients: `solana-foundation/leanprover-solanalib`, `QEDGen/qedsvm`, `MidTermDev/lean-Solana-client`, `dennj/solana-lean`
+- Solana runtime and clients: `solana-foundation/leanprover-solanalib`, `QEDGen/qedsvm`, `MidTermDev/lean-Solana-client`, `MidTermDev/lean-solana-kit`, `dennj/solana-lean`
 - Rust-to-Lean pipelines: `AeneasVerif/aeneas`, `AeneasVerif/charon`, `Certora/lusterna`, `QEDGen/solana-skills`
 - Cryptography and ZK: `Beneficial-AI-Foundation/curve25519-dalek-lean-verify`, `Verified-zkEVM/VCVio`, `reilabs/proven-zk`
 
