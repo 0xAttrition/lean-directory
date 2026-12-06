@@ -5,13 +5,13 @@ export const REGISTRY = {
   "origin": "https://lean.directory",
   "tagline": "Every Lean tool for Solana, one API.",
   "altTagline": "The permissionless API for Lean on Solana.",
-  "generatedAt": "2026-12-06T07:26:31.691Z",
+  "generatedAt": "2026-12-06T10:17:21.553Z",
   "toolchain": "leanprover/lean4:v4.36.0",
   "registrySha256": "1a398c95640d83b76e94ded6bfcb7484d61cab267d46cdf8f527a60c2194894d",
   "stats": {
-    "totalTools": 25,
+    "totalTools": 26,
     "coreTools": 7,
-    "ecosystemTools": 18,
+    "ecosystemTools": 19,
     "communityTools": 0,
     "totalLeanFiles": 38,
     "totalTheorems": 202,
@@ -120,11 +120,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T07:26:26.007Z",
+        "verifiedAt": "2026-12-06T10:17:05.308Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 274,
-        "axiomAuditMs": 2675,
+        "lakeBuildMs": 1076,
+        "axiomAuditMs": 35677,
         "leanFileCount": 8,
         "theoremCount": 46,
         "checkedTheoremCount": 46,
@@ -288,11 +288,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T07:26:26.801Z",
+        "verifiedAt": "2026-12-06T10:17:08.087Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 190,
-        "axiomAuditMs": 595,
+        "lakeBuildMs": 419,
+        "axiomAuditMs": 2334,
         "leanFileCount": 5,
         "theoremCount": 25,
         "checkedTheoremCount": 25,
@@ -413,11 +413,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T07:26:27.607Z",
+        "verifiedAt": "2026-12-06T10:17:11.084Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 202,
-        "axiomAuditMs": 598,
+        "lakeBuildMs": 395,
+        "axiomAuditMs": 2590,
         "leanFileCount": 3,
         "theoremCount": 25,
         "checkedTheoremCount": 25,
@@ -552,11 +552,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T07:26:28.433Z",
+        "verifiedAt": "2026-12-06T10:17:12.943Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 191,
-        "axiomAuditMs": 628,
+        "lakeBuildMs": 568,
+        "axiomAuditMs": 1270,
         "leanFileCount": 6,
         "theoremCount": 37,
         "checkedTheoremCount": 37,
@@ -697,11 +697,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T07:26:29.628Z",
+        "verifiedAt": "2026-12-06T10:17:15.593Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 217,
-        "axiomAuditMs": 817,
+        "lakeBuildMs": 489,
+        "axiomAuditMs": 1175,
         "leanFileCount": 6,
         "theoremCount": 17,
         "checkedTheoremCount": 17,
@@ -819,11 +819,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T07:26:30.720Z",
+        "verifiedAt": "2026-12-06T10:17:17.407Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 224,
-        "axiomAuditMs": 862,
+        "lakeBuildMs": 403,
+        "axiomAuditMs": 1396,
         "leanFileCount": 4,
         "theoremCount": 24,
         "checkedTheoremCount": 24,
@@ -947,11 +947,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T07:26:31.688Z",
+        "verifiedAt": "2026-12-06T10:17:21.547Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 208,
-        "axiomAuditMs": 751,
+        "lakeBuildMs": 407,
+        "axiomAuditMs": 2832,
         "leanFileCount": 6,
         "theoremCount": 28,
         "checkedTheoremCount": 28,
@@ -1778,6 +1778,48 @@ export const REGISTRY = {
       "install": {
         "cli": "git clone https://github.com/Solizardking/lean-solana-client.git && cd lean-solana-client && lake build",
         "lakeRequire": "[[require]]\nname = \"lsc\"\ngit = \"https://github.com/Solizardking/lean-solana-client\"\nrev = \"master\""
+      },
+      "verification": {
+        "status": "indexed-external",
+        "note": "Metadata and lean-toolchain read from the GitHub repository."
+      }
+    },
+    {
+      "slug": "hedgehog-lean",
+      "packageName": "augustesirois/hedgehog-lean",
+      "version": "9d0989480c7612c4184bbba1245c9373a3b37548",
+      "tier": "ecosystem",
+      "category": "defi",
+      "summary": "Hedgehog's liquidation and settlement math (leveraged prediction markets), ported from Rust to Lean 4 with 18 theorems and compiled to sBPF. Agreement with the Rust and the compiled bytes are tested, not proven.",
+      "license": "Apache-2.0",
+      "repository": {
+        "url": "https://github.com/augustesirois/hedgehog-lean",
+        "owner": "augustesirois",
+        "repo": "hedgehog-lean",
+        "defaultBranch": "main"
+      },
+      "github": {
+        "stars": 0,
+        "language": "Lean",
+        "pushedAt": "2026-12-06T09:06:27Z",
+        "indexedAt": "2026-12-06T08:55:59Z"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "rootModule": "Program",
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "lean-svm",
+          "lean-solana-kit",
+          "sBPF"
+        ],
+        "useCase": "A worked example of porting a Rust program's money math to Lean, proving it, and checking it against the Rust in LiteSVM and on devnet."
+      },
+      "install": {
+        "cli": "git clone https://github.com/augustesirois/hedgehog-lean.git && cd hedgehog-lean && lake build",
+        "lakeRequire": "[[require]]\nname = \"hedgehog-lean\"\ngit = \"https://github.com/augustesirois/hedgehog-lean\"\nrev = \"9d0989480c7612c4184bbba1245c9373a3b37548\""
       },
       "verification": {
         "status": "indexed-external",
