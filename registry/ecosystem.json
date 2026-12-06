@@ -787,5 +787,47 @@
       "status": "indexed-external",
       "note": "Metadata and lean-toolchain read from the GitHub repository."
     }
+  },
+  {
+    "slug": "thewatchers-pq-vault",
+    "packageName": "TheTradoor/postbasis",
+    "version": "5ef1c16b94792180525cb0f5747b94c2cb10b882",
+    "tier": "ecosystem",
+    "category": "vault",
+    "summary": "TheWatchers experimental Solana vault in Lean 4: Falcon-512 authorization, key rotation and delayed recovery, with policy proofs and Lean/Rust differential tests. Devnet only; unaudited, without an end-to-end proof.",
+    "license": "Apache-2.0",
+    "repository": {
+      "url": "https://github.com/TheTradoor/postbasis",
+      "owner": "TheTradoor",
+      "repo": "postbasis",
+      "defaultBranch": "main"
+    },
+    "github": {
+      "stars": 0,
+      "language": "JavaScript",
+      "pushedAt": "2026-12-06T09:42:11Z",
+      "indexedAt": "2026-12-06T12:03:13Z"
+    },
+    "lean": {
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "rootModule": "Postbasis",
+      "requiresMathlib": false
+    },
+    "solana": {
+      "programs": [
+        "System",
+        "sBPF",
+        "Falcon-512 vault"
+      ],
+      "useCase": "Study and test post-quantum SOL vault authorization, key rotation and delayed recovery in Lean, with a Rust reference and reproducible local-VM and devnet records."
+    },
+    "install": {
+      "cli": "git clone https://github.com/TheTradoor/postbasis.git && cd postbasis && git checkout 5ef1c16b94792180525cb0f5747b94c2cb10b882 && cd lean && lake build",
+      "lakeRequire": "[[require]]\nname = \"postbasis-policy\"\ngit = \"https://github.com/TheTradoor/postbasis\"\nsubDir = \"lean\"\nrev = \"5ef1c16b94792180525cb0f5747b94c2cb10b882\""
+    },
+    "verification": {
+      "status": "indexed-external",
+      "note": "Pinned to the v0.17.0 source commit. The Lean package is in lean/. Policy proofs depend on explicit verification facts; Falcon correctness, adapters and deployed execution are tested, not covered by an end-to-end theorem."
+    }
   }
 ]
