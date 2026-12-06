@@ -5,13 +5,13 @@ export const REGISTRY = {
   "origin": "https://lean.directory",
   "tagline": "Every Lean tool for Solana, one API.",
   "altTagline": "The permissionless API for Lean on Solana.",
-  "generatedAt": "2026-12-06T05:39:32.934Z",
+  "generatedAt": "2026-12-06T07:06:58.312Z",
   "toolchain": "leanprover/lean4:v4.36.0",
   "registrySha256": "1a398c95640d83b76e94ded6bfcb7484d61cab267d46cdf8f527a60c2194894d",
   "stats": {
-    "totalTools": 21,
+    "totalTools": 23,
     "coreTools": 7,
-    "ecosystemTools": 14,
+    "ecosystemTools": 16,
     "communityTools": 0,
     "totalLeanFiles": 38,
     "totalTheorems": 202,
@@ -120,11 +120,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T05:38:45.553Z",
+        "verifiedAt": "2026-12-06T07:06:51.830Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 3266,
-        "axiomAuditMs": 34463,
+        "lakeBuildMs": 2341,
+        "axiomAuditMs": 3146,
         "leanFileCount": 8,
         "theoremCount": 46,
         "checkedTheoremCount": 46,
@@ -288,11 +288,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T05:38:47.168Z",
+        "verifiedAt": "2026-12-06T07:06:52.750Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 295,
-        "axiomAuditMs": 1288,
+        "lakeBuildMs": 228,
+        "axiomAuditMs": 682,
         "leanFileCount": 5,
         "theoremCount": 25,
         "checkedTheoremCount": 25,
@@ -413,11 +413,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T05:39:17.186Z",
+        "verifiedAt": "2026-12-06T07:06:53.761Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 498,
-        "axiomAuditMs": 29510,
+        "lakeBuildMs": 324,
+        "axiomAuditMs": 678,
         "leanFileCount": 3,
         "theoremCount": 25,
         "checkedTheoremCount": 25,
@@ -552,11 +552,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T05:39:21.339Z",
+        "verifiedAt": "2026-12-06T07:06:54.748Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 798,
-        "axiomAuditMs": 3280,
+        "lakeBuildMs": 315,
+        "axiomAuditMs": 661,
         "leanFileCount": 6,
         "theoremCount": 37,
         "checkedTheoremCount": 37,
@@ -697,11 +697,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T05:39:25.859Z",
+        "verifiedAt": "2026-12-06T07:06:56.135Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 416,
-        "axiomAuditMs": 3154,
+        "lakeBuildMs": 319,
+        "axiomAuditMs": 648,
         "leanFileCount": 6,
         "theoremCount": 17,
         "checkedTheoremCount": 17,
@@ -819,11 +819,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T05:39:31.260Z",
+        "verifiedAt": "2026-12-06T07:06:56.983Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 397,
-        "axiomAuditMs": 4993,
+        "lakeBuildMs": 222,
+        "axiomAuditMs": 618,
         "leanFileCount": 4,
         "theoremCount": 24,
         "checkedTheoremCount": 24,
@@ -947,11 +947,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T05:39:32.911Z",
+        "verifiedAt": "2026-12-06T07:06:58.308Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 286,
-        "axiomAuditMs": 916,
+        "lakeBuildMs": 266,
+        "axiomAuditMs": 724,
         "leanFileCount": 6,
         "theoremCount": 28,
         "checkedTheoremCount": 28,
@@ -1617,6 +1617,86 @@ export const REGISTRY = {
       "verification": {
         "status": "indexed-external",
         "note": "Metadata and lean-toolchain read from the GitHub repository."
+      }
+    },
+    {
+      "slug": "foundra-receipt-anchor",
+      "packageName": "Foundra-Labs/receipt_anchor",
+      "version": "main",
+      "tier": "ecosystem",
+      "category": "cryptography",
+      "summary": "Lean 4 Solana program that seals the SHA-256 digest of a receipt and the publisher address in a write-once account.",
+      "license": "MIT",
+      "repository": {
+        "url": "https://github.com/Foundra-Labs/receipt_anchor",
+        "owner": "Foundra-Labs",
+        "repo": "receipt_anchor",
+        "defaultBranch": "main"
+      },
+      "github": {
+        "stars": 0,
+        "language": "Lean",
+        "pushedAt": "2026-12-06T05:12:42Z",
+        "indexedAt": "2026-12-06T05:21:23.330Z"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "rootModule": "FoundraReceiptAnchor",
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "System"
+        ],
+        "useCase": "Publish and verify a commitment to exact receipt bytes using a Solana account."
+      },
+      "install": {
+        "cli": "git clone https://github.com/Foundra-Labs/receipt_anchor.git && cd receipt_anchor && lake build",
+        "lakeRequire": "[[require]]\nname = \"foundra-receipt-anchor\"\ngit = \"https://github.com/Foundra-Labs/receipt_anchor\"\nrev = \"main\""
+      },
+      "verification": {
+        "status": "indexed-external",
+        "note": "Repository metadata and Lean toolchain checked. See the README for the verified devnet deployment and reproduction steps."
+      }
+    },
+    {
+      "slug": "foundra-spend-quota",
+      "packageName": "Foundra-Labs/spend_quota",
+      "version": "main",
+      "tier": "ecosystem",
+      "category": "agent",
+      "summary": "Lean 4 Solana program that enforces per-request and lifetime agent reservation limits with replay-protected sequencing.",
+      "license": "MIT",
+      "repository": {
+        "url": "https://github.com/Foundra-Labs/spend_quota",
+        "owner": "Foundra-Labs",
+        "repo": "spend_quota",
+        "defaultBranch": "main"
+      },
+      "github": {
+        "stars": 0,
+        "language": "Lean",
+        "pushedAt": "2026-12-06T05:07:03Z",
+        "indexedAt": "2026-12-06T05:21:23.322Z"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "rootModule": "FoundraSpendQuota",
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "System"
+        ],
+        "useCase": "Apply a fixed agent budget and reject duplicate or out-of-order spending reservations."
+      },
+      "install": {
+        "cli": "git clone https://github.com/Foundra-Labs/spend_quota.git && cd spend_quota && lake build",
+        "lakeRequire": "[[require]]\nname = \"foundra-spend-quota\"\ngit = \"https://github.com/Foundra-Labs/spend_quota\"\nrev = \"main\""
+      },
+      "verification": {
+        "status": "indexed-external",
+        "note": "Repository metadata and Lean toolchain checked. See the README for the local Solana VM tests."
       }
     }
   ]
