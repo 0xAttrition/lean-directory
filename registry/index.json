@@ -4,13 +4,13 @@
   "origin": "https://lean.directory",
   "tagline": "Every Lean tool for Solana, one API.",
   "altTagline": "The permissionless API for Lean on Solana.",
-  "generatedAt": "2026-12-06T07:06:58.312Z",
+  "generatedAt": "2026-12-06T07:20:03.475Z",
   "toolchain": "leanprover/lean4:v4.36.0",
   "registrySha256": "1a398c95640d83b76e94ded6bfcb7484d61cab267d46cdf8f527a60c2194894d",
   "stats": {
-    "totalTools": 23,
+    "totalTools": 24,
     "coreTools": 7,
-    "ecosystemTools": 16,
+    "ecosystemTools": 17,
     "communityTools": 0,
     "totalLeanFiles": 38,
     "totalTheorems": 202,
@@ -119,11 +119,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T07:06:51.830Z",
+        "verifiedAt": "2026-12-06T07:19:49.273Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 2341,
-        "axiomAuditMs": 3146,
+        "lakeBuildMs": 304,
+        "axiomAuditMs": 4223,
         "leanFileCount": 8,
         "theoremCount": 46,
         "checkedTheoremCount": 46,
@@ -287,11 +287,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T07:06:52.750Z",
+        "verifiedAt": "2026-12-06T07:19:50.397Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 228,
-        "axiomAuditMs": 682,
+        "lakeBuildMs": 241,
+        "axiomAuditMs": 867,
         "leanFileCount": 5,
         "theoremCount": 25,
         "checkedTheoremCount": 25,
@@ -412,11 +412,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T07:06:53.761Z",
+        "verifiedAt": "2026-12-06T07:19:51.493Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 324,
-        "axiomAuditMs": 678,
+        "lakeBuildMs": 236,
+        "axiomAuditMs": 847,
         "leanFileCount": 3,
         "theoremCount": 25,
         "checkedTheoremCount": 25,
@@ -551,11 +551,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T07:06:54.748Z",
+        "verifiedAt": "2026-12-06T07:19:52.951Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 315,
-        "axiomAuditMs": 661,
+        "lakeBuildMs": 336,
+        "axiomAuditMs": 1047,
         "leanFileCount": 6,
         "theoremCount": 37,
         "checkedTheoremCount": 37,
@@ -696,11 +696,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T07:06:56.135Z",
+        "verifiedAt": "2026-12-06T07:20:00.976Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 319,
-        "axiomAuditMs": 648,
+        "lakeBuildMs": 311,
+        "axiomAuditMs": 1119,
         "leanFileCount": 6,
         "theoremCount": 17,
         "checkedTheoremCount": 17,
@@ -818,11 +818,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T07:06:56.983Z",
+        "verifiedAt": "2026-12-06T07:20:02.359Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 222,
-        "axiomAuditMs": 618,
+        "lakeBuildMs": 215,
+        "axiomAuditMs": 1104,
         "leanFileCount": 4,
         "theoremCount": 24,
         "checkedTheoremCount": 24,
@@ -946,11 +946,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T07:06:58.308Z",
+        "verifiedAt": "2026-12-06T07:20:03.469Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 266,
-        "axiomAuditMs": 724,
+        "lakeBuildMs": 232,
+        "axiomAuditMs": 824,
         "leanFileCount": 6,
         "theoremCount": 28,
         "checkedTheoremCount": 28,
@@ -1696,6 +1696,49 @@
       "verification": {
         "status": "indexed-external",
         "note": "Repository metadata and Lean toolchain checked. See the README for the local Solana VM tests."
+      }
+    },
+    {
+      "slug": "solana-os-pq",
+      "packageName": "Solizardking/solana-os-pq",
+      "version": "main",
+      "tier": "ecosystem",
+      "category": "cryptography",
+      "summary": "Experimental, unaudited post-quantum key registry for Solana: records key commitments, not verified signatures; Lean model proves 29 of 35 statements.",
+      "license": "Apache-2.0",
+      "repository": {
+        "url": "https://github.com/Solizardking/solana-os-pq",
+        "owner": "Solizardking",
+        "repo": "solana-os-pq",
+        "defaultBranch": "main"
+      },
+      "github": {
+        "stars": 0,
+        "language": "Rust",
+        "pushedAt": "2026-12-06T00:53:38Z",
+        "indexedAt": "2026-12-06T04:44:22Z"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "rootModule": "PqRegistry",
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "PQ Key Registry",
+          "SLH-DSA",
+          "Falcon-512",
+          "ML-DSA-44"
+        ],
+        "useCase": "Anchor post-quantum public-key commitments on-chain now, so an authority's PQ keys are on record before any runtime can verify PQ signatures."
+      },
+      "install": {
+        "cli": "git clone https://github.com/Solizardking/solana-os-pq.git && cd solana-os-pq/formal && lake build",
+        "lakeRequire": "[[require]]\nname = \"PqRegistry\"\ngit = \"https://github.com/Solizardking/solana-os-pq\"\nsubDir = \"formal\"\nrev = \"main\""
+      },
+      "verification": {
+        "status": "indexed-external",
+        "note": "Metadata and lean-toolchain read from the GitHub repository."
       }
     }
   ]
