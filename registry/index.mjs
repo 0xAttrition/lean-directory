@@ -5,16 +5,16 @@ export const REGISTRY = {
   "origin": "https://lean.directory",
   "tagline": "Every Lean tool for Solana, one API.",
   "altTagline": "The permissionless API for Lean on Solana.",
-  "generatedAt": "2026-12-05T07:20:10.735Z",
+  "generatedAt": "2026-12-06T03:38:02.323Z",
   "toolchain": "leanprover/lean4:v4.36.0",
-  "registrySha256": "1a398c95640d83b76e94ded6bfcb7484d61cab267d46cdf8f527a60c2194894d",
+  "registrySha256": "d13c599e49b78100295474d61bebd91068afeda0b381881fd9ec475d259bbf67",
   "stats": {
-    "totalTools": 20,
-    "coreTools": 7,
+    "totalTools": 21,
+    "coreTools": 8,
     "ecosystemTools": 13,
     "communityTools": 0,
-    "totalLeanFiles": 38,
-    "totalTheorems": 202,
+    "totalLeanFiles": 41,
+    "totalTheorems": 213,
     "totalSorrys": 0,
     "totalCustomAxioms": 0,
     "attestedPrograms": 0
@@ -120,11 +120,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-05T07:20:05.286Z",
+        "verifiedAt": "2026-12-06T03:37:50.487Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 332,
-        "axiomAuditMs": 2863,
+        "lakeBuildMs": 267,
+        "axiomAuditMs": 1412,
         "leanFileCount": 8,
         "theoremCount": 46,
         "checkedTheoremCount": 46,
@@ -288,11 +288,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-05T07:20:06.058Z",
+        "verifiedAt": "2026-12-06T03:37:52.532Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 192,
-        "axiomAuditMs": 570,
+        "lakeBuildMs": 227,
+        "axiomAuditMs": 1799,
         "leanFileCount": 5,
         "theoremCount": 25,
         "checkedTheoremCount": 25,
@@ -413,11 +413,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-05T07:20:06.819Z",
+        "verifiedAt": "2026-12-06T03:37:54.282Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 182,
-        "axiomAuditMs": 574,
+        "lakeBuildMs": 263,
+        "axiomAuditMs": 1475,
         "leanFileCount": 3,
         "theoremCount": 25,
         "checkedTheoremCount": 25,
@@ -552,11 +552,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-05T07:20:07.603Z",
+        "verifiedAt": "2026-12-06T03:37:55.864Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 189,
-        "axiomAuditMs": 586,
+        "lakeBuildMs": 280,
+        "axiomAuditMs": 1285,
         "leanFileCount": 6,
         "theoremCount": 37,
         "checkedTheoremCount": 37,
@@ -652,6 +652,102 @@ export const REGISTRY = {
       }
     },
     {
+      "slug": "qday-verdicts",
+      "packageName": "@leansvm/qday-verdicts",
+      "version": "0.1.0",
+      "tier": "core",
+      "category": "agent",
+      "summary": "Lean 4 proofs that qday's Q-Day verdict rule never says SAFE or INDIRECT when an on-curve key or reachable multisig route can take funds from a Solana account.",
+      "license": "MIT",
+      "repository": {
+        "url": "https://github.com/kaylum54/lean-directory",
+        "path": "packages/qday-verdicts"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "rootModule": "QdayVerdicts",
+        "lakePackage": "QdayVerdicts",
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "11111111111111111111111111111111",
+          "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+          "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+          "BPFLoaderUpgradeab1e11111111111111111111111"
+        ],
+        "anchorCompat": ">=0.30.0",
+        "rpcRequired": false
+      },
+      "install": {
+        "cli": "npx lean-solana init qday-verdicts",
+        "lakeRequire": "[[require]]\nname = \"qday-verdicts\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/qday-verdicts\"\nrev = \"v0.3.0\""
+      },
+      "changelog": [
+        {
+          "version": "0.1.0",
+          "date": "2026-12-06",
+          "breaking": false,
+          "changes": [
+            "Initial release: verdict rule and 9 theorems from github.com/frozzhub/qday"
+          ],
+          "migration": "Initial release."
+        }
+      ],
+      "verification": {
+        "status": "verified",
+        "verifiedAt": "2026-12-06T03:37:57.552Z",
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "lakeBuildExitCode": 0,
+        "lakeBuildMs": 247,
+        "axiomAuditMs": 1432,
+        "leanFileCount": 3,
+        "theoremCount": 11,
+        "checkedTheoremCount": 11,
+        "sorryCount": 0,
+        "customAxiomCount": 0,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "sourceSha256": "8bcbbb51eecb4f9f6d70ac8dcdb9cb88dfac7d286f3ee27656b34a84629440dd",
+        "files": [
+          {
+            "path": "QdayVerdicts/Rules.lean",
+            "bytes": 2565,
+            "sha256": "09f4a7fab10e301db51e1cd2480620094f850d5572d2254b226be31b006fb5c7",
+            "theorems": []
+          },
+          {
+            "path": "QdayVerdicts/Theorems.lean",
+            "bytes": 5996,
+            "sha256": "5ffbdbb7eb2f05aa70d83b1ee6c4891ebe29e7b289f3be012e08e13fb24ab911",
+            "theorems": [
+              "QdayVerdicts.firstAttackable_some",
+              "QdayVerdicts.firstAttackable_none",
+              "QdayVerdicts.multisig_attackable_iff",
+              "QdayVerdicts.multisig_below_threshold",
+              "QdayVerdicts.multisig_zero",
+              "QdayVerdicts.dead_never_attackable",
+              "QdayVerdicts.multisig_dead_slots",
+              "QdayVerdicts.attack_implies_attackable_route",
+              "QdayVerdicts.no_safe_or_indirect_when_attackable",
+              "QdayVerdicts.safe_iff",
+              "QdayVerdicts.unclassified_is_unknown"
+            ]
+          },
+          {
+            "path": "QdayVerdicts.lean",
+            "bytes": 55,
+            "sha256": "260a164fcf9a0a57b8416d541a0b87c180a17305346f4c59deb2240d67329dee",
+            "theorems": []
+          }
+        ],
+        "reproduceCmd": "cd packages/qday-verdicts && lake clean && lake build"
+      }
+    },
+    {
       "slug": "share-math",
       "packageName": "@leansvm/share-math",
       "version": "0.1.0",
@@ -697,11 +793,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-05T07:20:08.792Z",
+        "verifiedAt": "2026-12-06T03:37:59.003Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 191,
-        "axiomAuditMs": 628,
+        "lakeBuildMs": 261,
+        "axiomAuditMs": 1176,
         "leanFileCount": 6,
         "theoremCount": 17,
         "checkedTheoremCount": 17,
@@ -819,11 +915,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-05T07:20:09.609Z",
+        "verifiedAt": "2026-12-06T03:38:00.780Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 191,
-        "axiomAuditMs": 623,
+        "lakeBuildMs": 251,
+        "axiomAuditMs": 1520,
         "leanFileCount": 4,
         "theoremCount": 24,
         "checkedTheoremCount": 24,
@@ -947,11 +1043,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-05T07:20:10.732Z",
+        "verifiedAt": "2026-12-06T03:38:02.319Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 188,
-        "axiomAuditMs": 636,
+        "lakeBuildMs": 244,
+        "axiomAuditMs": 1265,
         "leanFileCount": 6,
         "theoremCount": 28,
         "checkedTheoremCount": 28,

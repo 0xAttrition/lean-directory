@@ -1,0 +1,42 @@
+{
+  "slug": "qday-verdicts",
+  "packageName": "@leansvm/qday-verdicts",
+  "version": "0.1.0",
+  "tier": "core",
+  "category": "agent",
+  "summary": "Lean 4 proofs that qday's Q-Day verdict rule never says SAFE or INDIRECT when an on-curve key or reachable multisig route can take funds from a Solana account.",
+  "license": "MIT",
+  "repository": {
+    "url": "https://github.com/kaylum54/lean-directory",
+    "path": "packages/qday-verdicts"
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.36.0",
+    "rootModule": "QdayVerdicts",
+    "lakePackage": "QdayVerdicts",
+    "requiresMathlib": false
+  },
+  "solana": {
+    "programs": [
+      "11111111111111111111111111111111",
+      "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+      "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+      "BPFLoaderUpgradeab1e11111111111111111111111"
+    ],
+    "anchorCompat": ">=0.30.0",
+    "rpcRequired": false
+  },
+  "install": {
+    "cli": "npx lean-solana init qday-verdicts",
+    "lakeRequire": "[[require]]\nname = \"qday-verdicts\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/qday-verdicts\"\nrev = \"v0.3.0\""
+  },
+  "changelog": [
+    {
+      "version": "0.1.0",
+      "date": "2026-12-06",
+      "breaking": false,
+      "changes": ["Initial release: verdict rule and 9 theorems from github.com/frozzhub/qday"],
+      "migration": "Initial release."
+    }
+  ]
+}
