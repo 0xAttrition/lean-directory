@@ -5,13 +5,13 @@ export const REGISTRY = {
   "origin": "https://lean.directory",
   "tagline": "Every Lean tool for Solana, one API.",
   "altTagline": "The permissionless API for Lean on Solana.",
-  "generatedAt": "2026-12-06T07:20:03.475Z",
+  "generatedAt": "2026-12-06T07:26:31.691Z",
   "toolchain": "leanprover/lean4:v4.36.0",
   "registrySha256": "1a398c95640d83b76e94ded6bfcb7484d61cab267d46cdf8f527a60c2194894d",
   "stats": {
-    "totalTools": 24,
+    "totalTools": 25,
     "coreTools": 7,
-    "ecosystemTools": 17,
+    "ecosystemTools": 18,
     "communityTools": 0,
     "totalLeanFiles": 38,
     "totalTheorems": 202,
@@ -120,11 +120,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T07:19:49.273Z",
+        "verifiedAt": "2026-12-06T07:26:26.007Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 304,
-        "axiomAuditMs": 4223,
+        "lakeBuildMs": 274,
+        "axiomAuditMs": 2675,
         "leanFileCount": 8,
         "theoremCount": 46,
         "checkedTheoremCount": 46,
@@ -288,11 +288,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T07:19:50.397Z",
+        "verifiedAt": "2026-12-06T07:26:26.801Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 241,
-        "axiomAuditMs": 867,
+        "lakeBuildMs": 190,
+        "axiomAuditMs": 595,
         "leanFileCount": 5,
         "theoremCount": 25,
         "checkedTheoremCount": 25,
@@ -413,11 +413,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T07:19:51.493Z",
+        "verifiedAt": "2026-12-06T07:26:27.607Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 236,
-        "axiomAuditMs": 847,
+        "lakeBuildMs": 202,
+        "axiomAuditMs": 598,
         "leanFileCount": 3,
         "theoremCount": 25,
         "checkedTheoremCount": 25,
@@ -552,11 +552,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T07:19:52.951Z",
+        "verifiedAt": "2026-12-06T07:26:28.433Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 336,
-        "axiomAuditMs": 1047,
+        "lakeBuildMs": 191,
+        "axiomAuditMs": 628,
         "leanFileCount": 6,
         "theoremCount": 37,
         "checkedTheoremCount": 37,
@@ -697,11 +697,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T07:20:00.976Z",
+        "verifiedAt": "2026-12-06T07:26:29.628Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 311,
-        "axiomAuditMs": 1119,
+        "lakeBuildMs": 217,
+        "axiomAuditMs": 817,
         "leanFileCount": 6,
         "theoremCount": 17,
         "checkedTheoremCount": 17,
@@ -819,11 +819,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T07:20:02.359Z",
+        "verifiedAt": "2026-12-06T07:26:30.720Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 215,
-        "axiomAuditMs": 1104,
+        "lakeBuildMs": 224,
+        "axiomAuditMs": 862,
         "leanFileCount": 4,
         "theoremCount": 24,
         "checkedTheoremCount": 24,
@@ -947,11 +947,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T07:20:03.469Z",
+        "verifiedAt": "2026-12-06T07:26:31.688Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 232,
-        "axiomAuditMs": 824,
+        "lakeBuildMs": 208,
+        "axiomAuditMs": 751,
         "leanFileCount": 6,
         "theoremCount": 28,
         "checkedTheoremCount": 28,
@@ -1736,6 +1736,48 @@ export const REGISTRY = {
       "install": {
         "cli": "git clone https://github.com/Solizardking/solana-os-pq.git && cd solana-os-pq/formal && lake build",
         "lakeRequire": "[[require]]\nname = \"PqRegistry\"\ngit = \"https://github.com/Solizardking/solana-os-pq\"\nsubDir = \"formal\"\nrev = \"main\""
+      },
+      "verification": {
+        "status": "indexed-external",
+        "note": "Metadata and lean-toolchain read from the GitHub repository."
+      }
+    },
+    {
+      "slug": "clawd-lean-solana-client",
+      "packageName": "Solizardking/lean-solana-client",
+      "version": "master",
+      "tier": "ecosystem",
+      "category": "svm-model",
+      "summary": "Lean 4 Solana client library: RPC, gossip and vote tooling with proof-of-concept apps. In development; mainnet voting is not yet supported.",
+      "license": "MIT",
+      "repository": {
+        "url": "https://github.com/Solizardking/lean-solana-client",
+        "owner": "Solizardking",
+        "repo": "lean-solana-client",
+        "defaultBranch": "master"
+      },
+      "github": {
+        "stars": 0,
+        "language": "Lean",
+        "pushedAt": "2026-12-05T21:33:56Z",
+        "indexedAt": "2026-12-06T05:11:37Z"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "rootModule": "Lsc",
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "Gossip",
+          "Voting",
+          "RPC"
+        ],
+        "useCase": "Build Solana client tooling — RPC, gossip and vote-account handling — in Lean 4, with the client's protocol logic open to kernel-checked proofs."
+      },
+      "install": {
+        "cli": "git clone https://github.com/Solizardking/lean-solana-client.git && cd lean-solana-client && lake build",
+        "lakeRequire": "[[require]]\nname = \"lsc\"\ngit = \"https://github.com/Solizardking/lean-solana-client\"\nrev = \"master\""
       },
       "verification": {
         "status": "indexed-external",
