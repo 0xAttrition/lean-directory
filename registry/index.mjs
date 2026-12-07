@@ -5,7 +5,7 @@ export const REGISTRY = {
   "origin": "https://lean.directory",
   "tagline": "Every Lean tool for Solana, one API.",
   "altTagline": "The permissionless API for Lean on Solana.",
-  "generatedAt": "2026-12-07T05:39:21.074Z",
+  "generatedAt": "2026-12-07T06:27:57.442Z",
   "toolchain": "leanprover/lean4:v4.36.0",
   "registrySha256": "d13c599e49b78100295474d61bebd91068afeda0b381881fd9ec475d259bbf67",
   "stats": {
@@ -120,11 +120,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-07T05:39:04.464Z",
+        "verifiedAt": "2026-12-07T06:27:47.557Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 434,
-        "axiomAuditMs": 49896,
+        "lakeBuildMs": 572,
+        "axiomAuditMs": 31772,
         "leanFileCount": 8,
         "theoremCount": 46,
         "checkedTheoremCount": 46,
@@ -288,11 +288,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-07T05:39:06.613Z",
+        "verifiedAt": "2026-12-07T06:27:49.270Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 463,
-        "axiomAuditMs": 1628,
+        "lakeBuildMs": 729,
+        "axiomAuditMs": 960,
         "leanFileCount": 5,
         "theoremCount": 25,
         "checkedTheoremCount": 25,
@@ -413,11 +413,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-07T05:39:08.227Z",
+        "verifiedAt": "2026-12-07T06:27:50.737Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 380,
-        "axiomAuditMs": 1220,
+        "lakeBuildMs": 343,
+        "axiomAuditMs": 1113,
         "leanFileCount": 3,
         "theoremCount": 25,
         "checkedTheoremCount": 25,
@@ -552,11 +552,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-07T05:39:09.674Z",
+        "verifiedAt": "2026-12-07T06:27:51.943Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 337,
-        "axiomAuditMs": 1089,
+        "lakeBuildMs": 349,
+        "axiomAuditMs": 840,
         "leanFileCount": 6,
         "theoremCount": 37,
         "checkedTheoremCount": 37,
@@ -696,11 +696,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-07T05:39:11.082Z",
+        "verifiedAt": "2026-12-07T06:27:52.966Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 368,
-        "axiomAuditMs": 1024,
+        "lakeBuildMs": 237,
+        "axiomAuditMs": 777,
         "leanFileCount": 3,
         "theoremCount": 11,
         "checkedTheoremCount": 11,
@@ -793,11 +793,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-07T05:39:13.246Z",
+        "verifiedAt": "2026-12-07T06:27:54.946Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 467,
-        "axiomAuditMs": 965,
+        "lakeBuildMs": 480,
+        "axiomAuditMs": 806,
         "leanFileCount": 6,
         "theoremCount": 17,
         "checkedTheoremCount": 17,
@@ -915,11 +915,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-07T05:39:16.335Z",
+        "verifiedAt": "2026-12-07T06:27:55.986Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 353,
-        "axiomAuditMs": 2725,
+        "lakeBuildMs": 319,
+        "axiomAuditMs": 712,
         "leanFileCount": 4,
         "theoremCount": 24,
         "checkedTheoremCount": 24,
@@ -1043,11 +1043,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-07T05:39:21.063Z",
+        "verifiedAt": "2026-12-07T06:27:57.437Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 372,
-        "axiomAuditMs": 3764,
+        "lakeBuildMs": 326,
+        "axiomAuditMs": 763,
         "leanFileCount": 6,
         "theoremCount": 28,
         "checkedTheoremCount": 28,
@@ -1755,19 +1755,19 @@ export const REGISTRY = {
         "note": "Repository metadata and Lean toolchain checked. See the README for the verified devnet deployment and reproduction steps."
       },
       "kernelCheck": {
-        "commit": "ce79ea8dea841bc26a2fd25c7900121723c1b1f6",
+        "commit": "4628222d7f3437674c3de146892f25decf0d521b",
         "toolchain": "leanprover/lean4:v4.36.0",
-        "checkedAt": "2026-12-06T06:37:32.634Z",
+        "checkedAt": "2026-12-07T06:26:45.927Z",
         "modules": 1,
-        "theorems": 19,
-        "named": 19,
+        "theorems": 51,
+        "named": 29,
         "ok": true,
         "axioms": [
           "propext",
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": "https://github.com/kaylum54/lean-directory/actions/runs/47618686357"
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/47763438862"
       }
     },
     {
@@ -1895,9 +1895,9 @@ export const REGISTRY = {
         "note": "Metadata and lean-toolchain read from the GitHub repository."
       },
       "kernelCheck": {
-        "commit": "c683c9f5ce32cb3e688a50a71b66ada18743dbfa",
+        "commit": "75bca19412a8c783975b284cc9006599ff7ac135",
         "toolchain": "leanprover/lean4:v4.36.0",
-        "checkedAt": "2026-12-06T07:27:48.274Z",
+        "checkedAt": "2026-12-07T06:25:06.343Z",
         "modules": 8,
         "theorems": 32,
         "named": 29,
@@ -1907,7 +1907,7 @@ export const REGISTRY = {
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": "https://github.com/kaylum54/lean-directory/actions/runs/47622903992"
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/47763443363"
       }
     },
     {
