@@ -5,16 +5,16 @@ export const REGISTRY = {
   "origin": "https://lean.directory",
   "tagline": "Every Lean tool for Solana, one API.",
   "altTagline": "The permissionless API for Lean on Solana.",
-  "generatedAt": "2026-12-06T10:17:21.553Z",
+  "generatedAt": "2026-12-07T04:56:44.502Z",
   "toolchain": "leanprover/lean4:v4.36.0",
-  "registrySha256": "1a398c95640d83b76e94ded6bfcb7484d61cab267d46cdf8f527a60c2194894d",
+  "registrySha256": "d13c599e49b78100295474d61bebd91068afeda0b381881fd9ec475d259bbf67",
   "stats": {
-    "totalTools": 26,
-    "coreTools": 7,
-    "ecosystemTools": 19,
+    "totalTools": 30,
+    "coreTools": 8,
+    "ecosystemTools": 22,
     "communityTools": 0,
-    "totalLeanFiles": 38,
-    "totalTheorems": 202,
+    "totalLeanFiles": 41,
+    "totalTheorems": 213,
     "totalSorrys": 0,
     "totalCustomAxioms": 0,
     "attestedPrograms": 0
@@ -120,11 +120,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T10:17:05.308Z",
+        "verifiedAt": "2026-12-07T04:56:33.147Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 1076,
-        "axiomAuditMs": 35677,
+        "lakeBuildMs": 857,
+        "axiomAuditMs": 6998,
         "leanFileCount": 8,
         "theoremCount": 46,
         "checkedTheoremCount": 46,
@@ -288,11 +288,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T10:17:08.087Z",
+        "verifiedAt": "2026-12-07T04:56:34.181Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 419,
-        "axiomAuditMs": 2334,
+        "lakeBuildMs": 227,
+        "axiomAuditMs": 794,
         "leanFileCount": 5,
         "theoremCount": 25,
         "checkedTheoremCount": 25,
@@ -413,11 +413,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T10:17:11.084Z",
+        "verifiedAt": "2026-12-07T04:56:35.069Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 395,
-        "axiomAuditMs": 2590,
+        "lakeBuildMs": 208,
+        "axiomAuditMs": 675,
         "leanFileCount": 3,
         "theoremCount": 25,
         "checkedTheoremCount": 25,
@@ -552,11 +552,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T10:17:12.943Z",
+        "verifiedAt": "2026-12-07T04:56:37.966Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 568,
-        "axiomAuditMs": 1270,
+        "lakeBuildMs": 315,
+        "axiomAuditMs": 2571,
         "leanFileCount": 6,
         "theoremCount": 37,
         "checkedTheoremCount": 37,
@@ -652,6 +652,102 @@ export const REGISTRY = {
       }
     },
     {
+      "slug": "qday-verdicts",
+      "packageName": "@leansvm/qday-verdicts",
+      "version": "0.1.0",
+      "tier": "core",
+      "category": "agent",
+      "summary": "Lean 4 proofs that qday's Q-Day verdict rule never says SAFE or INDIRECT when an on-curve key or reachable multisig route can take funds from a Solana account.",
+      "license": "MIT",
+      "repository": {
+        "url": "https://github.com/kaylum54/lean-directory",
+        "path": "packages/qday-verdicts"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "rootModule": "QdayVerdicts",
+        "lakePackage": "QdayVerdicts",
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "11111111111111111111111111111111",
+          "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+          "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+          "BPFLoaderUpgradeab1e11111111111111111111111"
+        ],
+        "anchorCompat": ">=0.30.0",
+        "rpcRequired": false
+      },
+      "install": {
+        "cli": "npx lean-solana init qday-verdicts",
+        "lakeRequire": "[[require]]\nname = \"qday-verdicts\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/qday-verdicts\"\nrev = \"v0.5.2\""
+      },
+      "changelog": [
+        {
+          "version": "0.1.0",
+          "date": "2026-12-06",
+          "breaking": false,
+          "changes": [
+            "Initial release: verdict rule and 9 theorems from github.com/frozzhub/qday"
+          ],
+          "migration": "Initial release."
+        }
+      ],
+      "verification": {
+        "status": "verified",
+        "verifiedAt": "2026-12-07T04:56:40.972Z",
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "lakeBuildExitCode": 0,
+        "lakeBuildMs": 2379,
+        "axiomAuditMs": 624,
+        "leanFileCount": 3,
+        "theoremCount": 11,
+        "checkedTheoremCount": 11,
+        "sorryCount": 0,
+        "customAxiomCount": 0,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "sourceSha256": "8bcbbb51eecb4f9f6d70ac8dcdb9cb88dfac7d286f3ee27656b34a84629440dd",
+        "files": [
+          {
+            "path": "QdayVerdicts/Rules.lean",
+            "bytes": 2565,
+            "sha256": "09f4a7fab10e301db51e1cd2480620094f850d5572d2254b226be31b006fb5c7",
+            "theorems": []
+          },
+          {
+            "path": "QdayVerdicts/Theorems.lean",
+            "bytes": 5996,
+            "sha256": "5ffbdbb7eb2f05aa70d83b1ee6c4891ebe29e7b289f3be012e08e13fb24ab911",
+            "theorems": [
+              "QdayVerdicts.firstAttackable_some",
+              "QdayVerdicts.firstAttackable_none",
+              "QdayVerdicts.multisig_attackable_iff",
+              "QdayVerdicts.multisig_below_threshold",
+              "QdayVerdicts.multisig_zero",
+              "QdayVerdicts.dead_never_attackable",
+              "QdayVerdicts.multisig_dead_slots",
+              "QdayVerdicts.attack_implies_attackable_route",
+              "QdayVerdicts.no_safe_or_indirect_when_attackable",
+              "QdayVerdicts.safe_iff",
+              "QdayVerdicts.unclassified_is_unknown"
+            ]
+          },
+          {
+            "path": "QdayVerdicts.lean",
+            "bytes": 55,
+            "sha256": "260a164fcf9a0a57b8416d541a0b87c180a17305346f4c59deb2240d67329dee",
+            "theorems": []
+          }
+        ],
+        "reproduceCmd": "cd packages/qday-verdicts && lake clean && lake build"
+      }
+    },
+    {
       "slug": "share-math",
       "packageName": "@leansvm/share-math",
       "version": "0.1.0",
@@ -697,11 +793,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T10:17:15.593Z",
+        "verifiedAt": "2026-12-07T04:56:42.475Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 489,
-        "axiomAuditMs": 1175,
+        "lakeBuildMs": 332,
+        "axiomAuditMs": 731,
         "leanFileCount": 6,
         "theoremCount": 17,
         "checkedTheoremCount": 17,
@@ -819,11 +915,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T10:17:17.407Z",
+        "verifiedAt": "2026-12-07T04:56:43.420Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 403,
-        "axiomAuditMs": 1396,
+        "lakeBuildMs": 225,
+        "axiomAuditMs": 712,
         "leanFileCount": 4,
         "theoremCount": 24,
         "checkedTheoremCount": 24,
@@ -947,11 +1043,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-06T10:17:21.547Z",
+        "verifiedAt": "2026-12-07T04:56:44.499Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 407,
-        "axiomAuditMs": 2832,
+        "lakeBuildMs": 346,
+        "axiomAuditMs": 720,
         "leanFileCount": 6,
         "theoremCount": 28,
         "checkedTheoremCount": 28,
@@ -1820,6 +1916,129 @@ export const REGISTRY = {
       "install": {
         "cli": "git clone https://github.com/augustesirois/hedgehog-lean.git && cd hedgehog-lean && lake build",
         "lakeRequire": "[[require]]\nname = \"hedgehog-lean\"\ngit = \"https://github.com/augustesirois/hedgehog-lean\"\nrev = \"9d0989480c7612c4184bbba1245c9373a3b37548\""
+      },
+      "verification": {
+        "status": "indexed-external",
+        "note": "Metadata and lean-toolchain read from the GitHub repository."
+      }
+    },
+    {
+      "slug": "thewatchers-pq-vault",
+      "packageName": "TheTradoor/postbasis",
+      "version": "5ef1c16b94792180525cb0f5747b94c2cb10b882",
+      "tier": "ecosystem",
+      "category": "vault",
+      "summary": "TheWatchers experimental Solana vault in Lean 4: Falcon-512 authorization, key rotation and delayed recovery, with policy proofs and Lean/Rust differential tests. Devnet only; unaudited, without an end-to-end proof.",
+      "license": "Apache-2.0",
+      "repository": {
+        "url": "https://github.com/TheTradoor/postbasis",
+        "owner": "TheTradoor",
+        "repo": "postbasis",
+        "defaultBranch": "main"
+      },
+      "github": {
+        "stars": 0,
+        "language": "JavaScript",
+        "pushedAt": "2026-12-06T09:42:11Z",
+        "indexedAt": "2026-12-06T12:03:13Z"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "rootModule": "Postbasis",
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "System",
+          "sBPF",
+          "Falcon-512 vault"
+        ],
+        "useCase": "Study and test post-quantum SOL vault authorization, key rotation and delayed recovery in Lean, with a Rust reference and reproducible local-VM and devnet records."
+      },
+      "install": {
+        "cli": "git clone https://github.com/TheTradoor/postbasis.git && cd postbasis && git checkout 5ef1c16b94792180525cb0f5747b94c2cb10b882 && cd lean && lake build",
+        "lakeRequire": "[[require]]\nname = \"postbasis-policy\"\ngit = \"https://github.com/TheTradoor/postbasis\"\nsubDir = \"lean\"\nrev = \"5ef1c16b94792180525cb0f5747b94c2cb10b882\""
+      },
+      "verification": {
+        "status": "indexed-external",
+        "note": "Pinned to the v0.17.0 source commit. The Lean package is in lean/. Policy proofs depend on explicit verification facts; Falcon correctness, adapters and deployed execution are tested, not covered by an end-to-end theorem."
+      }
+    },
+    {
+      "slug": "foundra-payout-proof",
+      "packageName": "Foundra-Labs/payout_trace",
+      "version": "payout-proof-v0.1.0",
+      "tier": "ecosystem",
+      "category": "defi",
+      "summary": "Lean 4 library proving that a passing Solana payout balance check implies an exact vault debit and recipient credit for the supplied amount.",
+      "license": "MIT",
+      "repository": {
+        "url": "https://github.com/Foundra-Labs/payout_trace",
+        "owner": "Foundra-Labs",
+        "repo": "payout_trace",
+        "defaultBranch": "main"
+      },
+      "github": {
+        "stars": 0,
+        "language": "Lean",
+        "pushedAt": "2026-12-06T23:59:41Z",
+        "indexedAt": "2026-12-07T00:00:17.300Z"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "rootModule": "FoundraPayoutProof",
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [],
+        "useCase": "Check exact lamport debits and credits against the expected amount in Solana payout evidence."
+      },
+      "install": {
+        "cli": "git clone --branch payout-proof-v0.1.0 https://github.com/Foundra-Labs/payout_trace.git && cd payout_trace && lake build",
+        "lakeRequire": "[[require]]\nname = \"foundra-payout-proof\"\ngit = \"https://github.com/Foundra-Labs/payout_trace\"\nrev = \"payout-proof-v0.1.0\""
+      },
+      "verification": {
+        "status": "indexed-external",
+        "note": "The listed tag contains the standalone MIT proof package. Lean proves exact changes to the supplied balances when the check returns zero findings. The caller supplies the expected amount and balance evidence."
+      }
+    },
+    {
+      "slug": "geppetto",
+      "packageName": "lean4kim/geppetto",
+      "version": "41d90fec54d28ec3459ac7b71daa7643e7d48082",
+      "tier": "ecosystem",
+      "category": "svm-model",
+      "summary": "Zero-heap, Pinocchio-inspired Solana program framework in Lean 4, compiled to sBPF v3 through lean-svm, with built-in formal verification and Anchor IDL export.",
+      "license": "MIT",
+      "repository": {
+        "url": "https://github.com/lean4kim/geppetto",
+        "owner": "lean4kim",
+        "repo": "geppetto",
+        "defaultBranch": "main"
+      },
+      "github": {
+        "stars": 0,
+        "language": "Lean",
+        "pushedAt": "2026-12-05T05:10:31+07:00",
+        "indexedAt": "2026-12-06T10:12:00Z"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "rootModule": "Geppetto",
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "System",
+          "SPL-Token",
+          "Token-2022",
+          "AssociatedTokenAccount"
+        ],
+        "useCase": "Build zero-heap, Pinocchio-sized sBPF v3 Solana programs in Lean 4 with compile-time capability safety, kernel-checked proofs, and Anchor JSON IDLs."
+      },
+      "install": {
+        "cli": "git clone https://github.com/lean4kim/geppetto.git && cd geppetto && git checkout 41d90fec54d28ec3459ac7b71daa7643e7d48082 && lake build",
+        "lakeRequire": "[[require]]\nname = \"geppetto\"\ngit = \"https://github.com/lean4kim/geppetto\"\nrev = \"41d90fec54d28ec3459ac7b71daa7643e7d48082\""
       },
       "verification": {
         "status": "indexed-external",
