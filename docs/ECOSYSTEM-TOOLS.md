@@ -6,7 +6,7 @@ Every tool below is served by `GET /v1/tools`. **Core** packages live in this re
 
 ## 1. Core (`tier: "core"`)
 
-All seven Core libraries build on `leanprover/lean4:v4.36.0` with no Mathlib dependency, no `sorry` and no custom axioms. Source SHA-256 digests and the axiom list are served at `/v1/tools/<slug>/verify`.
+All eight Core libraries build on `leanprover/lean4:v4.36.0` with no Mathlib dependency, no `sorry` and no custom axioms. Source SHA-256 digests and the axiom list are served at `/v1/tools/<slug>/verify`.
 
 | Slug | Package | Category | What It Proves | Docs |
 |---|---|---|---|---|

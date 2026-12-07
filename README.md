@@ -1,6 +1,6 @@
 # Lean Directory
 
-The permissionless API for Lean on Solana. Lean Directory lists Lean 4 formal-verification tools for Solana and serves them as JSON at [lean.directory](https://lean.directory). Seven core libraries live in this repository and are built and kernel-checked on every commit. Other Lean projects for Solana are indexed from GitHub. The same API runs live checks on mints, deployed programs and unsigned transactions, and an MCP server exposes all of it to agents.
+The permissionless API for Lean on Solana. Lean Directory lists Lean 4 formal-verification tools for Solana and serves them as JSON at [lean.directory](https://lean.directory). Eight core libraries live in this repository and are built and kernel-checked on every commit. Other Lean projects for Solana are indexed from GitHub. The same API runs live checks on mints, deployed programs and unsigned transactions, and an MCP server exposes all of it to agents.
 
 No API key, no sign-up. Anyone can add a tool with a pull request: see [Add a tool](#add-a-tool).
 
@@ -93,12 +93,13 @@ Each library has a `lean-toolchain` pinned to `leanprover/lean4:v4.36.0`, no Mat
 | [`@leansvm/agent-guard`](./packages/agent-guard/README.md) | 8 | 46 | 64 | MoneyMath, Slippage, Lease, Transaction, Reconciliation, WireFormat and Firewall proofs, static JS/TS money-bug scanner, transaction firewall |
 | [`@leansvm/share-math`](./packages/share-math/README.md) | 6 | 17 | 26 | Virtual-offset vault share maths, reference `rust-core` and Anchor program, 5 mutations |
 | [`@leansvm/amm-math`](./packages/amm-math/README.md) | 5 | 25 | 25 | Constant-product and CLMM maths pinned to Raydium CP-Swap and CLMM |
+| [`@leansvm/qday-verdicts`](./packages/qday-verdicts/README.md) | 3 | 11 | 3 | The verdict rule of qday (a Q-Day simulator for Solana accounts): it never reports SAFE or INDIRECT when an on-curve route can take funds. Contributed by @frozzhub |
 | [`@leansvm/prove`](./packages/prove/README.md) | none | none | 237 | `lean-solana prove` and `audit-annotations` |
 | [`@leansvm/mcp`](./packages/mcp/README.md) | none | none | 45 | MCP tool table, HTTP and stdio transports |
 | [`lean-solana`](./packages/cli/package.json) | none | none | 12 | The CLI and its npm pack |
 | [`apps/workbench`](./apps/workbench) | none | none | 133 | Cloudflare Worker (API, `/mcp` and site), configured by `wrangler.jsonc` |
 
-Lean file and theorem totals for the seven libraries: 38 files, 202 theorems. Lean counts come from `scripts/build-registry.mjs`; test counts come from `node --test` in each package during `npm test`. The `mint-proof` total includes 1 live mainnet test and the `prove` total includes 34 live pipeline tests; they are skipped unless `MINT_PROOF_LIVE=1` or `LEANSVM_PROVE_LIVE=1` is set. `scripts/test/registry.test.mjs` adds 11 registry tests.
+Lean file and theorem totals for the eight libraries: 41 files, 213 theorems. Lean counts come from `scripts/build-registry.mjs`; test counts come from `node --test` in each package during `npm test`. The `mint-proof` total includes 1 live mainnet test and the `prove` total includes 34 live pipeline tests; they are skipped unless `MINT_PROOF_LIVE=1` or `LEANSVM_PROVE_LIVE=1` is set. `scripts/test/registry.test.mjs` adds 11 registry tests.
 
 ## Ecosystem index (`tier: "ecosystem"`)
 

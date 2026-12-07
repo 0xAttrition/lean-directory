@@ -1,6 +1,6 @@
 # Lean Directory Architecture
 
-Lean Directory (formerly LeanSVM) is an MIT-licensed monorepo: seven Lean 4 libraries, the `prove` pipeline, an MCP server, a CLI, a registry that describes them, and a Cloudflare Worker that serves the registry API, the live checks and the site.
+Lean Directory (formerly LeanSVM) is an MIT-licensed monorepo: eight Lean 4 libraries, the `prove` pipeline, an MCP server, a CLI, a registry that describes them, and a Cloudflare Worker that serves the registry API, the live checks and the site.
 
 ```
 leansvm/

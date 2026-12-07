@@ -6,7 +6,7 @@ Lean Directory (formerly LeanSVM) libraries model Solana behavior, binary layout
 
 What is proven:
 
-1. Every public theorem in the seven Lean libraries (`SvmModel`, `BorshLean`, `MintProof`, `VaultSpecs`, `AgentGuard`, `ShareMath`, `AmmMath`) holds for all inputs of the Lean model. Examples: lamport conservation, bps bounds, reserve floors, SPL/Token-2022/curve/fee-sharing layout predicates, single- and multi-step vault invariants, share and AMM rounding direction, and the firewall policy rules.
+1. Every public theorem in the eight Lean libraries (`SvmModel`, `BorshLean`, `MintProof`, `VaultSpecs`, `AgentGuard`, `ShareMath`, `AmmMath`, `QdayVerdicts`) holds for all inputs of the Lean model. Examples: lamport conservation, bps bounds, reserve floors, SPL/Token-2022/curve/fee-sharing layout predicates, single- and multi-step vault invariants, share and AMM rounding direction, and the firewall policy rules.
 2. For a crate that passes `lean-solana prove`, each listed plain-Rust function refines the named spec, as translated by Charon and Aeneas.
 
 What is not proven:

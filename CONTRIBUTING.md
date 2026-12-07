@@ -20,7 +20,7 @@ Requires Node 20.11+ (CI uses Node 24) and Lean 4 through elan. Each library pin
 npm test
 ```
 
-`npm test` runs `scripts/run-all.mjs`: the `sorry`/`axiom` scan, `lake build` in the seven Lean libraries, the vault mutation check, then `node --test` with explicit file paths in each library, `packages/prove`, `packages/mcp`, `packages/cli`, `scripts` and `apps/workbench`. The CLI suite scaffolds every template and builds it with `lake build` against this checkout, and packs the npm package and runs it from outside the repo.
+`npm test` runs `scripts/run-all.mjs`: the `sorry`/`axiom` scan, `lake build` in the eight Lean libraries, the vault mutation check, then `node --test` with explicit file paths in each library, `packages/prove`, `packages/mcp`, `packages/cli`, `scripts` and `apps/workbench`. The CLI suite scaffolds every template and builds it with `lake build` against this checkout, and packs the npm package and runs it from outside the repo.
 
 If you change Lean files, manifests, templates or `registry/programs/`, run `npm run build:registry` and commit the regenerated `registry/index.*` and `registry/programs.index.*`. CI runs `npm run check:registry` and fails when they are stale.
 

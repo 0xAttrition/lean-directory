@@ -2,7 +2,7 @@
 
 Lean Directory was formerly called LeanSVM, and the packages keep their `@leansvm/*` names. This file lists what each workspace exposes. Theorem tables and byte layouts are in each package README. Counts are computed by `scripts/build-registry.mjs` and served at `GET /v1` (`stats`).
 
-All seven Lean libraries pin `leanprover/lean4:v4.36.0` in `lean-toolchain`, use no Mathlib, and have no `sorry` and no custom `axiom`. The JS side is Node ESM (`.mjs`) with no npm dependencies. The packages are not on npm individually; import them from this checkout or use the `lean-solana` CLI, which bundles the runtime files.
+All eight Lean libraries pin `leanprover/lean4:v4.36.0` in `lean-toolchain`, use no Mathlib, and have no `sorry` and no custom `axiom`. The JS side is Node ESM (`.mjs`) with no npm dependencies. The packages are not on npm individually; import them from this checkout or use the `lean-solana` CLI, which bundles the runtime files.
 
 ## `packages/svm-model` (`@leansvm/svm-model`)
 - Lean library `SvmModel` (`Account.lean`, `Execution.lean`): rent minimum `(128 + dataLen) * 6960`, owner/signer/writable/executable guards, CPI privilege non-escalation, single and batch lamport conservation.
