@@ -867,5 +867,48 @@
       "status": "indexed-external",
       "note": "The listed tag contains the standalone MIT proof package. Lean proves exact changes to the supplied balances when the check returns zero findings. The caller supplies the expected amount and balance evidence."
     }
+  },
+  {
+    "slug": "geppetto",
+    "packageName": "lean4kim/geppetto",
+    "version": "main",
+    "tier": "ecosystem",
+    "category": "svm-model",
+    "summary": "Zero-dependency, zero-heap, Pinocchio-inspired Solana program framework in Lean 4 compiled to sBPF v3 via lean-svm, with built-in formal verification and Anchor IDL export.",
+    "license": "MIT",
+    "repository": {
+      "url": "https://github.com/lean4kim/geppetto",
+      "owner": "lean4kim",
+      "repo": "geppetto",
+      "defaultBranch": "main"
+    },
+    "github": {
+      "stars": 0,
+      "language": "Lean",
+      "pushedAt": "2026-12-05T05:10:31+07:00",
+      "indexedAt": "2026-12-06T10:12:00Z"
+    },
+    "lean": {
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "rootModule": "Geppetto",
+      "requiresMathlib": false
+    },
+    "solana": {
+      "programs": [
+        "System",
+        "SPL-Token",
+        "Token-2022",
+        "AssociatedTokenAccount"
+      ],
+      "useCase": "Build zero-heap, Pinocchio-sized sBPF v3 Solana programs in Lean 4 with compile-time capability safety, kernel-checked proofs, and Anchor JSON IDLs."
+    },
+    "install": {
+      "cli": "git clone https://github.com/lean4kim/geppetto.git && cd geppetto && lake build",
+      "lakeRequire": "[[require]]\nname = \"Geppetto\"\ngit = \"https://github.com/lean4kim/geppetto\"\nrev = \"main\""
+    },
+    "verification": {
+      "status": "indexed-external",
+      "note": "Metadata and lean-toolchain read from the GitHub repository."
+    }
   }
 ]
