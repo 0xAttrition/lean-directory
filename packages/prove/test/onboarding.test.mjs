@@ -7,7 +7,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from '../bin/prove.mjs';
-import { binderNames, bridgeLean, lintCustomSpec, noPanicStatement } from '../src/bridge.mjs';
+import { binderNames, bridgeLean, calleesBottomUp, helperName, lintCustomSpec, noPanicStatement } from '../src/bridge.mjs';
 import { buildReceipt, NO_PANIC_CLAIM, proveProgram, TRUSTED } from '../src/index.mjs';
 import { crateModuleName, findSignature, scaffold, scaffoldText } from '../src/scaffold.mjs';
 import { parseSpecArg } from '../src/specs.mjs';
@@ -53,7 +53,7 @@ test('no-panic: bridge and Expected state the same generated statement, proved b
   const b = bridgeLean({ module: 'ClaimExample', ns: 'claim_example', defs,
     obligations: [{ slug: 'no-panic', function: 'escrow::claim' }, { slug: 'no-panic', function: 'escrow::gen' }] });
   const stmt = '∀ x0 x1, _root_.claim_example.escrow.claim x0 x1 ⦃ _ => _root_.True ⦄';
-  assert.ok(b.text.includes(`theorem escrow_claim_refines : ${stmt} :=\n  by prove_refines [claim_example.escrow.claim] []\n`));
+  assert.ok(b.text.includes(`theorem escrow_claim_refines : ${stmt} :=\n  by prove_refines_np [claim_example.escrow.claim] [helper]\n`));
   assert.ok(b.expected.includes(`theorem escrow_claim_refines : ${stmt} := by sorry`));
   for (const t of [b.text, b.expected]) { assert.match(t, /^import ProveLib\.Common$/m); assert.doesNotMatch(t, /CustomSpec/); }
   assert.deepEqual(b.planned.map((p) => [p.status, Object.hasOwn(p, 'statement')]), [['pending', false], ['failed', false]]);
@@ -62,6 +62,28 @@ test('no-panic: bridge and Expected state the same generated statement, proved b
     userProofs: { modules: ['UserProofs.P'], theorems: new Set(['escrow_claim_refines']) } });
   assert.ok(user.text.includes(`theorem escrow_claim_refines : ${stmt} :=\n  UserProofs.escrow_claim_refines\n`));
   assert.doesNotMatch(user.expected, /UserProofs/);
+});
+
+test('no-panic: callee lemmas come before their callers, and only for functions that can have one', () => {
+  // Catches: a caller's lemma emitted before its callee's (step* could not reuse it), a lemma attempted for a loop def
+  // (its iterator argument makes "every input" false) or a constant, or helper text leaking into Expected.lean.
+  const def = (name, body) => `def ${name}\n  (x : U64) :\n  Result U64\n  := do\n  ${body}`;
+  const defs = new Map([
+    ['m.top', def('m.top', 'let a ← m.mid x\n  m.leaf a')],
+    ['m.mid', def('m.mid', 'let i ← m.mid_loop x\n  m.leaf i')],
+    ['m.mid_loop', def('m.mid_loop', 'm.mid_loop.body x')],
+    ['m.mid_loop.body', def('m.mid_loop.body', 'm.leaf x')],
+    ['m.leaf', def('m.leaf', 'ok (x + m.K)')],
+    ['m.K', 'def m.K : U64 := 4#u64'],
+  ]);
+  const order = calleesBottomUp(defs, 'm.top');
+  assert.ok(order.indexOf('m.leaf') < order.indexOf('m.mid') && order.indexOf('m.mid_loop.body') < order.indexOf('m.mid_loop'));
+  assert.ok(!order.includes('m.top'));
+  const b = bridgeLean({ module: 'M', ns: 'ns', defs, obligations: [{ slug: 'no-panic', function: 'm::top' }] });
+  assert.deepEqual([...b.text.matchAll(/^prove_helper (\S+) :/gm)].map((m) => m[1]), [helperName('m.leaf'), helperName('m.mid')]);
+  assert.match(b.text, /theorem m_top_refines : [^\n]*:=\n {2}by prove_refines_np \[ns\.m\.top, [^\]]*\] \[helper, /);
+  assert.equal(b.ranges.length, 1);
+  assert.doesNotMatch(b.expected, /prove_helper/);
 });
 
 test('no-panic: receipt wording and trust lines; no registry attestation', () => {
@@ -184,15 +206,35 @@ test('live: the escrow example proves with no proof file, the scaffolded spec pr
   assert.match(bad.receipt.obligations[0].reason, /claimed = false/);
 });
 
-test('no-panic: a function that allocates, directly or through a crate helper, is refused (REVIEW-051 F1)', () => {
-  // Catches: Vec::with_capacity(n) "proven" no-panic; Aeneas models allocation as succeeding, Rust panics past isize::MAX bytes.
+test('no-panic: a function that allocates, directly or through a crate helper, names each allocation it assumes (REVIEW-051 F1, 0.5.2)', () => {
+  // Catches: Vec::with_capacity(n) "proven" no-panic with no caveat; Aeneas models allocation as succeeding, Rust panics past isize::MAX bytes.
   const defs = new Map([
     ['m.cap', 'def m.cap\n  (n : Std.Usize) :\n  Result (alloc.vec.Vec Std.U64)\n  := do\n  ok (alloc.vec.Vec.with_capacity Std.U64 n)'],
     ['m.outer', 'def m.outer\n  (n : Std.Usize) :\n  Result Std.Usize\n  := do\n  let v ← m.cap n\n  ok n'],
     ['m.plain', 'def m.plain\n  (allocated : Std.U64) :\n  Result Std.U64\n  := do\n  ok allocated'],
   ]);
   const b = bridgeLean({ module: 'M', ns: 'm_ns', defs, obligations: ['m::cap', 'm::outer', 'm::plain'].map((f) => ({ slug: 'no-panic', function: f })) });
-  assert.deepEqual(b.planned.map((p) => p.status), ['failed', 'failed', 'pending']);
-  assert.match(b.planned[0].reason, /^no-panic: the function allocates/);
-  assert.doesNotMatch(b.text + b.expected, /m_cap_refines|m_outer_refines/);
+  assert.deepEqual(b.planned.map((p) => p.status), ['pending', 'pending', 'pending']);
+  assert.deepEqual(b.planned.map((p) => p.allocates), [['alloc.vec.Vec.with_capacity'], ['alloc.vec.Vec.with_capacity'], undefined]);
+});
+
+test('no-panic receipt: an allocating function\'s proven line names the allocations it assumes succeed (0.5.2)', () => {
+  // Catches: the caveat living only in the shared trusted list, where a reader of one proven line never sees it.
+  const crate = { name: 'cap-sample', root: '/x', sourceSha256: 'a'.repeat(64) };
+  const obligations = [{ slug: 'no-panic', function: 'm::cap' }, { slug: 'no-panic', function: 'm::plain' }];
+  const check = { stage: 'lean', obligations: [
+    { function: 'm::cap', theorem: 'ProveBridge.m_cap_refines', status: 'proven', allocates: ['alloc.vec.Vec.with_capacity'] },
+    { function: 'm::plain', theorem: 'ProveBridge.m_plain_refines', status: 'proven' }] };
+  const r = buildReceipt({ crate, obligations, check, translate: { status: 0 }, lint: { links: [], errors: [] } });
+  assert.match(r.proven[0], /assumes every heap allocation succeeds \(its translation calls alloc\.vec\.Vec\.with_capacity\)/);
+  assert.doesNotMatch(r.proven[1], /allocat/);
+  assert.deepEqual(r.obligations[0].allocates, ['alloc.vec.Vec.with_capacity']);
+});
+
+test('allocatingCalls: an unknown Std instance over a Vec still yields the allocation assumption (REVIEW-052 F1 backstop)', async () => {
+  const { allocatingCalls } = await import('../src/bridge.mjs');
+  // Catches: a future Aeneas instance name outside the known list leaving allocates empty.
+  assert.deepEqual(allocatingCalls(['def m.f (v : alloc.vec.Vec Std.U64) := core.iter.traits.collect.ExtendVec.extend v']), ['a Vec or Box built through a Std trait']);
+  assert.deepEqual(allocatingCalls(['def m.g (v : alloc.vec.Vec Std.U64) := alloc.vec.Vec.len v']), []);
+  assert.deepEqual(allocatingCalls(['def m.h := alloc.vec.from_elem 0#u8 n']), ['alloc.vec.from_elem']);
 });

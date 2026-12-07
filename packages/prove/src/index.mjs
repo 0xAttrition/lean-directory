@@ -1,14 +1,15 @@
 // `lean-solana prove`: check that plain-Rust logic functions refine a Lean Directory spec.
 // Host side: discover and stage the crate, run translate and check stages through a runner, build the receipt.
 import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { lintCustomSpec, lintUserProof, RESERVED_PROOF_FILES } from './bridge.mjs';
 import { discoverCrate, resolveFeatures, stageCrate, treeSha256 } from './discover.mjs';
 import { lintWrappers } from './lint.mjs';
-import { IMAGE, isPinned, llbcFile, LOCAL_IMAGE, PKG, PREBUILT_IMAGE_DIGEST, bash, detectRunner, imageDigest, runCheck, runTranslate } from './runner.mjs';
+import { moduleFiles, parseModelArg, redirectBody } from './model.mjs';
+import { IMAGE, isPinned, llbcFile, LOCAL_IMAGE, PKG, PREBUILT_IMAGE_DIGEST, SEAL_PATTERN, bash, detectRunner, imageDigest, runCheck, runModelTests, runTranslate } from './runner.mjs';
 import { NO_PANIC, SPECS, parseSpecArg } from './specs.mjs';
 
 export { parseSpecArg, SPECS } from './specs.mjs';
@@ -33,11 +34,24 @@ export const authorTrusted = ({ file, sha256 }) =>
 
 /** What a proven no-panic obligation says. Nothing about the result is claimed. */
 export const NO_PANIC_CLAIM = 'returns on every input in the translated model: no panic (overflow that panics, out-of-bounds access, unwrap of None or Err, division by zero) and no endless loop. `as` casts truncate and wrapping_* operations wrap, as in Rust. Nothing is stated about the value it returns';
+/** Appended to the claim when the function allocates: the result holds only if each allocation succeeds. */
+export const noPanicAllocClause = (allocs) =>
+  `. It assumes every heap allocation succeeds (its translation calls ${allocs.join(', ')}): on Solana an allocation past the 32 KiB heap aborts, and an oversized capacity panics`;
 /** Trust lines every no-panic receipt carries: what "returns on every input" does not cover. */
 export const NO_PANIC_TRUSTED = [
-  'Heap allocation is assumed to succeed: no-panic refuses functions whose translation calls alloc.* (Vec and the like), but an allocation Aeneas erases (Box) is not checked; on Solana the 32 KiB heap can still run out',
+  'Heap allocation is assumed to succeed: the translation models every allocation as succeeding, so Rust\'s capacity-overflow panic and Solana\'s 32 KiB heap running out are not checked. A proven line names each allocating call it found (alloc.* functions and the Std Vec clone, collect and conversion instances, with a placeholder when a heap type is built some other way); an allocation Aeneas erases (Box::new) is not named',
   'Solana runtime limits are not modelled: a function proven to return can still exceed the compute budget, call depth or stack size',
 ];
+
+/** What a stated contract (--assume-returns) assumes of a sealed function. */
+export const CONTRACT_STATES = 'returns on every input: no panic and no endless loop, and the same arguments always give the same value (a function that reads mutable state, such as account data behind a RefCell, a clock or a counter, can break this). Nothing else about the value is used';
+export const contractTrusted = (fn) => `Stated contract, not proven: ${fn} ${CONTRACT_STATES}`;
+/** A tested model (--model) stands in for the original in the proof; its differential test is evidence only. */
+export const modelTrusted = (fn, model, tests) => `Tested model, not proven: the proof replaces the body of ${fn} with a call to ${model}.`
+  + ` The crate's ${tests.length === 1 ? 'test' : 'tests'} ${tests.join(', ')} passed on the original source; a test checks the inputs it tries, not every input`;
+/** Trusted line for --allow-host-tests. */
+export const HOST_TESTS_TRUSTED = 'The model tests ran unisolated on this machine (--allow-host-tests): crate test code ran as the user and could have changed the toolchain the later stages used. A Docker run does not have this gap';
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 const git = (dir, args) => {
   const r = spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8' });
@@ -48,7 +62,7 @@ const git = (dir, args) => {
  * Assemble the receipt. `check` is check-stage's JSON (or null when the stage did not run).
  */
 export function buildReceipt({ crate, targetDir = crate.root, gitCommit = null, sourceSha256 = crate.sourceSha256, features, defaultFeatures,
-  obligations, translate, check, runner, images, lint = { links: [], errors: [] }, timings = {}, customSpec = null }) {
+  obligations, translate, check, runner, images, lint = { links: [], errors: [] }, timings = {}, customSpec = null, models = [], hostTests = false }) {
   const byFn = new Map((check?.obligations ?? []).map((o) => [o.function, o]));
   const failAll = !check || check.stage !== 'lean';
   const why = translate?.status !== 0 ? `translation failed:\n${(translate?.out ?? '').slice(-3000)}`
@@ -59,7 +73,8 @@ export function buildReceipt({ crate, targetDir = crate.root, gitCommit = null, 
     if (failAll) return { ...base, status: 'failed', reason: why };
     // A counterexample is reported only beside a failure; ok and the exit code never read it.
     const cex = r.status === 'failed' && r.counterexample ? { counterexample: r.counterexample } : {};
-    return r.reason ? { ...base, status: r.status, reason: r.reason, ...cex } : { ...base, status: r.status };
+    const alloc = r.allocates?.length ? { allocates: r.allocates } : {};
+    return r.reason ? { ...base, status: r.status, reason: r.reason, ...cex, ...alloc } : { ...base, status: r.status, ...alloc };
   });
   const provenObs = obs.filter((o) => o.status === 'proven');
   const rustName = crate.name.replace(/-/g, '_'); // the path Rust code uses: `share-math-core` is `share_math_core`
@@ -75,6 +90,9 @@ export function buildReceipt({ crate, targetDir = crate.root, gitCommit = null, 
     kernelReplay: check?.kernelReplay ?? null,
   };
   const ct = check?.timings ?? {};
+  const contracts = check?.contracts ?? [];
+  const given = contracts.length || models.length
+    ? `, given ${plural(contracts.length, 'stated contract')} and ${plural(models.length, 'tested model')} listed under assumptions` : '';
   return {
     ok: obs.length > 0 && provenObs.length === obs.length && verification.lakeBuildExitCode === 0
       && verification.sorryCount === 0 && verification.customAxiomCount === 0 && lint.errors.length === 0
@@ -103,16 +121,25 @@ export function buildReceipt({ crate, targetDir = crate.root, gitCommit = null, 
     obligations: obs,
     verification,
     // An author run proves what the author's file states, nothing more: never "refines", never the Lean Directory spec line.
-    proven: provenObs.map((o) => `Aeneas-translated ${rustName}::${o.function} ${o.spec === NO_PANIC ? NO_PANIC_CLAIM : customSpec
+    proven: provenObs.map((o) => `Aeneas-translated ${rustName}::${o.function} ${o.spec === NO_PANIC ? NO_PANIC_CLAIM + (o.allocates ? noPanicAllocClause(o.allocates) : '') : customSpec
       ? `satisfies the author-supplied statement ${o.spec} in ${customSpec.file} (sha256 ${customSpec.sha256.slice(0, 12)})`
-      : `refines ${SPECS[o.spec].spec}${SPECS[o.spec].domain ? ` (${SPECS[o.spec].domain})` : ''}`} under the Lean 4.36.0 kernel (with Mathlib v4.36.0 in the Aeneas support library)`),
+      : `refines ${SPECS[o.spec].spec}${SPECS[o.spec].domain ? ` (${SPECS[o.spec].domain})` : ''}`} under the Lean 4.36.0 kernel (with Mathlib v4.36.0 in the Aeneas support library)${given}`),
     trusted: [...(customSpec ? [...TRUSTED.slice(0, 3), authorTrusted(customSpec)] : obligations.every((o) => o.slug === NO_PANIC) ? [...TRUSTED.slice(0, 3), ...NO_PANIC_TRUSTED] : TRUSTED),
       ...(check?.modeledExternals ?? []).map((m) => `prove model (packages/prove/src/bridge.mjs) of ${m}`),
+      ...contracts.map((c) => contractTrusted(c)),
+      ...(hostTests && models.length ? [HOST_TESTS_TRUSTED] : []),
+      ...models.map((m) => modelTrusted(`${rustName}::${m.function}`, m.model, m.tests)),
       ...provenObs.filter((o) => SPECS[o.spec]?.domain?.startsWith('for inputs')).map((o) => `Callers of ${rustName}::${o.function} stay inside its stated domain: by reading, not proven`),
       ...new Set(provenObs.map((o) => SPECS[o.spec]?.trusted).filter(Boolean))],
     // Wall-clock ms per stage; null for a stage that did not run. Not part of any reproduction check.
     timings: { translateMs: timings.translateMs ?? null, aeneasMs: ct.aeneasMs ?? null, lakeMs: ct.lakeMs ?? null, auditMs: ct.auditMs ?? null,
       replayMs: ct.replayMs ?? null, totalMs: timings.totalMs ?? null },
+    // Only in a run with --seal, --assume-returns or --model: what the proven lines rest on besides the kernel.
+    ...(check?.sealed?.length || contracts.length || models.length ? { assumptions: {
+      sealed: check?.sealed ?? [],
+      contracts: contracts.map((c) => ({ function: c, states: CONTRACT_STATES })),
+      models: models.map((m) => ({ function: `${rustName}::${m.function}`, model: m.model, tests: m.tests })),
+    } } : {}),
     // Only in an author run: the file name and sha256 of the exact bytes linted and checked.
     ...(customSpec ? { customSpec: { file: customSpec.file, sha256: customSpec.sha256 } } : {}),
   };
@@ -203,7 +230,8 @@ export function readSpecFile(specFile) {
  * `stages` replaces the runner calls in tests.
  */
 export function proveProgram(dir, { spec, features = [], noDefaultFeatures = false, proofs, runner: requested, specDirs = DEFAULT_SPEC_DIRS,
-  wrappers, emitAttestation, specFile, stages = { detectRunner, runTranslate, runCheck } } = {}) {
+  wrappers, emitAttestation, specFile, seal = [], assumeReturns = [], models: modelArgs = [], allowHostTests = false,
+  stages = { detectRunner, runModelTests, runTranslate, runCheck } } = {}) {
   let stage;
   const t0 = performance.now();
   const ms = (t) => Math.round(performance.now() - t);
@@ -212,6 +240,15 @@ export function proveProgram(dir, { spec, features = [], noDefaultFeatures = fal
     const obligations = parseSpecArg(spec, { hasSpecFile: specFile !== undefined });
     if (emitAttestation && obligations.some((o) => o.slug === NO_PANIC)) throw new Error('no-panic results are not registry attestations; drop --emit-attestation');
     const feats = resolveFeatures(features, crate.name);
+    for (const p of seal) if (!SEAL_PATTERN.test(p)) throw new Error(`bad --seal pattern "${p}": use crate::module::item (see Charon --opaque)`);
+    for (const c of assumeReturns) if (!/^[A-Za-z_]\w*(::[A-Za-z_]\w*)+$|^[A-Za-z_]\w*$/.test(c)) throw new Error(`bad --assume-returns path "${c}"`);
+    if (assumeReturns.length && !seal.length) throw new Error('--assume-returns states a contract for a sealed function; seal it with --seal');
+    const models = modelArgs.map(parseModelArg);
+    if (new Set(models.map((m) => m.function)).size !== models.length) throw new Error('--model names the same function twice');
+    // A contract on what is being proven (an obligation, a modelled function or its model) would assume the result.
+    const proving = new Set([...obligations.map((o) => o.function), ...models.flatMap((m) => [m.function, [...m.function.split('::').slice(0, -1), m.model].join('::')])]);
+    for (const c of assumeReturns) if (proving.has(c)) throw new Error(`--assume-returns ${c}: that function is what this run proves (an obligation, a --model function or its model); a contract on it would assume the result`);
+    if ((seal.length || models.length) && emitAttestation) throw new Error('results that rest on sealed functions or models are not registry attestations; drop --emit-attestation');
     const author = specFile !== undefined ? readSpecFile(specFile) : null;
     // Every proof file is read once; only these linted bytes are staged for the check stage.
     let proofFiles = null;
@@ -232,11 +269,26 @@ export function proveProgram(dir, { spec, features = [], noDefaultFeatures = fal
     const runner = stages.detectRunner(requested);
     if (!runner) throw new ToolingError('no prove toolchain found; run `lean-solana prove doctor`');
     const images = runner === 'docker' ? { translate: imageDigest(), check: imageDigest() } : undefined;
+    if (models.length && runner !== 'docker' && !allowHostTests) {
+      throw new Error('--model runs the crate\'s own tests. On a wsl or local runner they run on this machine without isolation and could change the toolchain the later stages trust. Use --runner docker, or pass --allow-host-tests to accept that (the receipt then says so)');
+    }
 
     stage = fs.mkdtempSync(path.join(os.tmpdir(), 'leansvm-prove-'));
     const { targetRel, stagedCrates } = stageCrate(crate, path.join(stage, 'crate'));
     // The staged tree is exactly what Charon reads (lib-only manifests and the pruned workspace manifest included).
     const sourceSha256 = treeSha256(path.join(stage, 'crate'));
+    // --model: the redirected sources go to overlay/, which only Charon reads, after the tests ran on crate/.
+    const srcRel = targetRel === '.' ? 'src' : `${targetRel}/src`;
+    const patched = new Map();
+    for (const m of models) {
+      const file = moduleFiles(m.function, srcRel).find((f) => crate.files.includes(f));
+      if (!file) throw new Error(`--model ${m.function}: no module file ${moduleFiles(m.function, srcRel).join(' or ')}`);
+      patched.set(file, redirectBody(patched.get(file) ?? crate.bytes.get(file).toString('utf8'), file, m));
+    }
+    for (const [file, text] of patched) {
+      fs.mkdirSync(path.dirname(path.join(stage, 'overlay', file)), { recursive: true });
+      fs.writeFileSync(path.join(stage, 'overlay', file), text);
+    }
     fs.mkdirSync(path.join(stage, 'llbc'));
     fs.writeFileSync(path.join(stage, 'obligations.json'), JSON.stringify(obligations));
     const stagedSpec = author && path.join(stage, 'CustomSpec.lean');
@@ -247,12 +299,24 @@ export function proveProgram(dir, { spec, features = [], noDefaultFeatures = fal
       for (const f of proofFiles) fs.writeFileSync(path.join(stagedProofs, f.name), f.bytes);
     }
 
+    if (models.length) {
+      const nonce = randomBytes(16).toString('hex');
+      const mt = stages.runModelTests(runner, { stage, features: feats, defaultFeatures: !noDefaultFeatures, targetRel, models: models.map((m) => m.model), nonce });
+      const refusedT = mt.status === 3 && /@@REFUSED@@ (.*)/.exec(mt.out);
+      if (refusedT) throw new Error(`build scripts and proc macros are refused; cargo metadata for ${crate.name} lists: ${refusedT[1]}`);
+      if (mt.status !== 0) throw new Error(`the model tests failed on the original source:\n${mt.out.slice(-3000)}`);
+      const passed = [...mt.out.matchAll(new RegExp(`^@@MODEL_TEST_OK_${nonce}@@ (\\S+) (\\S+)$`, 'gm'))];
+      for (const m of models) {
+        m.tests = passed.filter(([, model, t]) => model === m.model && t.split('::').at(-1).includes(m.model)).map((x) => x[2]);
+        if (!m.tests.length) throw new Error(`--model ${m.function}=${m.model}: no passing test of the crate has ${m.model} in its name; add one that compares the two on many inputs`);
+      }
+    }
     const before = runner === 'docker' ? null : trustedSha(specDirs);
     const LLBC = llbcFile(crate.name);
     const tt = performance.now();
     // stagedCrates[0] is the target; the rest are path dependencies whose bodies Charon must translate.
     const translate = stages.runTranslate(runner, { stage, features: feats, defaultFeatures: !noDefaultFeatures, llbc: LLBC, targetRel,
-      includes: stagedCrates.slice(1).map((c) => c.name.replace(/-/g, '_')) });
+      includes: stagedCrates.slice(1).map((c) => c.name.replace(/-/g, '_')), opaque: seal, overlay: patched.size > 0 });
     const translateMs = ms(tt);
     if (translate.status !== 0) translate.out += offlineHint(translate.out);
     const refused = translate.status === 3 && /@@REFUSED@@ (.*)/.exec(translate.out);
@@ -261,8 +325,9 @@ export function proveProgram(dir, { spec, features = [], noDefaultFeatures = fal
     const hasLlbc = fs.existsSync(path.join(stage, 'llbc', LLBC));
     let check = null;
     if (translate.status === 0 && hasLlbc) {
-      const c = stages.runCheck(runner, { stage, llbcName: LLBC, specs: specDirs, proofs: stagedProofs ?? undefined, specFile: stagedSpec ?? undefined });
+      const c = stages.runCheck(runner, { stage, llbcName: LLBC, specs: specDirs, proofs: stagedProofs ?? undefined, specFile: stagedSpec ?? undefined, contracts: assumeReturns });
       if (!c.result) throw new ToolingError(`check stage produced no result:\n${c.out.slice(-3000)}`);
+      if (c.result.stage === 'contracts') throw new Error(c.result.log);
       check = c.result;
     } else if (translate.status === 0) {
       translate.status = 1;
@@ -271,7 +336,7 @@ export function proveProgram(dir, { spec, features = [], noDefaultFeatures = fal
     if (check?.stage === 'lean' && check.obligations.some((o) => o.status === 'pending')) throw new ToolingError('check stage left pending obligations');
     const receipt = buildReceipt({ crate, targetDir: crate.root, gitCommit: git(crate.root, ['rev-parse', 'HEAD']), sourceSha256,
       features: feats, defaultFeatures: !noDefaultFeatures, obligations, translate, check, runner, images, lint, timings: { translateMs, totalMs: ms(t0) },
-      customSpec: author?.customSpec ?? null });
+      customSpec: author?.customSpec ?? null, models, hostTests: allowHostTests && runner !== 'docker' });
     if (emitAttestation && receipt.ok) {
       fs.writeFileSync(emitAttestation, `${JSON.stringify(attestation({ crate, receipt, proofs, specFile }), null, 2)}\n`);
     }

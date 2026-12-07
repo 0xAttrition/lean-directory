@@ -12,6 +12,7 @@ import { handleMcpRequest } from '../../../packages/mcp/src/index.mjs';
 import { REGISTRY } from '../../../registry/index.mjs';
 import { PROGRAMS_INDEX } from '../../../registry/programs.index.mjs';
 import { TOOL_SCHEMA } from '../../../registry/schema.mjs';
+import { routeOf, isPageView, mcpCall, record } from './usage.mjs';
 import { VALID_TEMPLATES, buildStarterProject, buildToolDiff } from '../../../registry/templates.mjs';
 import { readJsonLimited } from './body-limit.mjs';
 import { handleMintRequest, mintCacheKey } from './mint-route.mjs';
@@ -253,22 +254,32 @@ export async function handleApiRequest(request, env = {}, opts = {}) {
 
 export default {
   async fetch(request, env) {
+    const started = Date.now();
     const url = new URL(request.url);
-    if (isApiPath(url.pathname)) {
-      if (env.RATE_LIMITER && isRateLimited(request.method, url.pathname)) {
-        const key = request.headers.get('cf-connecting-ip') ?? 'unknown';
-        const { success } = await env.RATE_LIMITER.limit({ key });
-        if (!success) {
-          const res = json({ ok: false, errorCode: 'RATE_LIMITED', error: 'Too many requests. Retry in a minute.', retryAfter: 60 }, 429);
-          res.headers.set('retry-after', '60');
-          return res;
-        }
-      }
-      return handleApiRequest(request, env);
-    }
-    if (env.ASSETS) {
-      return env.ASSETS.fetch(request);
-    }
-    return new Response('Not found', { status: 404 });
+    const counted = env.USAGE && (isApiPath(url.pathname) || isPageView(request.method, url.pathname));
+    const { route, detail } = routeOf(url.pathname);
+    const mcp = counted && url.pathname === '/mcp' ? await mcpCall(request) : null;
+    const res = await dispatch(request, env, url);
+    if (counted) record(env, request, { route, detail: mcp ?? detail, status: res.status, ms: Date.now() - started });
+    return res;
   },
 };
+
+async function dispatch(request, env, url) {
+  if (isApiPath(url.pathname)) {
+    if (env.RATE_LIMITER && isRateLimited(request.method, url.pathname)) {
+      const key = request.headers.get('cf-connecting-ip') ?? 'unknown';
+      const { success } = await env.RATE_LIMITER.limit({ key });
+      if (!success) {
+        const res = json({ ok: false, errorCode: 'RATE_LIMITED', error: 'Too many requests. Retry in a minute.', retryAfter: 60 }, 429);
+        res.headers.set('retry-after', '60');
+        return res;
+      }
+    }
+    return handleApiRequest(request, env);
+  }
+  if (env.ASSETS) {
+    return env.ASSETS.fetch(request);
+  }
+  return new Response('Not found', { status: 404 });
+}

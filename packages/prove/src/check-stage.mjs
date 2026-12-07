@@ -126,6 +126,7 @@ export function main() {
   const specDirs = arg('specs', '').split(',').filter(Boolean);
   const proofsDir = arg('proofs');
   const specFile = arg('spec-file');
+  const contracts = arg('contracts', '').split(',').filter(Boolean);
   const ws = path.join(home, 'ws');
   const aeneas = path.join(home, 'bin', 'aeneas');
 
@@ -156,7 +157,15 @@ export function main() {
   for (const f of ['Types.lean', 'Funs.lean']) fs.copyFileSync(path.join(out, f), path.join(gen, module, f));
   // Aeneas writes the template only when the crate calls std functions it has no model for.
   const tpl = path.join(out, 'FunsExternal_Template.lean');
-  const ext = fs.existsSync(tpl) ? fillExternals(fs.readFileSync(tpl, 'utf8')) : { text: null, modeled: [] };
+  let ext;
+  try {
+    ext = fs.existsSync(tpl)
+      ? fillExternals(fs.readFileSync(tpl, 'utf8'), { contracts, typesText: fs.readFileSync(path.join(out, 'Types.lean'), 'utf8') })
+      : { text: null, modeled: [], sealed: [], contracts: [] };
+    if (contracts.length && !ext.text) throw new Error(`--assume-returns ${contracts.join(', ')}: the crate has no sealed functions`);
+  } catch (e) {
+    return emit({ stage: 'contracts', aeneasVersion, log: e.message, timings: { aeneasMs, lakeMs: null, auditMs: null, replayMs: null } });
+  }
   if (ext.text) fs.writeFileSync(path.join(gen, module, 'FunsExternal.lean'), ext.text);
 
   fs.mkdirSync(path.join(ws, 'specs'), { recursive: true });
@@ -193,7 +202,7 @@ export function main() {
     fs.copyFileSync(specFile, path.join(ws, 'custom', 'CustomSpec.lean'));
   }
 
-  const bridge = bridgeLean({ module, ns, defs, obligations, userProofs, modeled: ext.modeled, customSpec: Boolean(specFile) });
+  const bridge = bridgeLean({ module, ns, defs, obligations, userProofs, modeled: [...ext.modeled, ...ext.contracts.map((c) => c.lean)], customSpec: Boolean(specFile) });
   fs.writeFileSync(path.join(gen, 'Bridge.lean'), bridge.text);
   fs.writeFileSync(path.join(gen, 'Expected.lean'), bridge.expected);
   fs.writeFileSync(path.join(ws, 'lakefile.toml'), lakefile(module, Boolean(userProofs), Boolean(specFile)));
@@ -235,6 +244,8 @@ export function main() {
     lean: run('lean', ['--version'], ws).out.trim(),
     mathlib,
     modeledExternals: ext.modeled,
+    sealed: ext.sealed,
+    contracts: ext.contracts.map((c) => c.rust),
     lakeBuildExitCode: lake.status,
     sorryCount: verdict.sorryCount,
     customAxiomCount: verdict.customAxiomCount,

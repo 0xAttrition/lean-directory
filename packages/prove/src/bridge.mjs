@@ -50,6 +50,41 @@ export function reachableDefs(defs, start) {
   return [...seen];
 }
 
+/** Crate defs `start` reaches (itself excluded), each listed after every def it calls; a call cycle is cut. */
+export function calleesBottomUp(defs, start) {
+  const reach = new Set(reachableDefs(defs, start));
+  const out = [];
+  const state = new Map();
+  const visit = (d) => {
+    if (state.has(d)) return;
+    state.set(d, 'open');
+    const body = defs.get(d) ?? '';
+    for (const other of reach) if (other !== d && new RegExp(`(?<![\\w.])${esc(other)}(?![\\w.])`).test(body)) visit(other);
+    state.set(d, 'done');
+    if (d !== start) out.push(d);
+  };
+  visit(start);
+  return out;
+}
+
+/**
+ * Name of the `prove_helper` lemma for a crate def: `_` doubled, `.` as `_d`, anything else as `_u<hex>`, so two
+ * defs never share a name and none is the bare `helper` the bridge passes for "no lemma" (REVIEW-053 N1).
+ */
+export const helperName = (rel) => `helper_${rel.replace(/_/g, '__').replace(/\./g, '_d').replace(/[^\w]/gu, (c) => `_u${c.codePointAt(0).toString(16)}_`)}`;
+const NO_HELPER = 'helper';
+
+// Loop defs take their iterator as an argument, so a lemma over every iterator would not hold; callers unroll them.
+const LOOP_DEF = /_loop\d*(\.body)?$/;
+
+/** The helper lemma's statement for a callee, or null when it gets none (a constant, a loop, a generic function). */
+function helperStatement(ns, rel, defText) {
+  if (LOOP_DEF.test(rel)) return null;
+  const header = defText.split(/\n\s*:=|\s:=\s/)[0];
+  if (!/\bResult\b/.test(header)) return null;
+  try { return noPanicStatement(`${ns}.${rel}`, defText); } catch { return null; }
+}
+
 /** Rust path `token_vault::withdraw` -> Lean relative name `token_vault.withdraw`. */
 export const leanName = (rustPath) => rustPath.split('::').join('.');
 /** Theorem short name for an obligation. */
@@ -112,27 +147,134 @@ const EXTERNAL_MODELS = [
  * Turn Aeneas's FunsExternal_Template.lean into FunsExternal.lean: replace each `axiom` we have a model
  * for with a `def`. Unknown externals stay axioms, so `#print axioms` reports them if a proof uses them.
  */
-export function fillExternals(templateText) {
+export function fillExternals(templateText, { contracts = [], typesText = '' } = {}) {
   const lines = templateText.split('\n');
   const out = [];
   const modeled = [];
+  const sealed = [];
+  const stated = [];
+  const crate = /^-- \[(\w+)\]: external functions/m.exec(templateText)?.[1];
+  const wanted = new Map(contracts.map((c) => [c.split('::').join('.'), c]));
+  let rust = null;
+  let instancesAt = -1;
+  let docAt = -1;
   for (let i = 0; i < lines.length; i++) {
+    // The doc comment names the Rust item: `/-- [crate::path]:` (the path can itself hold brackets).
+    const doc = /^\/-- \[(.*)\]:\s*$/.exec(lines[i]);
+    if (doc) { rust = doc[1]; docAt = out.length; }
     if (!/^axiom\b/.test(lines[i])) { out.push(lines[i]); continue; }
     // An axiom block runs until the next blank line. Its name is the first token after `axiom`.
     let j = i;
     while (j + 1 < lines.length && lines[j + 1].trim() !== '') j++;
     const block = lines.slice(i, j + 1);
-    const name = block.join(' ').replace(/^axiom\s+/, '').split(/\s/)[0];
-    const hit = EXTERNAL_MODELS.map(([re, body]) => [name.match(re), body]).find(([m]) => m);
-    if (hit) {
+    const flat = block.join(' ').replace(/^axiom\s+/, '');
+    const name = flat.split(/\s/)[0];
+    const local = crate && rust?.startsWith(`${crate}::`);
+    if (local) sealed.push(rust);
+    const hit = !local && EXTERNAL_MODELS.map(([re, body]) => [name.match(re), body]).find(([m]) => m);
+    if (wanted.has(name)) {
+      if (!local) throw new Error(`--assume-returns ${wanted.get(name)}: only a sealed function of the crate can carry a contract`);
+      if (instancesAt < 0) instancesAt = rust ? docAt : out.length;
+      // An attribute line before the axiom (`@[rust_fun ...]`) belongs on the def, not on `F.ret`.
+      const attrs = [];
+      while (/^@\[/.test(out.at(-1) ?? '')) attrs.unshift(out.pop());
+      out.push(contractDefs(name, flat.slice(name.length)).replace(/^def /m, `${attrs.map((a) => `${a}\n`).join('')}def `));
+      stated.push({ function: wanted.get(name), lean: name, rust });
+      wanted.delete(name);
+    } else if (hit) {
       modeled.push(name);
       block[0] = block[0].replace(/^axiom/, 'def');
       block[block.length - 1] += ` :=\n  ${hit[1](hit[0])}`;
-    }
-    out.push(...block);
+      out.push(...block);
+    } else out.push(...block);
+    rust = null;
     i = j;
   }
-  return { text: out.join('\n').replace(/^-- This is a template file.*\n/m, ''), modeled };
+  if (wanted.size) throw new Error(`--assume-returns ${[...wanted.values()].join(', ')}: no sealed function by that name (seal it with --seal)`);
+  if (instancesAt >= 0) out.splice(instancesAt, 0, ...inhabitedInstances(stated.map((c) => out.find((l) => l.startsWith(`opaque ${c.lean}.ret`))), typesText));
+  return { text: out.join('\n').replace(/^-- This is a template file.*\n/m, ''), modeled, sealed, contracts: stated };
+}
+
+/** `s` split at top-level `sep` (outside (), {} and []), trimmed. */
+function splitTop(s, sep) {
+  const parts = [];
+  let start = 0;
+  for (let i = 0, d = 0; i < s.length; i++) {
+    if ('({['.includes(s[i])) d++;
+    else if (')}]'.includes(s[i])) d--;
+    else if (!d && s.startsWith(sep, i)) { parts.push(s.slice(start, i)); start = i + sep.length; i = start - 1; }
+  }
+  return [...parts, s.slice(start)].map((p) => p.trim());
+}
+
+/** Leading binder groups of `s` (`(N : Usize) {T : Type}`) and what follows them. */
+function leadingBinders(s) {
+  const binders = [];
+  s = s.trim();
+  while (/^[({[]/.test(s)) {
+    let d = 0;
+    let k = 0;
+    for (; k < s.length; k++) { if ('({['.includes(s[k])) d++; else if (')}]'.includes(s[k]) && --d === 0) break; }
+    binders.push(s.slice(0, k + 1));
+    s = s.slice(k + 1).trim();
+  }
+  const names = binders.flatMap((b) => {
+    const m = /^[({[]\s*([^:]+?)\s*:/.exec(b);
+    if (!m) throw new Error(`cannot state a contract over the unnamed binder ${b}`);
+    return m[1].split(/\s+/);
+  });
+  return { binders, names, rest: s };
+}
+
+/**
+ * A stated contract for a sealed function: it returns on every input, value unknown. `F.ret` is an `opaque`
+ * constant, which Lean admits only once its type is shown inhabited, so no axiom is added and an empty return
+ * type fails the build instead of making the contract vacuous.
+ */
+function contractDefs(name, header) {
+  const { binders, names, rest } = leadingBinders(header);
+  if (!rest.startsWith(':')) throw new Error(`could not read the type of ${name}`);
+  const type = rest.slice(1).trim();
+  const args = splitTop(type, '→');
+  const ret = /^Result\s+([^]+)$/.exec(args.pop())?.[1];
+  if (!ret) throw new Error(`${name} does not return a Result; cannot state that it returns`);
+  const xs = args.map((_, i) => `x${i}`);
+  if (xs.some((x) => names.includes(x))) throw new Error(`${name} has a binder named like an argument`);
+  const bs = binders.length ? ` ${binders.join(' ')}` : '';
+  return [`opaque ${name}.ret${bs} : ${[...args, ret].join(' → ')}`, '',
+    `def ${name}${bs} : ${type} :=`, `  ${xs.length ? `fun ${xs.join(' ')} => ` : ''}ok (@${name}.ret ${[...names, ...xs].join(' ')})`].join('\n');
+}
+
+/**
+ * `Inhabited` instances for the crate types the contracts return, in Types.lean order: derived for a structure
+ * or inductive, inherited from the right-hand side for a `def` alias. A type with no value fails to derive.
+ */
+function inhabitedInstances(opaques, typesText) {
+  const decls = [];
+  const lines = typesText.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const m = /^(structure|inductive|def)\s+(\S+)/.exec(lines[i]);
+    if (!m) continue;
+    let j = i;
+    while (j + 1 < lines.length && lines[j + 1].trim() !== '') j++;
+    decls.push({ kind: m[1], name: m[2], text: lines.slice(i, j + 1).join(' ') });
+    i = j;
+  }
+  const tokens = (s) => new Set(s.split(/[^\w.']+/));
+  const need = new Set();
+  const visit = (text) => {
+    const ts = tokens(text);
+    for (const d of decls) if (ts.has(d.name) && !need.has(d.name)) { need.add(d.name); visit(d.text.slice(d.text.indexOf(d.name) + d.name.length)); }
+  };
+  for (const o of opaques) visit(o.slice(o.indexOf(':')));
+  return decls.filter((d) => need.has(d.name)).map((d) => {
+    if (d.kind !== 'def') return `deriving instance Inhabited for ${d.name}`;
+    const { binders, names, rest } = leadingBinders(d.text.slice(d.text.indexOf(d.name) + d.name.length));
+    const body = /^(?::[^=]*)?:=\s*([^]+)$/.exec(rest)?.[1];
+    if (!body) throw new Error(`could not read the type alias ${d.name}`);
+    const applied = names.length ? `(${d.name} ${names.join(' ')})` : d.name;
+    return `instance${binders.length ? ` ${binders.join(' ')}` : ''} : Inhabited ${applied} := inferInstanceAs (Inhabited (${body.trim()}))`;
+  }).concat('');
 }
 
 /**
@@ -145,6 +287,29 @@ export function fillExternals(templateText) {
  * A no-panic obligation states `noPanicStatement` (generated here, never read from a file), proved the same way.
  * @param {{ module: string, ns: string, defs: Map<string,string>, obligations: {slug,function}[], userProofs?: {modules: string[], theorems: Set<string>}, customSpec?: boolean }} o
  */
+// alloc.* functions that never allocate; every other alloc.* function counts (fail closed).
+const NON_ALLOCATING = /\.(len|is_empty|new|index|index_mut|deref|deref_mut|get|get_mut|as_slice|as_mut_slice|iter|capacity|clear|pop|truncate)$/;
+// Std trait instances outside alloc.* that build a Vec or Box (REVIEW-052 F1).
+const ALLOC_INSTANCES = /(?<![\w.])core\.(clone\.CloneallocvecVec|clone\.CloneallocboxedBox|iter\.traits\.collect\.FromIteratorVec|convert\.From(?:VecArray|BoxSliceVec|Vec\w*|Box\w*))\b/g;
+
+/**
+ * Names of the allocating calls in translated defs. When a def mentions a heap type (alloc.*) but no call is named,
+ * one placeholder entry is returned, so a proven line is never left without the allocation assumption.
+ */
+export function allocatingCalls(texts) {
+  const names = new Set();
+  let heapType = false;
+  for (const t of texts) {
+    for (const n of t.match(/(?<![\w.])alloc\.[\w.]+/g) ?? []) {
+      if (!/\.[a-z_]\w*$/.test(n)) heapType = true; // a type or instance name such as alloc.vec.Vec
+      else if (!NON_ALLOCATING.test(n)) names.add(n);
+    }
+    for (const n of t.match(ALLOC_INSTANCES) ?? []) names.add(n);
+  }
+  if (!names.size && heapType && texts.some((t) => /(?<![\w.])core\.[\w.]*(?:Vec|Box)\b/.test(t))) names.add('a Vec or Box built through a Std trait');
+  return [...names].sort();
+}
+
 export function bridgeLean({ module, ns, defs, obligations, userProofs, modeled = [], customSpec = false }) {
   if (obligations.some((o) => (authorSpecDef(o.slug) !== null) !== customSpec)) throw new Error('author.* specs need --spec-file, and an author run holds only author.* specs');
   // Author and no-panic theorems use prove_refines directly, so they need ProveLib.Common (the family libs import it).
@@ -157,6 +322,7 @@ export function bridgeLean({ module, ns, defs, obligations, userProofs, modeled 
   const lines = [...head];
   const ranges = [];
   const planned = [];
+  const helpersDone = new Set();
   for (const o of obligations) {
     const spec = SPECS[o.slug];
     const rel = leanName(o.function);
@@ -164,29 +330,39 @@ export function bridgeLean({ module, ns, defs, obligations, userProofs, modeled 
     if (!defs.has(rel)) { planned.push({ ...o, theorem: `ProveBridge.${short}`, status: 'not-attempted', reason: `no translated function ${rel}` }); continue; }
     const fq = `${ns}.${rel}`;
     const unfold = [...reachableDefs(defs, rel).map((d) => `${ns}.${d}`), ...modeled.map((m) => `_root_.${m}`)];
+    // Aeneas models allocation (Vec::with_capacity, vec![x; n], push) as succeeding where Rust panics or Solana aborts,
+    // so a no-panic result names every allocating call it assumes succeeds.
+    let allocates = [];
     if (customSpec || o.slug === NO_PANIC) {
       let statement;
       if (customSpec) statement = `_root_.${authorSpecDef(o.slug)}`;
       else {
-        // Aeneas models allocation (Vec::with_capacity, vec![x; n], push) as succeeding where Rust panics or Solana aborts.
-        const allocs = reachableDefs(defs, rel).some((d) => /(?<![\w.])alloc\./.test(defs.get(d) ?? ''));
-        if (allocs) {
-          planned.push({ ...o, theorem: `ProveBridge.${short}`, status: 'failed', reason: 'no-panic: the function allocates (it calls alloc.*, such as Vec), and the translation models allocation as always succeeding, so a no-panic result would not hold on Solana' });
-          continue;
-        }
+        allocates = allocatingCalls(reachableDefs(defs, rel).map((d) => defs.get(d) ?? ''));
         try { statement = noPanicStatement(fq, defs.get(rel)); } catch (e) {
           planned.push({ ...o, theorem: `ProveBridge.${short}`, status: 'failed', reason: `no-panic: ${e.message}` });
           continue;
         }
       }
       // The builder's proof when there is one; otherwise the shared script, with the author definition unfolded first.
+      // A no-panic proof first tries a lemma per callee (callees first) and reuses those that prove.
+      const helpersOf = (d) => [...reachableDefs(defs, d).map((x) => (x === d ? NO_HELPER : helperName(x))), ...modeled.map(() => NO_HELPER)];
+      if (!customSpec && !userProofs?.theorems.has(short)) {
+        for (const d of calleesBottomUp(defs, rel)) {
+          if (helpersDone.has(d)) continue;
+          helpersDone.add(d);
+          const st = helperStatement(ns, d, defs.get(d));
+          if (!st) continue;
+          const u = [...reachableDefs(defs, d).map((x) => `${ns}.${x}`), ...modeled.map((m) => `_root_.${m}`)];
+          lines.push(`prove_helper ${helperName(d)} : ${st} :=`, `  by prove_refines_np [${u.join(', ')}] [${helpersOf(d).join(', ')}]`, '');
+        }
+      }
       const proof = userProofs?.theorems.has(short) ? [`  UserProofs.${short}`]
         : customSpec ? ['  by', `  unfold ${statement}`, `  prove_refines [${unfold.join(', ')}] [${statement}]`]
-          : [`  by prove_refines [${unfold.join(', ')}] []`];
+          : [`  by prove_refines_np [${unfold.join(', ')}] [${helpersOf(rel).join(', ')}]`];
       const start = lines.length + 1;
       lines.push(`-- ${o.slug}: ${o.function}`, `theorem ${short} : ${statement} :=`, ...proof, '');
       ranges.push({ theorem: `ProveBridge.${short}`, start, end: lines.length });
-      planned.push({ ...o, theorem: `ProveBridge.${short}`, status: 'pending', statement });
+      planned.push({ ...o, theorem: `ProveBridge.${short}`, status: 'pending', statement, ...(allocates.length ? { allocates } : {}) });
       continue;
     }
     const usesEnc = spec.enc !== false;
@@ -252,7 +428,7 @@ export function parseLakeOutput(output, ranges) {
   }
   // The generated gen/Expected.lean holds `sorry` by design: its statements are only compared, never used
   // as proofs. Only that exact path is exempt.
-  const sorryWarnings = msgs.filter((x) => x.level === 'warning' && x.file !== EXPECTED_FILE && /declaration uses 'sorry'/.test(x.text)).length;
+  const sorryWarnings = msgs.filter((x) => x.level === 'warning' && x.file !== EXPECTED_FILE && /declaration uses ['`]sorry['`]/.test(x.text)).length; // Lean 4.36 quotes it with backticks (REVIEW-053 F1)
   return { failures, sorryWarnings };
 }
 

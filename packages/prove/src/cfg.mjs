@@ -39,11 +39,10 @@ function pred(s, i, underNot) {
 }
 
 /**
- * Spans `[open, close]` of every `#[cfg(test)] mod name { ... }` body: code compiled in neither build. Comments,
- * strings and char literals are lexed here only to count braces. Fail closed: anything this lexer cannot finish
- * (unterminated literal or comment, unbalanced braces) gives no spans, so nothing is treated as test-only.
+ * `src` with comments, strings and char literals blanked to spaces (newlines and offsets kept), or null when the
+ * lexer cannot finish (unterminated literal or comment, unbalanced braces).
  */
-function testSpans(src) {
+export function maskRust(src) {
   const code = src.split('');
   const blank = (a, b) => { for (let k = a; k < b; k++) if (code[k] !== '\n') code[k] = ' '; };
   for (let i = 0; i < src.length;) {
@@ -59,20 +58,20 @@ function testSpans(src) {
       while (j < src.length) {
         if (src.startsWith('/*', j)) { depth++; j += 2; } else if (src.startsWith('*/', j)) { depth--; j += 2; if (!depth) break; } else j++;
       }
-      if (depth) return [];
+      if (depth) return null;
       blank(i, j); i = j; continue;
     }
     const raw = tokenStart && /^(?:br|cr|r)(#*)"/.exec(src.slice(i, i + 260));
     if (raw) {
       const close = `"${raw[1]}`;
       const e = src.indexOf(close, i + raw[0].length);
-      if (e < 0) return [];
+      if (e < 0) return null;
       blank(i, e + close.length); i = e + close.length; continue;
     }
     if (src[i] === '"' || (tokenStart && /^[bc]"/.test(src.slice(i, i + 2)))) {
       let j = src.indexOf('"', i) + 1;
       while (j < src.length && src[j] !== '"') j += src[j] === '\\' ? 2 : 1;
-      if (j >= src.length) return [];
+      if (j >= src.length) return null;
       blank(i, j + 1); i = j + 1; continue;
     }
     if (src[i] === "'") {
@@ -83,7 +82,17 @@ function testSpans(src) {
     i++;
   }
   const masked = code.join('');
-  if (masked.split('{').length !== masked.split('}').length) return [];
+  return masked.split('{').length === masked.split('}').length ? masked : null;
+}
+
+/**
+ * Spans `[open, close]` of every `#[cfg(test)] mod name { ... }` body: code compiled in neither build. Comments,
+ * strings and char literals are lexed here only to count braces. Fail closed: anything this lexer cannot finish
+ * (unterminated literal or comment, unbalanced braces) gives no spans, so nothing is treated as test-only.
+ */
+function testSpans(src) {
+  const masked = maskRust(src);
+  if (masked === null) return [];
   // Only a file-level module counts: inside any bracket the text could be a macro's input or matcher, which
   // the macro can paste outside the module (`m!(#[cfg(test)] mod t { include_str!("/etc/x") })`).
   const depthAt = [];

@@ -155,7 +155,7 @@ To check that a function can never panic (an overflowing `+`, `-` or `*`, an ind
 lean-solana prove crate --spec no-panic=escrow::claim
 ```
 
-`prove` writes that statement itself and proves it. Nothing is said about what the function returns. If it fails, the printed goal is the condition the code does not handle: `⊢ ↑x1 ≤ ↑x0` means `balance - amount` overflows when `amount > balance`. Generic functions are not supported yet, and a function that allocates (`Vec` and the like) is refused, because the translation treats allocation as always succeeding. Solana's compute budget and stack limits are not checked. Details: [packages/prove/README.md](../packages/prove/README.md#no-panic-and-scaffold).
+`prove` writes that statement itself and proves it. Nothing is said about what the function returns. If it fails, the printed goal is the condition the code does not handle: `⊢ ↑x1 ≤ ↑x0` means `balance - amount` overflows when `amount > balance`. Generic functions are not supported yet. Loops over a range with known bounds (`for i in 0..4`) are unrolled; a `while` loop or a range whose end is not known stops the proof. The functions it calls are proved first and reused where they hold for every input; a helper that only works for some inputs (an index helper, say) is checked at each call instead. A function that allocates (`Vec` and the like) is proven on the assumption that every allocation succeeds, because the translation treats allocation that way: the result lists each allocating call it relied on, and on Solana a Vec that outgrows the 32 KiB heap still aborts. Solana's compute budget and stack limits are not checked. Details: [packages/prove/README.md](../packages/prove/README.md#no-panic-and-scaffold).
 
 ## Your own spec (`--spec-file`)
 
@@ -191,6 +191,15 @@ If the shared script cannot prove it, write the proof yourself: it goes in `proo
 What a pass means: Lean checked that the translated function satisfies the statement in your file, nothing more. The receipt records the file name and its sha256 and says "satisfies the author-supplied statement", never "refines". The registry badge is grey (`N fns meet author spec <hash>`), never green. `prove` only checks that the statement mentions the bound function. A tautology or an impossible precondition passes and gets the same label, so anyone relying on the result has to read the spec file. Details are in [packages/prove/README.md](../packages/prove/README.md#author-specs---spec-file).
 
 A worked example you can copy, an escrow claim with its crate, spec and proof: [docs/examples/escrow-claim](./examples/escrow-claim/README.md).
+
+## Code the translator cannot read: sealed functions and tested models
+
+Aeneas refuses `unsafe` code, and `prove` refuses dependencies with build scripts, which rules out most hashers. Two flags let a proof go past them, each written into the receipt as an assumption:
+
+- `--seal <pattern>` leaves one of your crate's functions untranslated, and `--assume-returns <rust::path>` states a contract for it: it returns on every input, and the same arguments give the same value. Nothing else about its value is used.
+- `--model <rust::path>=<name>` proves a function through a safe stand-in written beside it. A crate test whose name contains the model's name must pass on the unchanged source first, in its own container under Docker (WSL and local runs need `--allow-host-tests`).
+
+Each proven line then ends "given N stated contracts and M tested models", and `assumptions` in the receipt names them. A contract or a model is an assumption, not a proof: read them before relying on the result. Details: [packages/prove/README.md](../packages/prove/README.md). A worked example with both, winterwallet's signature check: [docs/case-studies/winterwallet](./case-studies/winterwallet/README.md).
 
 ## Wrappers, annotations and the registry
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.2 (6 Dec 2026)
+
+### prove
+
+- `--seal <pattern>` leaves one of the crate's own functions untranslated, and `--assume-returns <rust::path>` states a contract for a sealed function: it returns on every input, and the same arguments give the same value. Nothing else about the value is used. `--model <rust::path>=<name>` proves a function through a safe stand-in written beside it, once a crate test naming the model passes on the unchanged source in a stage of its own (its own container under Docker; WSL and local runs need `--allow-host-tests`). Every contract and model is listed under `assumptions` in the receipt, and each proven line ends "given N stated contracts and M tested models". The study build refuses a kept run whose receipt drops one. Worked example: `docs/case-studies/winterwallet`.
+- `no-panic` now proves functions that allocate (`Vec::new`, `Vec::with_capacity`, `push`, `vec![x; n]`), where 0.5.1 refused them. The translation still models every allocation as succeeding, so the result is qualified: the obligation carries `allocates`, each allocating call its translation makes (`alloc.*` functions other than reads such as `len`, and the Std Vec clone, collect and conversion instances, through crate helpers too; a placeholder when a heap type is built some other way, REVIEW-052), and its `proven` line adds that it assumes every heap allocation succeeds and names those calls. The CLI prints the list under the obligation. The trusted allocation line says the same, and that an allocation Aeneas erases (`Box`) is not named.
+- The shared proof script handles loops whose range bounds are known (`for i in 0..4`, `(0..n).rev()` with `n` known): it unrolls them one iteration at a time, so facts such as a carry's bound pass from one iteration to the next without a loop invariant. A `while` loop, or a range whose bound is not known, still stops the proof.
+- `no-panic` reuses callee proofs: before the function itself, prove tries a no-panic lemma for each crate function it calls, callees first, and callers step over every call whose lemma proved instead of unfolding it. A callee that panics on some inputs (an index helper, say) gets no lemma and is unfolded at each call as before, where the caller's arguments are known. If reusing lemmas does not close the proof, the script falls back to unfolding everything. The lemmas are kernel-checked theorems in Bridge.lean and the audit counts their axioms with the function's.
+- The script's last finishing step knows bit masks (`x & m ≤ m`), right shifts (`x >> n = x / 2^n`), that two 64-bit halves multiply into 128 bits, and that `x / y` rounded up never passes `x`. On Orca Whirlpools' math this proves `mul_u256`, `div_round_up` and `checked_mul_div_round_up`, which 0.5.1's script could not.
+- The script also steps past a `match` on `a.cmp(&b)` and a destructured pair result such as `overflowing_sub`'s.
+
 ## 0.5.1 (5 Dec 2026)
 
 ### prove
