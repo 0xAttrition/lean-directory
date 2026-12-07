@@ -787,5 +787,43 @@
       "status": "indexed-external",
       "note": "Metadata and lean-toolchain read from the GitHub repository."
     }
+  },
+  {
+    "slug": "foundra-payout-proof",
+    "packageName": "Foundra-Labs/payout_trace",
+    "version": "payout-proof-v0.1.0",
+    "tier": "ecosystem",
+    "category": "defi",
+    "summary": "Lean 4 library proving that a passing Solana payout balance check implies an exact vault debit and recipient credit for the supplied amount.",
+    "license": "MIT",
+    "repository": {
+      "url": "https://github.com/Foundra-Labs/payout_trace",
+      "owner": "Foundra-Labs",
+      "repo": "payout_trace",
+      "defaultBranch": "main"
+    },
+    "github": {
+      "stars": 0,
+      "language": "Lean",
+      "pushedAt": "2026-12-06T23:59:41Z",
+      "indexedAt": "2026-12-07T00:00:17.300Z"
+    },
+    "lean": {
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "rootModule": "FoundraPayoutProof",
+      "requiresMathlib": false
+    },
+    "solana": {
+      "programs": [],
+      "useCase": "Check exact lamport debits and credits against the expected amount in Solana payout evidence."
+    },
+    "install": {
+      "cli": "git clone --branch payout-proof-v0.1.0 https://github.com/Foundra-Labs/payout_trace.git && cd payout_trace && lake build",
+      "lakeRequire": "[[require]]\nname = \"foundra-payout-proof\"\ngit = \"https://github.com/Foundra-Labs/payout_trace\"\nrev = \"payout-proof-v0.1.0\""
+    },
+    "verification": {
+      "status": "indexed-external",
+      "note": "The listed tag contains the standalone MIT proof package. Lean proves exact changes to the supplied balances when the check returns zero findings. The caller supplies the expected amount and balance evidence."
+    }
   }
 ]
