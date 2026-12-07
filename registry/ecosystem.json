@@ -871,10 +871,10 @@
   {
     "slug": "geppetto",
     "packageName": "lean4kim/geppetto",
-    "version": "main",
+    "version": "41d90fec54d28ec3459ac7b71daa7643e7d48082",
     "tier": "ecosystem",
     "category": "svm-model",
-    "summary": "Zero-dependency, zero-heap, Pinocchio-inspired Solana program framework in Lean 4 compiled to sBPF v3 via lean-svm, with built-in formal verification and Anchor IDL export.",
+    "summary": "Zero-heap, Pinocchio-inspired Solana program framework in Lean 4, compiled to sBPF v3 through lean-svm, with built-in formal verification and Anchor IDL export.",
     "license": "MIT",
     "repository": {
       "url": "https://github.com/lean4kim/geppetto",
@@ -903,8 +903,8 @@
       "useCase": "Build zero-heap, Pinocchio-sized sBPF v3 Solana programs in Lean 4 with compile-time capability safety, kernel-checked proofs, and Anchor JSON IDLs."
     },
     "install": {
-      "cli": "git clone https://github.com/lean4kim/geppetto.git && cd geppetto && lake build",
-      "lakeRequire": "[[require]]\nname = \"Geppetto\"\ngit = \"https://github.com/lean4kim/geppetto\"\nrev = \"main\""
+      "cli": "git clone https://github.com/lean4kim/geppetto.git && cd geppetto && git checkout 41d90fec54d28ec3459ac7b71daa7643e7d48082 && lake build",
+      "lakeRequire": "[[require]]\nname = \"geppetto\"\ngit = \"https://github.com/lean4kim/geppetto\"\nrev = \"41d90fec54d28ec3459ac7b71daa7643e7d48082\""
     },
     "verification": {
       "status": "indexed-external",
