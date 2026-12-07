@@ -56,10 +56,10 @@
       "defaultBranch": "main"
     },
     "github": {
-      "stars": 1349,
+      "stars": 1352,
       "language": "OCaml",
       "pushedAt": "2026-12-06T04:08:00Z",
-      "indexedAt": "2026-12-06T04:30:43.103Z"
+      "indexedAt": "2026-12-06T15:49:49.284Z"
     },
     "lean": {
       "toolchain": "lean4-backend",
@@ -98,10 +98,10 @@
       "defaultBranch": "main"
     },
     "github": {
-      "stars": 507,
+      "stars": 508,
       "language": "Rust",
-      "pushedAt": "2026-12-05T17:35:09Z",
-      "indexedAt": "2026-12-06T02:56:13.730Z"
+      "pushedAt": "2026-12-06T12:45:08Z",
+      "indexedAt": "2026-12-06T15:49:49.284Z"
     },
     "lean": {
       "toolchain": "aeneas-frontend",
@@ -429,8 +429,8 @@
     "github": {
       "stars": 185,
       "language": "Lean",
-      "pushedAt": "2026-12-06T04:18:09Z",
-      "indexedAt": "2026-12-06T04:30:43.103Z"
+      "pushedAt": "2026-12-06T15:32:16Z",
+      "indexedAt": "2026-12-06T15:49:49.284Z"
     },
     "lean": {
       "toolchain": "leanprover/lean4:v4.36.0",
@@ -513,8 +513,8 @@
     "github": {
       "stars": 70,
       "language": "Lean",
-      "pushedAt": "2026-12-06T03:47:36Z",
-      "indexedAt": "2026-12-06T04:30:43.103Z"
+      "pushedAt": "2026-12-06T06:08:20Z",
+      "indexedAt": "2026-12-06T15:49:49.284Z"
     },
     "lean": {
       "toolchain": "leanprover/lean4:v4.36.0",
@@ -598,8 +598,8 @@
     "github": {
       "stars": 0,
       "language": "Lean",
-      "pushedAt": "2026-12-06T05:12:42Z",
-      "indexedAt": "2026-12-06T05:21:23.330Z"
+      "pushedAt": "2026-12-06T09:52:35Z",
+      "indexedAt": "2026-12-06T15:49:49.284Z"
     },
     "lean": {
       "toolchain": "leanprover/lean4:v4.36.0",
@@ -638,8 +638,8 @@
     "github": {
       "stars": 0,
       "language": "Lean",
-      "pushedAt": "2026-12-06T05:07:03Z",
-      "indexedAt": "2026-12-06T05:21:23.322Z"
+      "pushedAt": "2026-12-06T09:52:43Z",
+      "indexedAt": "2026-12-06T15:49:49.284Z"
     },
     "lean": {
       "toolchain": "leanprover/lean4:v4.36.0",
@@ -678,8 +678,8 @@
     "github": {
       "stars": 0,
       "language": "Rust",
-      "pushedAt": "2026-12-06T00:53:38Z",
-      "indexedAt": "2026-12-06T04:44:22Z"
+      "pushedAt": "2026-12-06T01:21:14Z",
+      "indexedAt": "2026-12-06T15:49:49.284Z"
     },
     "lean": {
       "toolchain": "leanprover/lean4:v4.36.0",
@@ -719,10 +719,10 @@
       "defaultBranch": "master"
     },
     "github": {
-      "stars": 0,
+      "stars": 1,
       "language": "Lean",
       "pushedAt": "2026-12-05T21:33:56Z",
-      "indexedAt": "2026-12-06T05:11:37Z"
+      "indexedAt": "2026-12-06T15:49:49.284Z"
     },
     "lean": {
       "toolchain": "leanprover/lean4:v4.36.0",

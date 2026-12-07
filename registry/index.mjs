@@ -5,7 +5,7 @@ export const REGISTRY = {
   "origin": "https://lean.directory",
   "tagline": "Every Lean tool for Solana, one API.",
   "altTagline": "The permissionless API for Lean on Solana.",
-  "generatedAt": "2026-12-07T04:56:44.502Z",
+  "generatedAt": "2026-12-07T04:58:38.468Z",
   "toolchain": "leanprover/lean4:v4.36.0",
   "registrySha256": "d13c599e49b78100295474d61bebd91068afeda0b381881fd9ec475d259bbf67",
   "stats": {
@@ -120,11 +120,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-07T04:56:33.147Z",
+        "verifiedAt": "2026-12-07T04:58:29.619Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 857,
-        "axiomAuditMs": 6998,
+        "lakeBuildMs": 237,
+        "axiomAuditMs": 676,
         "leanFileCount": 8,
         "theoremCount": 46,
         "checkedTheoremCount": 46,
@@ -288,11 +288,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-07T04:56:34.181Z",
+        "verifiedAt": "2026-12-07T04:58:30.462Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 227,
-        "axiomAuditMs": 794,
+        "lakeBuildMs": 221,
+        "axiomAuditMs": 613,
         "leanFileCount": 5,
         "theoremCount": 25,
         "checkedTheoremCount": 25,
@@ -413,11 +413,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-07T04:56:35.069Z",
+        "verifiedAt": "2026-12-07T04:58:31.280Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 208,
-        "axiomAuditMs": 675,
+        "lakeBuildMs": 201,
+        "axiomAuditMs": 610,
         "leanFileCount": 3,
         "theoremCount": 25,
         "checkedTheoremCount": 25,
@@ -552,11 +552,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-07T04:56:37.966Z",
+        "verifiedAt": "2026-12-07T04:58:32.094Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 315,
-        "axiomAuditMs": 2571,
+        "lakeBuildMs": 198,
+        "axiomAuditMs": 608,
         "leanFileCount": 6,
         "theoremCount": 37,
         "checkedTheoremCount": 37,
@@ -696,11 +696,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-07T04:56:40.972Z",
+        "verifiedAt": "2026-12-07T04:58:35.004Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 2379,
-        "axiomAuditMs": 624,
+        "lakeBuildMs": 2240,
+        "axiomAuditMs": 668,
         "leanFileCount": 3,
         "theoremCount": 11,
         "checkedTheoremCount": 11,
@@ -793,11 +793,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-07T04:56:42.475Z",
+        "verifiedAt": "2026-12-07T04:58:36.549Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 332,
-        "axiomAuditMs": 731,
+        "lakeBuildMs": 217,
+        "axiomAuditMs": 631,
         "leanFileCount": 6,
         "theoremCount": 17,
         "checkedTheoremCount": 17,
@@ -915,11 +915,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-07T04:56:43.420Z",
+        "verifiedAt": "2026-12-07T04:58:37.327Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 225,
-        "axiomAuditMs": 712,
+        "lakeBuildMs": 198,
+        "axiomAuditMs": 575,
         "leanFileCount": 4,
         "theoremCount": 24,
         "checkedTheoremCount": 24,
@@ -1043,11 +1043,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-07T04:56:44.499Z",
+        "verifiedAt": "2026-12-07T04:58:38.466Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 346,
-        "axiomAuditMs": 720,
+        "lakeBuildMs": 199,
+        "axiomAuditMs": 600,
         "leanFileCount": 6,
         "theoremCount": 28,
         "checkedTheoremCount": 28,
@@ -1190,10 +1190,10 @@ export const REGISTRY = {
         "defaultBranch": "main"
       },
       "github": {
-        "stars": 1349,
+        "stars": 1352,
         "language": "OCaml",
         "pushedAt": "2026-12-06T04:08:00Z",
-        "indexedAt": "2026-12-06T04:30:43.103Z"
+        "indexedAt": "2026-12-06T15:49:49.284Z"
       },
       "lean": {
         "toolchain": "lean4-backend",
@@ -1232,10 +1232,10 @@ export const REGISTRY = {
         "defaultBranch": "main"
       },
       "github": {
-        "stars": 507,
+        "stars": 508,
         "language": "Rust",
-        "pushedAt": "2026-12-05T17:35:09Z",
-        "indexedAt": "2026-12-06T02:56:13.730Z"
+        "pushedAt": "2026-12-06T12:45:08Z",
+        "indexedAt": "2026-12-06T15:49:49.284Z"
       },
       "lean": {
         "toolchain": "aeneas-frontend",
@@ -1563,8 +1563,8 @@ export const REGISTRY = {
       "github": {
         "stars": 185,
         "language": "Lean",
-        "pushedAt": "2026-12-06T04:18:09Z",
-        "indexedAt": "2026-12-06T04:30:43.103Z"
+        "pushedAt": "2026-12-06T15:32:16Z",
+        "indexedAt": "2026-12-06T15:49:49.284Z"
       },
       "lean": {
         "toolchain": "leanprover/lean4:v4.36.0",
@@ -1647,8 +1647,8 @@ export const REGISTRY = {
       "github": {
         "stars": 70,
         "language": "Lean",
-        "pushedAt": "2026-12-06T03:47:36Z",
-        "indexedAt": "2026-12-06T04:30:43.103Z"
+        "pushedAt": "2026-12-06T06:08:20Z",
+        "indexedAt": "2026-12-06T15:49:49.284Z"
       },
       "lean": {
         "toolchain": "leanprover/lean4:v4.36.0",
@@ -1732,8 +1732,8 @@ export const REGISTRY = {
       "github": {
         "stars": 0,
         "language": "Lean",
-        "pushedAt": "2026-12-06T05:12:42Z",
-        "indexedAt": "2026-12-06T05:21:23.330Z"
+        "pushedAt": "2026-12-06T09:52:35Z",
+        "indexedAt": "2026-12-06T15:49:49.284Z"
       },
       "lean": {
         "toolchain": "leanprover/lean4:v4.36.0",
@@ -1772,8 +1772,8 @@ export const REGISTRY = {
       "github": {
         "stars": 0,
         "language": "Lean",
-        "pushedAt": "2026-12-06T05:07:03Z",
-        "indexedAt": "2026-12-06T05:21:23.322Z"
+        "pushedAt": "2026-12-06T09:52:43Z",
+        "indexedAt": "2026-12-06T15:49:49.284Z"
       },
       "lean": {
         "toolchain": "leanprover/lean4:v4.36.0",
@@ -1812,8 +1812,8 @@ export const REGISTRY = {
       "github": {
         "stars": 0,
         "language": "Rust",
-        "pushedAt": "2026-12-06T00:53:38Z",
-        "indexedAt": "2026-12-06T04:44:22Z"
+        "pushedAt": "2026-12-06T01:21:14Z",
+        "indexedAt": "2026-12-06T15:49:49.284Z"
       },
       "lean": {
         "toolchain": "leanprover/lean4:v4.36.0",
@@ -1853,10 +1853,10 @@ export const REGISTRY = {
         "defaultBranch": "master"
       },
       "github": {
-        "stars": 0,
+        "stars": 1,
         "language": "Lean",
         "pushedAt": "2026-12-05T21:33:56Z",
-        "indexedAt": "2026-12-06T05:11:37Z"
+        "indexedAt": "2026-12-06T15:49:49.284Z"
       },
       "lean": {
         "toolchain": "leanprover/lean4:v4.36.0",
