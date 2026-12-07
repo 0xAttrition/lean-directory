@@ -1,0 +1,92 @@
+{
+  "clawd-lean-solana-client": {
+    "commit": "c683c9f5ce32cb3e688a50a71b66ada18743dbfa",
+    "toolchain": "leanprover/lean4:v4.36.0",
+    "checkedAt": "2026-12-06T07:27:48.274Z",
+    "modules": 8,
+    "theorems": 32,
+    "named": 29,
+    "ok": true,
+    "axioms": [
+      "propext",
+      "Quot.sound",
+      "Classical.choice"
+    ],
+    "run": "https://github.com/kaylum54/lean-directory/actions/runs/47622903992"
+  },
+  "foundra-payout-proof": {
+    "commit": "1d32a960bc9c0a6cd9e5ac95e59f309775d44cc6",
+    "toolchain": "leanprover/lean4:v4.36.0",
+    "checkedAt": "2026-12-07T00:07:47.998Z",
+    "modules": 1,
+    "theorems": 3,
+    "named": 2,
+    "ok": true,
+    "axioms": [
+      "propext",
+      "Quot.sound",
+      "Classical.choice"
+    ],
+    "run": "https://github.com/kaylum54/lean-directory/actions/runs/47720215833"
+  },
+  "foundra-receipt-anchor": {
+    "commit": "ce79ea8dea841bc26a2fd25c7900121723c1b1f6",
+    "toolchain": "leanprover/lean4:v4.36.0",
+    "checkedAt": "2026-12-06T06:37:32.634Z",
+    "modules": 1,
+    "theorems": 19,
+    "named": 19,
+    "ok": true,
+    "axioms": [
+      "propext",
+      "Quot.sound",
+      "Classical.choice"
+    ],
+    "run": "https://github.com/kaylum54/lean-directory/actions/runs/47618686357"
+  },
+  "geppetto": {
+    "commit": "41d90fec54d28ec3459ac7b71daa7643e7d48082",
+    "toolchain": "leanprover/lean4:v4.36.0",
+    "checkedAt": "2026-12-06T10:22:32.631Z",
+    "modules": 18,
+    "theorems": 261,
+    "named": 114,
+    "ok": true,
+    "axioms": [
+      "propext",
+      "Quot.sound",
+      "Classical.choice"
+    ],
+    "run": "https://github.com/kaylum54/lean-directory/actions/runs/47637697451"
+  },
+  "hedgehog-lean": {
+    "commit": "9d0989480c7612c4184bbba1245c9373a3b37548",
+    "toolchain": "leanprover/lean4:v4.36.0",
+    "checkedAt": "2026-12-06T09:10:12.313Z",
+    "modules": 1,
+    "theorems": 58,
+    "named": 23,
+    "ok": true,
+    "axioms": [
+      "propext",
+      "Quot.sound",
+      "Classical.choice"
+    ],
+    "run": "https://github.com/kaylum54/lean-directory/actions/runs/47631465280"
+  },
+  "thewatchers-pq-vault": {
+    "commit": "5ef1c16b94792180525cb0f5747b94c2cb10b882",
+    "toolchain": "leanprover/lean4:v4.36.0",
+    "checkedAt": "2026-12-06T12:12:41.331Z",
+    "modules": 5,
+    "theorems": 51,
+    "named": 35,
+    "ok": true,
+    "axioms": [
+      "propext",
+      "Quot.sound",
+      "Classical.choice"
+    ],
+    "run": "https://github.com/kaylum54/lean-directory/actions/runs/47647574975"
+  }
+}

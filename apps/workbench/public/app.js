@@ -136,14 +136,23 @@ function fill() {
   filter();
 }
 
+// Our own kernel check of an ecosystem listing, from registry/kernel-checks.json via the index.
+function kernelLine(t) {
+  const k = t.kernelCheck;
+  if (!k?.ok) return '';
+  const day = new Date(k.checkedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const what = `Kernel checked by Lean Directory at ${k.commit.slice(0, 7)} on ${day}: ${fmt(k.theorems)} theorems, axioms ${k.axioms.join(', ')} only`;
+  return `<span class="c-kc" title="${esc(what)}">Kernel checked</span>`;
+}
+
 // One row pattern for Core and Ecosystem: name, summary, category, one right-aligned figure.
 function toolRow(t, href, figure) {
   const cut = t.packageName.lastIndexOf('/') + 1;
   const tag = href ? `a href="${esc(href)}" target="_blank" rel="noopener"` : 'div';
   return `<li data-q="${esc([t.slug, t.packageName, t.category, t.summary].join(' ').toLowerCase())}"><${tag} class="row" data-label="${esc(t.slug)}" title="${esc(t.summary)}">
       <span class="c-name"><span class="pre">${esc(t.packageName.slice(0, cut))}</span><span class="leaf">${esc(t.packageName.slice(cut))}</span></span>
-      <span class="c-desc">${esc(t.summary)}</span>
-      <span class="c-cat">${esc(t.category)}</span>
+      <span class="c-desc">${kernelLine(t)}${esc(t.summary)}</span>
+      <span class="c-cat">${esc(t.category)}${kernelLine(t)}</span>
       <span class="c-num">${figure == null ? '' : fmt(figure)}</span>
     </${tag.split(' ')[0]}></li>`;
 }

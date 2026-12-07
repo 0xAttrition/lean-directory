@@ -57,7 +57,8 @@ jobs:
 
       - name: Free disk for Mathlib and the Rust nightly (~16 GB)
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL             /usr/local/.ghcup /usr/local/share/boost /usr/share/swift /usr/local/share/powershell /usr/local/lib/node_modules
+          sudo docker image prune -af
           df -h /
 
       - name: Rust tests (logic crates and Anchor wrappers)
@@ -65,6 +66,7 @@ jobs:
           cargo test --manifest-path packages/vault-specs/rust-core/Cargo.toml
           cargo test --manifest-path packages/share-math/rust-core/Cargo.toml
           cargo test --manifest-path packages/vault-specs/anchor/Cargo.toml
+          rm -rf packages/vault-specs/rust-core/target packages/share-math/rust-core/target packages/vault-specs/anchor/target
 
       - name: Build the pinned prove image
         run: docker build -f packages/prove/docker/Dockerfile.aeneas -t leansvm-prove:bdd300b packages/prove/docker

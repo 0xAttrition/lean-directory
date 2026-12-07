@@ -88,10 +88,10 @@ Use this for a Lean 4 project about Solana that lives in its own repository: a m
 Field notes:
 - `slug`: lowercase letters, numbers and hyphens. It must not match an existing slug (`GET https://lean.directory/v1/tools` lists them).
 - `category`: one of `svm-model`, `serialization`, `token`, `vault`, `defi`, `agent`, `cryptography`, `rust-bridge`.
-- `github.stars` and `github.pushedAt`: copy from the repository page. `indexedAt` is today's date. After merging, a daily job (`scripts/refresh-ecosystem.mjs`) keeps stars, `pushedAt`, language, licence and toolchain current, and opens an issue when your README, CHANGELOG or latest tag changes so a reviewer can update the summary.
+- `github.stars` and `github.pushedAt`: copy from the repository page. `indexedAt` is today's date. After merging, a daily job (`scripts/refresh-ecosystem.mjs`) keeps stars, `pushedAt`, language, licence and toolchain current, and opens an issue when your README, CHANGELOG or latest tag changes so a reviewer can update the summary. When the commit your `version` points at moves, it queues a new build and kernel check of that commit. Once recorded, the result shows on your listing as `kernelCheck`, with the commit it checked.
 - `lean.toolchain`: the exact contents of the repository's `lean-toolchain` file.
 - `version`: the branch, tag or commit you want listed. A tag or commit pins the listing; a branch tracks it. The `rev` in `install.lakeRequire` must be the same value.
-- `install.lakeRequire`: the block a user pastes into their own `lakefile.toml`, as one JSON string. `name` must match the package name in your lakefile. Write each line break as `\n` once; `\\n` shows up as a literal backslash.
+- `install.lakeRequire`: the block a user pastes into their own `lakefile.toml`, as one JSON string. `name` must match the package name in your lakefile. Write each line break as `\n` once; `\\n` shows up as a literal backslash. Every dependency in your lakefile must come from git with a pinned `rev`, with `lake-manifest.json` committed: a `path = "../x"` dependency only resolves on your machine, so the listing check refuses it before building.
 
 3. Check the entry:
 

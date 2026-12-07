@@ -33,6 +33,7 @@ export function checkEcosystem(entries, takenSlugs = []) {
     if (e.packageName !== `${owner}/${repo}`) bad('packageName must be "<owner>/<repo>"');
     const lr = e.install.lakeRequire ?? '';
     if (lr.includes(BACKSLASH_N)) bad('install.lakeRequire has a literal \\n: write a newline as \\n in the JSON once, not \\\\n');
+    if (/^path = /m.test(lr)) bad('install.lakeRequire must use git with a pinned rev, not path: a path only resolves on your machine');
     const rev = lr.match(/^rev = "([^"]+)"/m)?.[1];
     if (rev && rev !== e.version) bad(`install.lakeRequire rev "${rev}" must equal version "${e.version}"`);
     if (typeof e.lean?.toolchain !== 'string' || !e.lean.toolchain) bad('lean.toolchain must be the contents of the lean-toolchain file');

@@ -12,7 +12,7 @@ import { lintUserProof } from '../src/bridge.mjs';
 import { certify, kernelReplay } from '../src/check-stage.mjs';
 import { discoverCrate } from '../src/discover.mjs';
 import { attestation, buildReceipt, doctor, memoryLines, MIN_AVAILABLE_BYTES, proveProgram } from '../src/index.mjs';
-import { dockerCheckArgs, dockerTranslateArgs, hostCheckScript, hostTranslateScript } from '../src/runner.mjs';
+import { detectRunner, dockerCheckArgs, dockerTranslateArgs, hostCheckScript, hostTranslateScript } from '../src/runner.mjs';
 import { parseSpecArg } from '../src/specs.mjs';
 import { checkWithoutHostLint } from './live-helpers.mjs';
 import { buildProgramRecord, sameReproduction } from '../../../registry/program-schema.mjs';
@@ -249,7 +249,9 @@ console.log('@@RUN@@ ' + JSON.stringify({ ok: r.receipt?.ok ?? false, error: r.e
   const wall = Date.now() - t0;
   console.log(JSON.stringify({ wall, runs }));
   for (const r of runs) assert.equal(r.ok, true, r.error);
-  // Serialized check stages: the wall time covers both runs' check stages back to back.
+  // Host runners share ~/.leansvm-prove/ws under ws.lock, so their check stages run back to back.
+  // Each Docker container has its own workspace copy, so there the runs may overlap.
+  if (detectRunner() === 'docker') return;
   const checkMs = (t) => t.aeneasMs + t.lakeMs + t.auditMs + t.replayMs;
   assert.ok(wall >= checkMs(runs[0].timings) + checkMs(runs[1].timings), `wall ${wall} ms`);
 });

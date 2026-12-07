@@ -91,3 +91,17 @@ test('report lists review items before facts', () => {
   assert.ok(md.indexOf('Needs a person') < md.indexOf('Facts updated'));
   assert.match(reportMarkdown([{ slug: 'a', url: 'u', facts: [], review: [] }]), /No changes/);
 });
+
+test('a listing whose version moved past our kernel check asks for a re-check of the new commit', () => {
+  const A = 'a'.repeat(40);
+  const B = 'b'.repeat(40);
+  const kc = { commit: A, theorems: 3, ok: true };
+  assert.equal(refreshEntry(entry(), { ...remote, headSha: A }, watched, NOW, kc).recheck, null);
+  const moved = refreshEntry(entry(), { ...remote, headSha: B }, watched, NOW, kc);
+  assert.equal(moved.recheck, B);
+  assert.match(moved.review.join(), /upstream moved: v0\.1\.0 is now bbbbbbb, our kernel check was at aaaaaaa/);
+  assert.equal(kindOf(moved.review[0]), 'recheck');
+  assert.ok(EXPLAIN.recheck.what && EXPLAIN.recheck.check);
+  // No kernel check of our own: nothing to re-check.
+  assert.equal(refreshEntry(entry(), { ...remote, headSha: B }, watched, NOW).recheck, null);
+});

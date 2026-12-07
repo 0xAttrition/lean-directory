@@ -273,6 +273,14 @@ function buildRegistry() {
   const ecosystemTools = existsSync(ecosystemPath) ? JSON.parse(readFileSync(ecosystemPath, 'utf8')) : [];
   const ecosystemErrors = checkEcosystem(ecosystemTools, coreTools.map((t) => t.slug));
   if (ecosystemErrors.length) throw new Error(`registry/ecosystem.json failed validation:\n${ecosystemErrors.join('\n')}`);
+  // Our own kernel check of a listing (verify-listing CI receipt): attached so /v1/tools/:id and the site can show it.
+  const kcPath = join(ROOT, 'registry', 'kernel-checks.json');
+  const kernelChecks = existsSync(kcPath) ? JSON.parse(readFileSync(kcPath, 'utf8')) : {};
+  for (const [slug, kc] of Object.entries(kernelChecks)) {
+    if (!ecosystemTools.some((t) => t.slug === slug)) throw new Error(`registry/kernel-checks.json: "${slug}" is not an ecosystem listing`);
+    if (!/^[0-9a-f]{40}$/.test(kc.commit) || !Number.isInteger(kc.theorems) || typeof kc.ok !== 'boolean') throw new Error(`registry/kernel-checks.json: "${slug}" needs a full commit, theorems and ok`);
+  }
+  for (const t of ecosystemTools) if (kernelChecks[t.slug]) t.kernelCheck = kernelChecks[t.slug];
   const tools = [...coreTools, ...ecosystemTools];
   const programs = buildProgramsIndex();
 

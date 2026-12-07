@@ -1,4 +1,5 @@
 name: Verify listing
+run-name: ${{ inputs.slug && format('Re-check {0} at {1}', inputs.slug, inputs.ref) || github.event.pull_request.title || github.workflow }}
 
 # Builds the repository a listing points at, at its listed version, and runs Lean Directory's kernel
 # axiom audit over every theorem the build produced. The result is in the run summary and as a
@@ -32,6 +33,10 @@ on:
         description: 'Folder holding lean-toolchain, if not the repository root'
         required: false
         default: ''
+      slug:
+        description: 'The listing this checks, so its receipt can be recorded (the daily refresh sets it)'
+        required: false
+        default: ''
 
 permissions: {}
 
@@ -62,6 +67,7 @@ jobs:
           REPO: ${{ inputs.repo }}
           REF: ${{ inputs.ref }}
           SUBDIR: ${{ inputs.subdir }}
+          SLUG: ${{ inputs.slug }}
         run: |
           if [ -n "$PR" ]; then
             git fetch --quiet --depth 1 origin "pull/$PR/head"
@@ -77,6 +83,7 @@ jobs:
           REPO: ${{ steps.pick.outputs.repo }}
           REF: ${{ steps.pick.outputs.ref }}
           SUBDIR: ${{ steps.pick.outputs.subdir }}
+          NAME: ${{ steps.pick.outputs.name }}
         run: |
           set -euo pipefail
           src="$RUNNER_TEMP/src"
@@ -84,6 +91,8 @@ jobs:
           git -c core.hooksPath=/dev/null clone --quiet "https://github.com/$REPO" "$src"
           git -C "$src" -c advice.detachedHead=false checkout --quiet "$REF" --
           w="$src/$SUBDIR"
+          # Path dependencies and a lakeRequire name the lakefile does not use break every fresh clone: refuse them first.
+          node scripts/audit-listing.mjs lakefile "$w" "$NAME"
           tc="$(tr -d '[:space:]' < "$w/lean-toolchain")"
           [[ "$tc" =~ ^leanprover/lean4:v[0-9A-Za-z.+-]+$ ]] || { echo "lean-toolchain must be leanprover/lean4:v..., got '$tc'"; exit 1; }
           echo "commit=$(git -C "$src" rev-parse HEAD)" >> "$GITHUB_OUTPUT"
