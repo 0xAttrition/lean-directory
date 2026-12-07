@@ -43,6 +43,7 @@ const leanPkgs = [
   'packages/svm-model',
   'packages/share-math',
   'packages/amm-math',
+  'packages/qday-verdicts',
 ];
 
 // Explicit test file paths: on Node 24, --test with a directory argument behaves differently.
