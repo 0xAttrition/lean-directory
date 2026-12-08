@@ -105,12 +105,12 @@
     "run": "https://github.com/kaylum54/lean-directory/actions/runs/47913377070"
   },
   "percolator-lean": {
-    "commit": "08abab6c2c06cc5646a2ca9d5747bb5da31343a8",
+    "commit": "63d89b59ebc550ca194fd4433c5f6192986d0ef0",
     "toolchain": "leanprover/lean4:v4.36.0",
-    "checkedAt": "2026-12-08T03:45:42.895Z",
-    "modules": 37,
-    "theorems": 16387,
-    "named": 1235,
+    "checkedAt": "2026-12-08T09:44:43.385Z",
+    "modules": 49,
+    "theorems": 22107,
+    "named": 1385,
     "ok": true,
     "axioms": [
       "propext",
