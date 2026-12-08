@@ -928,7 +928,7 @@
     "github": {
       "stars": 16,
       "language": "Lean",
-      "pushedAt": "2026-12-08T07:26:22Z",
+      "pushedAt": "2026-12-08T14:54:57Z",
       "indexedAt": "2026-12-07T16:03:15Z"
     },
     "lean": {
@@ -1030,6 +1030,44 @@
     "install": {
       "cli": "git clone https://github.com/lean4kim/lean-multisig.git && cd lean-multisig && git checkout f3c2c341ea7fbb0d828462ddba584b7a213ebbba && lake build",
       "lakeRequire": "[[require]]\nname = \"lean-multisig\"\ngit = \"https://github.com/lean4kim/lean-multisig\"\nrev = \"f3c2c341ea7fbb0d828462ddba584b7a213ebbba\""
+    },
+    "verification": {
+      "status": "indexed-external",
+      "note": "Metadata and lean-toolchain read from the GitHub repository."
+    }
+  },
+  {
+    "slug": "solana-theorem",
+    "packageName": "0xAttrition/solana-theorem",
+    "version": "274ee4dab68e83d9b10b7dd87a62cb72f2ee5977",
+    "tier": "ecosystem",
+    "category": "svm-model",
+    "summary": "Two immutable mainnet programs in Lean 4, compiled with lean-svm --certify, that check tournament theorems on chain: disjoint Copeland, Slater and Banks sets at 18 vertices, and four- and five-way splits at 177 and 204.",
+    "license": "MIT",
+    "repository": {
+      "url": "https://github.com/0xAttrition/solana-theorem",
+      "owner": "0xAttrition",
+      "repo": "solana-theorem",
+      "defaultBranch": "main"
+    },
+    "github": {
+      "stars": 0,
+      "language": "Lean",
+      "pushedAt": "2026-12-08T14:54:57Z",
+      "indexedAt": "2026-12-08T14:54:35Z"
+    },
+    "lean": {
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "rootModule": "Attrition",
+      "requiresMathlib": false
+    },
+    "solana": {
+      "programs": [],
+      "useCase": "Check a combinatorics theorem on chain with no accounts or state: every call recomputes the proof and fails if any step is wrong."
+    },
+    "install": {
+      "cli": "git clone https://github.com/0xAttrition/solana-theorem.git && cd solana-theorem && git checkout 274ee4dab68e83d9b10b7dd87a62cb72f2ee5977 && lake build",
+      "lakeRequire": "[[require]]\nname = \"solana-theorem\"\ngit = \"https://github.com/0xAttrition/solana-theorem\"\nrev = \"274ee4dab68e83d9b10b7dd87a62cb72f2ee5977\""
     },
     "verification": {
       "status": "indexed-external",
