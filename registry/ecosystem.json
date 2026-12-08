@@ -1039,7 +1039,7 @@
   {
     "slug": "token2022-transfer-hook",
     "packageName": "JoeStrangeQ/lean-svm",
-    "version": "dae061844dd35f8a727db6803a21e232f750f213",
+    "version": "373a4ee6ba5fcc65f5e038338f0d5f02cfc53e9c",
     "tier": "ecosystem",
     "category": "token",
     "summary": "Token-2022 transfer hook in Lean 4, compiled to sBPF with lean-svm: pause, per-transfer cap, allow/block lists, per-wallet send limit. Proofs against Solanalib sit in verification/ and need a local Solanalib checkout.",
@@ -1053,8 +1053,8 @@
     "github": {
       "stars": 0,
       "language": "Lean",
-      "pushedAt": "2026-12-06T18:16:51Z",
-      "indexedAt": "2026-12-08T00:00:00Z"
+      "pushedAt": "2026-12-08T21:01:22Z",
+      "indexedAt": "2026-12-09T00:00:00Z"
     },
     "lean": {
       "toolchain": "leanprover/lean4:v4.36.0",
@@ -1069,12 +1069,12 @@
       "useCase": "Start from a transfer hook with a pure policy function, compile it to sBPF, and study how its Execute and account checks are proven against Solanalib."
     },
     "install": {
-      "cli": "git clone https://github.com/JoeStrangeQ/lean-svm.git && cd lean-svm && git checkout dae061844dd35f8a727db6803a21e232f750f213 && lake build",
-      "lakeRequire": "[[require]]\nname = \"lean-svm\"\ngit = \"https://github.com/JoeStrangeQ/lean-svm\"\nrev = \"dae061844dd35f8a727db6803a21e232f750f213\""
+      "cli": "git clone https://github.com/JoeStrangeQ/lean-svm.git && cd lean-svm && git checkout 373a4ee6ba5fcc65f5e038338f0d5f02cfc53e9c && lake build",
+      "lakeRequire": "[[require]]\nname = \"lean-svm\"\ngit = \"https://github.com/JoeStrangeQ/lean-svm\"\nrev = \"373a4ee6ba5fcc65f5e038338f0d5f02cfc53e9c\""
     },
     "verification": {
       "status": "indexed-external",
-      "note": "Metadata and lean-toolchain read from the GitHub repository. The root package builds the hook (Examples/TransferHook.lean); the 1,504 Solanalib proof declarations are in verification/solanalib, a separate Lake project with path dependencies that this listing's build does not cover. Compiled bytes against source are tested, not proven. Fork of aeyakovenko/lean-svm; no third-party audit."
+      "note": "Metadata and lean-toolchain read from the GitHub repository. The root package builds the hook (Examples/TransferHook.lean); the 1,542 Solanalib proof declarations are in verification/solanalib, a separate Lake project with path dependencies that this listing's build does not cover. Compiled bytes against source are tested, not proven. Fork of aeyakovenko/lean-svm, rebased onto its main at d27a8bf; no third-party audit."
     }
   }
 ]
