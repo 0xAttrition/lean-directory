@@ -102,6 +102,12 @@ test('a listing whose version moved past our kernel check asks for a re-check of
   assert.match(moved.review.join(), /upstream moved: v0\.1\.0 is now bbbbbbb, our kernel check was at aaaaaaa/);
   assert.equal(kindOf(moved.review[0]), 'recheck');
   assert.ok(EXPLAIN.recheck.what && EXPLAIN.recheck.check);
+  assert.equal(moved.byHand, false);
+  // Checked off GitHub (run: null): flagged for a by-hand re-check, never queued on the runner.
+  const big = refreshEntry(entry(), { ...remote, headSha: B }, watched, NOW, { ...kc, run: null });
+  assert.equal(big.byHand, true);
+  assert.match(big.review.join(), /re-check by hand/);
+  assert.equal(kindOf(big.review[0]), 'recheck');
   // No kernel check of our own: nothing to re-check.
   assert.equal(refreshEntry(entry(), { ...remote, headSha: B }, watched, NOW).recheck, null);
 });

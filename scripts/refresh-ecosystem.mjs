@@ -46,7 +46,9 @@ export function refreshEntry(entry, remote, watched = {}, now = new Date().toISO
 
   // Our kernel check is of one commit. When the listed version now points elsewhere, the new commit needs a re-check.
   const recheck = kernelCheck && remote.headSha && remote.headSha !== kernelCheck.commit ? remote.headSha : null;
-  if (recheck) review.push(`upstream moved: ${entry.version} is now ${recheck.slice(0, 7)}, our kernel check was at ${kernelCheck.commit.slice(0, 7)}`);
+  // run: null means we checked it off GitHub (the free runner runs out of memory): re-check by hand, never queue a run that cannot pass.
+  const byHand = Boolean(recheck) && kernelCheck.run === null;
+  if (recheck) review.push(`upstream moved: ${entry.version} is now ${recheck.slice(0, 7)}, our kernel check was at ${kernelCheck.commit.slice(0, 7)}${byHand ? ' (checked off GitHub: re-check by hand on a high-RAM runtime)' : ''}`);
 
   const watch = { readmeSha: remote.readmeSha ?? null, changelogSha: remote.changelogSha ?? null, latestTag: remote.latestTag ?? null };
   // First sighting records a baseline and asks nothing.
@@ -57,7 +59,7 @@ export function refreshEntry(entry, remote, watched = {}, now = new Date().toISO
     if (watch.changelogSha !== watched.changelogSha) review.push('CHANGELOG changed');
     if (watch.readmeSha !== watched.readmeSha) review.push('README changed');
   }
-  return { entry: next, watch, facts, review, recheck };
+  return { entry: next, watch, facts, review, recheck, byHand };
 }
 
 async function gh(path, token) {
@@ -152,7 +154,7 @@ async function main() {
     const e = entries[i];
     const before = watchAll[e.slug] ?? {};
     const out = refreshEntry(e, await fetchRemote(e.repository, token, e.version), before, now, checks[e.slug]);
-    if (out.recheck) rechecks.push({ slug: e.slug, repo: `${e.repository.owner}/${e.repository.repo}`, ref: out.recheck, subdir: e.install?.lakeRequire?.match(/^subDir = "([^"]*)"/m)?.[1] ?? '' });
+    if (out.recheck && !out.byHand) rechecks.push({ slug: e.slug, repo: `${e.repository.owner}/${e.repository.repo}`, ref: out.recheck, subdir: e.install?.lakeRequire?.match(/^subDir = "([^"]*)"/m)?.[1] ?? '' });
     entries[i] = out.entry;
     watchAll[e.slug] = { ...out.watch, checkedAt: now };
     results.push({ slug: e.slug, url: e.repository.url, facts: out.facts, review: out.review });
