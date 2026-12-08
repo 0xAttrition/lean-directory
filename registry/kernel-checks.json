@@ -74,6 +74,21 @@
     ],
     "run": "https://github.com/kaylum54/lean-directory/actions/runs/47631465280"
   },
+  "lean-multisig": {
+    "commit": "f3c2c341ea7fbb0d828462ddba584b7a213ebbba",
+    "toolchain": "leanprover/lean4:v4.36.0",
+    "checkedAt": "2026-12-07T11:13:59.064Z",
+    "modules": 29,
+    "theorems": 705,
+    "named": 264,
+    "ok": true,
+    "axioms": [
+      "propext",
+      "Quot.sound",
+      "Classical.choice"
+    ],
+    "run": "https://github.com/kaylum54/lean-directory/actions/runs/47807249316"
+  },
   "noventia-protected-transfer": {
     "commit": "f071f955300ff00a32efa12379f0f520ec1f3180",
     "toolchain": "leanprover/lean4:v4.36.0",

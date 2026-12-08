@@ -5,13 +5,13 @@ export const REGISTRY = {
   "origin": "https://lean.directory",
   "tagline": "Every Lean tool for Solana, one API.",
   "altTagline": "The permissionless API for Lean on Solana.",
-  "generatedAt": "2026-12-08T03:58:05.215Z",
+  "generatedAt": "2026-12-08T09:45:07.244Z",
   "toolchain": "leanprover/lean4:v4.36.0",
   "registrySha256": "d13c599e49b78100295474d61bebd91068afeda0b381881fd9ec475d259bbf67",
   "stats": {
-    "totalTools": 32,
+    "totalTools": 33,
     "coreTools": 8,
-    "ecosystemTools": 24,
+    "ecosystemTools": 25,
     "communityTools": 0,
     "totalLeanFiles": 41,
     "totalTheorems": 213,
@@ -120,11 +120,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-08T03:57:59.376Z",
+        "verifiedAt": "2026-12-08T09:45:00.252Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 230,
-        "axiomAuditMs": 619,
+        "lakeBuildMs": 193,
+        "axiomAuditMs": 798,
         "leanFileCount": 8,
         "theoremCount": 46,
         "checkedTheoremCount": 46,
@@ -288,11 +288,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-08T03:58:00.149Z",
+        "verifiedAt": "2026-12-08T09:45:01.196Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 180,
-        "axiomAuditMs": 584,
+        "lakeBuildMs": 197,
+        "axiomAuditMs": 738,
         "leanFileCount": 5,
         "theoremCount": 25,
         "checkedTheoremCount": 25,
@@ -413,11 +413,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-08T03:58:00.925Z",
+        "verifiedAt": "2026-12-08T09:45:02.086Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 185,
-        "axiomAuditMs": 588,
+        "lakeBuildMs": 196,
+        "axiomAuditMs": 690,
         "leanFileCount": 3,
         "theoremCount": 25,
         "checkedTheoremCount": 25,
@@ -552,11 +552,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-08T03:58:01.691Z",
+        "verifiedAt": "2026-12-08T09:45:03.072Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 182,
-        "axiomAuditMs": 578,
+        "lakeBuildMs": 218,
+        "axiomAuditMs": 761,
         "leanFileCount": 6,
         "theoremCount": 37,
         "checkedTheoremCount": 37,
@@ -696,11 +696,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-08T03:58:02.464Z",
+        "verifiedAt": "2026-12-08T09:45:04.016Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 195,
-        "axiomAuditMs": 574,
+        "lakeBuildMs": 207,
+        "axiomAuditMs": 733,
         "leanFileCount": 3,
         "theoremCount": 11,
         "checkedTheoremCount": 11,
@@ -793,11 +793,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-08T03:58:03.410Z",
+        "verifiedAt": "2026-12-08T09:45:05.136Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 186,
-        "axiomAuditMs": 575,
+        "lakeBuildMs": 210,
+        "axiomAuditMs": 735,
         "leanFileCount": 6,
         "theoremCount": 17,
         "checkedTheoremCount": 17,
@@ -915,11 +915,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-08T03:58:04.170Z",
+        "verifiedAt": "2026-12-08T09:45:06.092Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 180,
-        "axiomAuditMs": 574,
+        "lakeBuildMs": 209,
+        "axiomAuditMs": 744,
         "leanFileCount": 4,
         "theoremCount": 24,
         "checkedTheoremCount": 24,
@@ -1043,11 +1043,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-08T03:58:05.213Z",
+        "verifiedAt": "2026-12-08T09:45:07.239Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 191,
-        "axiomAuditMs": 580,
+        "lakeBuildMs": 216,
+        "axiomAuditMs": 760,
         "leanFileCount": 6,
         "theoremCount": 28,
         "checkedTheoremCount": 28,
@@ -2245,6 +2245,64 @@ export const REGISTRY = {
           "Classical.choice"
         ],
         "run": "https://github.com/kaylum54/lean-directory/actions/runs/47913377070"
+      }
+    },
+    {
+      "slug": "lean-multisig",
+      "packageName": "lean4kim/lean-multisig",
+      "version": "f3c2c341ea7fbb0d828462ddba584b7a213ebbba",
+      "tier": "ecosystem",
+      "category": "vault",
+      "summary": "Formally verified, zero-heap Solana multisig in Lean 4, compiled to sBPF v3 via lean-svm and wire-compatible with Squads Protocol v4.",
+      "license": "MIT",
+      "repository": {
+        "url": "https://github.com/lean4kim/lean-multisig",
+        "owner": "lean4kim",
+        "repo": "lean-multisig",
+        "defaultBranch": "main"
+      },
+      "github": {
+        "stars": 0,
+        "language": "Lean",
+        "pushedAt": "2026-12-07T11:01:26Z",
+        "indexedAt": "2026-12-07T11:03:00Z"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "rootModule": "LeanMultisig",
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "System",
+          "SPL-Token",
+          "Token-2022",
+          "AddressLookupTable"
+        ],
+        "useCase": "Study and test a Lean 4 model and sBPF build of Squads v4 multisig accounts, proposals, batches and spending limits."
+      },
+      "install": {
+        "cli": "git clone https://github.com/lean4kim/lean-multisig.git && cd lean-multisig && git checkout f3c2c341ea7fbb0d828462ddba584b7a213ebbba && lake build",
+        "lakeRequire": "[[require]]\nname = \"lean-multisig\"\ngit = \"https://github.com/lean4kim/lean-multisig\"\nrev = \"f3c2c341ea7fbb0d828462ddba584b7a213ebbba\""
+      },
+      "verification": {
+        "status": "indexed-external",
+        "note": "Metadata and lean-toolchain read from the GitHub repository."
+      },
+      "kernelCheck": {
+        "commit": "f3c2c341ea7fbb0d828462ddba584b7a213ebbba",
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "checkedAt": "2026-12-07T11:13:59.064Z",
+        "modules": 29,
+        "theorems": 705,
+        "named": 264,
+        "ok": true,
+        "axioms": [
+          "propext",
+          "Quot.sound",
+          "Classical.choice"
+        ],
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/47807249316"
       }
     }
   ]

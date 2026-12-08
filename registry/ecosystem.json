@@ -992,5 +992,48 @@
       "status": "indexed-external",
       "note": "Pinned to a source commit. The Lean package is in program/. The theorems are about one function, payoutStep; handlers, calls into other programs and the compiled sBPF are tested and are not covered by a theorem. No third-party audit."
     }
+  },
+  {
+    "slug": "lean-multisig",
+    "packageName": "lean4kim/lean-multisig",
+    "version": "f3c2c341ea7fbb0d828462ddba584b7a213ebbba",
+    "tier": "ecosystem",
+    "category": "vault",
+    "summary": "Formally verified, zero-heap Solana multisig in Lean 4, compiled to sBPF v3 via lean-svm and wire-compatible with Squads Protocol v4.",
+    "license": "MIT",
+    "repository": {
+      "url": "https://github.com/lean4kim/lean-multisig",
+      "owner": "lean4kim",
+      "repo": "lean-multisig",
+      "defaultBranch": "main"
+    },
+    "github": {
+      "stars": 0,
+      "language": "Lean",
+      "pushedAt": "2026-12-07T11:01:26Z",
+      "indexedAt": "2026-12-07T11:03:00Z"
+    },
+    "lean": {
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "rootModule": "LeanMultisig",
+      "requiresMathlib": false
+    },
+    "solana": {
+      "programs": [
+        "System",
+        "SPL-Token",
+        "Token-2022",
+        "AddressLookupTable"
+      ],
+      "useCase": "Study and test a Lean 4 model and sBPF build of Squads v4 multisig accounts, proposals, batches and spending limits."
+    },
+    "install": {
+      "cli": "git clone https://github.com/lean4kim/lean-multisig.git && cd lean-multisig && git checkout f3c2c341ea7fbb0d828462ddba584b7a213ebbba && lake build",
+      "lakeRequire": "[[require]]\nname = \"lean-multisig\"\ngit = \"https://github.com/lean4kim/lean-multisig\"\nrev = \"f3c2c341ea7fbb0d828462ddba584b7a213ebbba\""
+    },
+    "verification": {
+      "status": "indexed-external",
+      "note": "Metadata and lean-toolchain read from the GitHub repository."
+    }
   }
 ]
