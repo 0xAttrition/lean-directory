@@ -25,7 +25,6 @@ function apiBase(raw) {
   } catch { /* fall through */ }
   return null; // not http(s): shown as the down state, never used as a link
 }
-const httpUrl = (s) => { try { const u = new URL(s); return /^https?:$/.test(u.protocol) ? u.href : null; } catch { return null; } };
 
 async function get(path) {
   let res;
@@ -123,11 +122,11 @@ function fill() {
 
   S.regSub = `${plural(tools, 'tool', 'tools')} and ${plural(idx.templates.length, 'starter template', 'starter templates')} on ${idx.toolchain}.`;
   $('core-sub').textContent = `${plural(S.core.length, 'library', 'libraries')}, built and checked here`;
-  $('eco-sub').textContent = `${plural(S.eco.length, 'repository', 'repositories')}, indexed from GitHub`;
+  $('eco-sub').textContent = `${plural(S.eco.length, 'repository', 'repositories')}, indexed from GitHub. Third-party, not reviewed`;
   $('tpl-sub').textContent = `${plural(idx.templates.length, 'command', 'commands')}, each writes a project that builds`;
 
-  $('core-rows').innerHTML = S.core.map((t) => toolRow(t, `${API}/v1/tools/${encodeURIComponent(t.slug)}/verify`, t.verification.theoremCount)).join('');
-  $('eco-rows').innerHTML = S.eco.map((t) => toolRow(t, httpUrl(t.repository?.url), t.github?.stars)).join('');
+  $('core-rows').innerHTML = S.core.map((t) => toolRow(t, `/tools/${encodeURIComponent(t.slug)}`, t.verification.theoremCount)).join('');
+  $('eco-rows').innerHTML = S.eco.map((t) => toolRow(t, `/tools/${encodeURIComponent(t.slug)}`, t.github?.stars)).join('');
   $('tpl-rows').innerHTML = idx.templates.map((n) => `<li data-q="${esc(n + ' template init')}"><button type="button" class="row" data-cmd="npx lean-solana init ${esc(n)}" data-label="${esc(n)}">
       <span class="c-name mono"><span class="pre">npx lean-solana init </span><span class="leaf">${esc(n)}</span></span>
       <span class="c-desc" data-tpl="${esc(n)}"></span>
@@ -141,14 +140,14 @@ function kernelLine(t) {
   const k = t.kernelCheck;
   if (!k?.ok) return '';
   const day = new Date(k.checkedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-  const what = `Kernel checked by Lean Directory at ${k.commit.slice(0, 7)} on ${day}: ${fmt(k.theorems)} theorems, axioms ${k.axioms.join(', ')} only`;
-  return `<span class="c-kc" title="${esc(what)}">Kernel checked</span>`;
+  const what = `Builds; Lean Directory ran the kernel check at ${k.commit.slice(0, 7)} on ${day}: ${fmt(k.theorems)} theorems, axioms ${k.axioms.join(', ')} only. Third-party, not reviewed.`;
+  return `<span class="c-kc" title="${esc(what)}">Builds; kernel check by us</span>`;
 }
 
 // One row pattern for Core and Ecosystem: name, summary, category, one right-aligned figure.
 function toolRow(t, href, figure) {
   const cut = t.packageName.lastIndexOf('/') + 1;
-  const tag = href ? `a href="${esc(href)}" target="_blank" rel="noopener"` : 'div';
+  const tag = href ? `a href="${esc(href)}"${/^https?:/.test(href) ? ' target="_blank" rel="noopener"' : ''}` : 'div';
   return `<li data-q="${esc([t.slug, t.packageName, t.category, t.summary].join(' ').toLowerCase())}"><${tag} class="row" data-label="${esc(t.slug)}" title="${esc(t.summary)}">
       <span class="c-name"><span class="pre">${esc(t.packageName.slice(0, cut))}</span><span class="leaf">${esc(t.packageName.slice(cut))}</span></span>
       <span class="c-desc">${kernelLine(t)}${esc(t.summary)}</span>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Three functions from Raydium CP-Swap, checked against a Lean spec · Lean Directory</title>
-<meta name="description" content="Three leaf functions from raydium-cp-swap at one commit, translated to Lean with Charon and Aeneas and checked by the Lean kernel against a constant-product spec. Independent work, not reviewed by Raydium, not an audit.">
+<meta name="description" content="Three functions that call no other pool code, from raydium-cp-swap at one commit, translated to Lean with Charon and Aeneas and checked by the Lean kernel against a constant-product spec. Independent work, not reviewed by Raydium, not an audit.">
 <meta property="og:title" content="Three functions from Raydium CP-Swap, checked against a Lean spec">
 <meta property="og:url" content="https://lean.directory/case-studies/raydium-cp-swap/">
 <meta property="og:image" content="https://lean.directory/og.png">
@@ -35,6 +35,7 @@
 </style>
 </head>
 <body class="cs">
+<div class="ca-bar" role="note"><b>$LDR</b> CA <code>63SErNtBMa4oM2P2QFFu62YTzuNQCtxwBufH5rLHpump</code> <span>Launched by the community, not by Lean Directory.</span></div>
 <a class="skip" href="#main">Skip to the case study</a>
 
 <header class="band">
@@ -44,6 +45,8 @@
     </a>
     <span class="nav-gap"></span>
     <a class="nav-link" href="/">Lean Directory</a>
+    <a class="nav-link" href="https://x.com/leandirectory" rel="noopener" aria-label="Lean Directory on X">X<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
+    <a class="nav-link" href="https://github.com/kaylum54/lean-directory" rel="noopener" aria-label="Lean Directory on GitHub">GitHub<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
   </nav>
   <div class="hero">
     <h1 class="headline">Three functions from Raydium <span style="white-space:nowrap">CP-Swap</span>, checked against a Lean spec</h1>
@@ -56,7 +59,7 @@
   <section class="sec" aria-labelledby="what-h">
     <div class="sec-head cs-text">
       <h2 class="sec-h" id="what-h">What was proven</h2>
-      <p class="sec-p"><code>lean-solana prove</code> translated three leaf functions from <a href="https://github.com/raydium-io/raydium-cp-swap/tree/3d69122790e97cd6aff24e8ba95940793773f58c">raydium-cp-swap at commit <code>3d69122</code></a> into Lean with Charon and Aeneas. The Lean kernel checked one theorem per function against <code>AmmMath.ConstantProduct</code>, with no <code>sorry</code> and only the axioms <code>propext</code>, <code>Classical.choice</code> and <code>Quot.sound</code>.</p>
+      <p class="sec-p"><code>lean-solana prove</code> translated three functions that call no other pool code from <a href="https://github.com/raydium-io/raydium-cp-swap/tree/3d69122790e97cd6aff24e8ba95940793773f58c">raydium-cp-swap at commit <code>3d69122</code></a> into Lean with Charon and Aeneas. The Lean kernel checked one theorem per function against <code>AmmMath.ConstantProduct</code>, with no <code>sorry</code> and only the axioms <code>propext</code>, <code>Classical.choice</code> and <code>Quot.sound</code>.</p>
     </div>
     <ul class="table eps">
       <li><div class="row"><span class="c-name mono">Fees::<wbr>trading_fee</span><span class="c-what">Returns without panicking for every input. <code>Some(fee)</code> exactly when <code>amount * rate + 1_000_000 &lt;= u128::MAX</code>, with <code>fee = ceil(amount * rate / 1_000_000)</code>; <code>None</code> otherwise.</span></div></li>
@@ -90,7 +93,7 @@
     <div class="cs-text">
       <h2 class="sec-h" id="trust-h">What is trusted</h2>
       <ul>
-        <li>Charon's and Aeneas's translation of the Rust into Lean, Aeneas's models of <code>u128</code> arithmetic and <code>Option::unwrap</code>, and the two models <code>prove</code> supplies for <code>?</code> on <code>Option</code>.</li>
+        <li>Charon's and Aeneas's translation of the Rust into Lean, including Aeneas's Lean models of <code>u128</code> arithmetic and <code>Option::unwrap</code>, and the two Lean models <code>lean-solana prove</code> adds for the <code>?</code> operator on <code>Option</code>.</li>
         <li>The spec definitions <code>tradeFee</code>, <code>swapOut</code>, <code>lpToTokensFloor</code> and <code>lpToTokensCeil</code> in <code>packages/amm-math/AmmMath/ConstantProduct.lean</code>.</li>
         <li>For <code>swap_base_input_without_fees</code>, that callers stay inside the stated domain. That is checked by reading and is not proven.</li>
         <li>That the extracted crate holds the upstream bytes. Each file's upstream git blob id and kept line ranges are recorded, and a live test refetches the files and compares them.</li>

@@ -3,12 +3,14 @@ namespace VaultSpecs.TimeLockVault
 /-- Solana public key modeled as a natural-number identifier. -/
 abbrev Pubkey := Nat
 
-/-- On-chain state of a linear vesting vault with a cliff unlock slot. -/
+/-- On-chain state of a linear vesting vault: vesting runs from `startSlot` to `endSlot`, and nothing can be
+claimed before `cliffSlot`. A valid schedule has `startSlot < endSlot` and `cliffSlot ≤ endSlot`. -/
 structure TimeLockState where
   beneficiary : Pubkey
   authority : Pubkey
   totalAllocation : Nat
   claimed : Nat
+  startSlot : Nat
   cliffSlot : Nat
   endSlot : Nat
   deriving Repr, DecidableEq
@@ -19,12 +21,15 @@ structure ClaimResult where
   paid : Nat
   deriving Repr, DecidableEq
 
-/-- Linearly accrued allocation between slot 0 and `endSlot`, capped at `totalAllocation`. -/
+/-- Allocation accrued linearly from `startSlot` to `endSlot`: zero up to `startSlot`, the full
+allocation from `endSlot` on, `totalAllocation * (currentSlot - startSlot) / (endSlot - startSlot)` between. -/
 def linearVested (v : TimeLockState) (currentSlot : Nat) : Nat :=
-  if v.endSlot ≤ currentSlot then
+  if currentSlot ≤ v.startSlot then
+    0
+  else if v.endSlot ≤ currentSlot then
     v.totalAllocation
   else
-    (v.totalAllocation * currentSlot) / v.endSlot
+    (v.totalAllocation * (currentSlot - v.startSlot)) / (v.endSlot - v.startSlot)
 
 /-- Total tokens vested at `currentSlot`: strictly zero before `cliffSlot`, then `linearVested`. -/
 def vestedAt (v : TimeLockState) (currentSlot : Nat) : Nat :=
@@ -43,21 +48,18 @@ def claim (v : TimeLockState) (signer : Pubkey) (currentSlot amount : Nat) : Opt
   else
     none
 
+private theorem mul_div_le (t x d : Nat) (h : x ≤ d) : t * x / d ≤ t :=
+  Nat.div_le_of_le_mul (by rw [Nat.mul_comm d t]; exact Nat.mul_le_mul_left t h)
+
 private theorem linearVested_le_total
     (v : TimeLockState) (currentSlot : Nat) :
     linearVested v currentSlot ≤ v.totalAllocation := by
   unfold linearVested
   split
-  · exact Nat.le_refl _
-  · rename_i hlt
-    have hlt' : currentSlot < v.endSlot := Nat.lt_of_not_ge hlt
-    have hpos : 0 < v.endSlot := Nat.lt_of_le_of_lt (Nat.zero_le _) hlt'
-    have hmul : v.totalAllocation * currentSlot ≤ v.totalAllocation * v.endSlot :=
-      Nat.mul_le_mul_left v.totalAllocation (Nat.le_of_lt hlt')
-    have hdiv : (v.totalAllocation * currentSlot) / v.endSlot ≤
-        (v.totalAllocation * v.endSlot) / v.endSlot :=
-      Nat.div_le_div_right hmul
-    rwa [Nat.mul_div_cancel v.totalAllocation hpos] at hdiv
+  · exact Nat.zero_le _
+  · split
+    · exact Nat.le_refl _
+    · exact mul_div_le _ _ _ (by omega)
 
 /-- Before `cliffSlot`, every claim attempt is rejected regardless of signer or amount. -/
 theorem no_claim_before_cliff
@@ -109,15 +111,40 @@ theorem claimed_never_exceeds_vested
     exact ⟨hcond.2, Nat.le_trans hcond.2 (linearVested_le_total v currentSlot)⟩
   · cases h
 
-/-- For any valid schedule (`cliffSlot ≤ endSlot`), reaching `endSlot` vests 100% of `totalAllocation`. -/
+/-- For any valid schedule (`startSlot < endSlot`, `cliffSlot ≤ endSlot`), reaching `endSlot` vests 100% of `totalAllocation`. -/
 theorem full_vest_at_end_slot
     (v : TimeLockState) (currentSlot : Nat)
+    (hstart : v.startSlot < v.endSlot)
     (hschedule : v.cliffSlot ≤ v.endSlot)
     (hend : v.endSlot ≤ currentSlot) :
     vestedAt v currentSlot = v.totalAllocation := by
   have hnotlt : ¬(currentSlot < v.cliffSlot) := Nat.not_lt.mpr (Nat.le_trans hschedule hend)
+  have hnotle : ¬(currentSlot ≤ v.startSlot) := by omega
   unfold vestedAt linearVested
-  simp [hnotlt, hend]
+  simp [hnotlt, hnotle, hend]
+
+/-- Nothing vests up to and including `startSlot`, whatever the cliff or end slot. -/
+theorem nothing_vests_before_start
+    (v : TimeLockState) (currentSlot : Nat)
+    (hbefore : currentSlot ≤ v.startSlot) :
+    vestedAt v currentSlot = 0 := by
+  unfold vestedAt linearVested
+  simp [hbefore]
+
+/-- Vesting never runs ahead of the linear schedule from `startSlot`: the vested amount times the
+schedule length is at most `totalAllocation` times the slots elapsed since `startSlot`. -/
+theorem vested_never_ahead_of_schedule
+    (v : TimeLockState) (currentSlot : Nat) :
+    vestedAt v currentSlot * (v.endSlot - v.startSlot) ≤
+      v.totalAllocation * (currentSlot - v.startSlot) := by
+  unfold vestedAt linearVested
+  split
+  · simp
+  · split
+    · simp
+    · split
+      · exact Nat.mul_le_mul_left _ (by omega)
+      · exact Nat.div_mul_le_self _ _
 
 /-- Claiming vested tokens never alters beneficiary, authority, allocation, or schedule bounds. -/
 theorem claim_preserves_schedule
@@ -126,6 +153,7 @@ theorem claim_preserves_schedule
     res.vault.beneficiary = v.beneficiary ∧
     res.vault.authority = v.authority ∧
     res.vault.totalAllocation = v.totalAllocation ∧
+    res.vault.startSlot = v.startSlot ∧
     res.vault.cliffSlot = v.cliffSlot ∧
     res.vault.endSlot = v.endSlot ∧
     res.vault.claimed = v.claimed + res.paid := by
@@ -133,7 +161,7 @@ theorem claim_preserves_schedule
   split at h
   · injection h with hres
     rw [← hres]
-    exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+    exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   · cases h
 
 end VaultSpecs.TimeLockVault

@@ -11,9 +11,13 @@ run-name: ${{ inputs.slug && format('Re-check {0} at {1}', inputs.slug, inputs.r
 # - Job "build" runs the listed repository's own code (its lakefile and build) with no token
 #   permissions, no secrets and credentials not persisted. Inputs reach the shell only as
 #   environment variables, after audit-listing.mjs has checked them against strict patterns.
-# - Job "audit" runs on a fresh machine and never runs the repository's code: it takes the built
-#   .olean files as data and runs the toolchain's own `lean` on a generated file that imports them.
-# - Limit: .olean files are trusted as Lean wrote them. A hand-forged .olean would need lean4checker.
+# - Job "audit" runs on a fresh machine and never runs the repository's lakefile or build, but it does
+#   run repository code: the toolchain's own `lean` imports the built .olean files, and importing a
+#   module runs its [init] code before the audit can see and refuse it. That job has no secrets and
+#   only a read token (not persisted), but code run there shares the job with the audit and its
+#   receipt, so a receipt is evidence for review, not proof on its own.
+# - Limits: leanchecker replays only the listed package's own modules; its dependencies' modules are
+#   trusted as built, neither replayed nor audited for [init] code or axioms.
 #   No listing carries a "built" badge from this yet.
 
 on:

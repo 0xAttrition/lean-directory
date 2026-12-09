@@ -3,7 +3,7 @@ namespace MintProof
 /-- Minimum byte length of an SPL Token / Token-2022 Mint account. -/
 def splMintMinSize : Nat := 82
 
-/-- Anchor account discriminator for pump.fun `FeeSharingConfig`. -/
+/-- Anchor account discriminator for pump.fun `SharingConfig`. -/
 def feeSharingDiscriminator : List UInt8 :=
   [216, 74, 9, 0, 56, 140, 93, 75]
 
@@ -13,7 +13,7 @@ def feeSharingHeaderSize : Nat := 80
 /-- Byte size of each shareholder entry (32-byte pubkey + 2-byte u16 LE bps). -/
 def shareholderEntrySize : Nat := 34
 
-/-- Maximum number of shareholders permitted in pump.fun `FeeSharingConfig`. -/
+/-- Maximum number of shareholders permitted in pump.fun `SharingConfig`. -/
 def maxShareholders : Nat := 10
 
 /-- Basis points denominator (100% = 10,000 bps). -/
@@ -108,13 +108,13 @@ def decodeMintAccount (bytes : ByteArray) : Option MintAccount := do
     freezeAuthority
   }
 
-/-- Single shareholder entry in pump.fun `FeeSharingConfig`. -/
+/-- Single shareholder entry in pump.fun `SharingConfig`. -/
 structure Shareholder where
   pubkey : ByteArray
   bps : UInt16
   deriving BEq
 
-/-- Decoded pump.fun `FeeSharingConfig` account. -/
+/-- Decoded pump.fun `SharingConfig` account (this structure keeps the older name `FeeSharingConfig`). -/
 structure FeeSharingConfig where
   active : Bool
   mint : ByteArray
@@ -133,7 +133,7 @@ def decodeShareholders (bytes : ByteArray) (off : Nat) : Nat → Option (List Sh
     pure ({ pubkey, bps } :: rest)
 
 /--
-Decode a pump.fun `FeeSharingConfig` account from raw account bytes.
+Decode a pump.fun `SharingConfig` account from raw account bytes.
 Exact byte offsets:
 - `0..7`: discriminator `[216, 74, 9, 0, 56, 140, 93, 75]`
 - `10`: `active` (u8)

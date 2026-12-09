@@ -41,11 +41,12 @@ test('each rule bites', () => {
 });
 
 test('the axiom audit names the right modules and reads its own output', () => {
-  const src = auditSource(['Sbpf.Alu64', '«proofs».DarkPool']);
+  const n = 'ab'.repeat(16);
+  const src = auditSource(n, ['Sbpf.Alu64', '«proofs».DarkPool']);
   assert.match(src, /^import Sbpf\.Alu64$/m);
   assert.match(src, /`«proofs»\.DarkPool/);
-  assert.deepEqual(parseAudit('LDBAD foo sorryAx\nLDAUDIT theorems=3 named=2'), { theorems: 3, named: 2, bad: [{ theorem: 'foo', axiom: 'sorryAx' }] });
-  assert.equal(parseAudit('error: unknown module'), null);
+  assert.deepEqual(parseAudit(`LDBAD ${n} foo sorryAx\nLDAUDIT ${n} theorems=3 named=2`, n), { theorems: 3, named: 2, bad: [{ theorem: 'foo', axiom: 'sorryAx' }], init: [], attrs: [] });
+  assert.equal(parseAudit('error: unknown module', n), null);
 });
 
 test('a pull request builds exactly the one entry it adds, and unsafe values never reach the shell', async () => {

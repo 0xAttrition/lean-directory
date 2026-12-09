@@ -23,6 +23,7 @@ export const FIREWALL_LIMITS = Object.freeze({
   maxAllowedPrograms: 64,
   maxTrackedAccounts: 16,
   maxDebitBounds: 64,
+  maxTokenOutflowCaps: 16,
 });
 
 const U64_MAX = 18446744073709551615n;
@@ -43,6 +44,10 @@ export const FIREWALL_DEFAULT_POLICY = Object.freeze({
   blockTokenApprovals: true,
   blockTokenBurns: true,
   blockUnresolvedAlt: true,
+  // JS-only (not in Lean's defaultPolicy): fee cap, and per-mint caps in token base units. No mint
+  // is listed, so every token outflow from a protected account blocks by default.
+  maxFeeLamports: "10000000",
+  tokenOutflowCaps: Object.freeze({}),
 });
 
 const BOOL_KEYS = [
@@ -149,7 +154,7 @@ export function validateFirewallInput(input) {
     errors.push("policy must be an object");
   } else {
     for (const [k, v] of Object.entries(rawPolicy)) {
-      if (k === "maxTotalOutflowLamports" || k === "minRentFloorLamports") policy[k] = v;
+      if (k === "maxTotalOutflowLamports" || k === "minRentFloorLamports" || k === "maxFeeLamports" || k === "tokenOutflowCaps") policy[k] = v;
       else if (k === "allowedPrograms") policy[k] = pubkeyList(v, "policy.allowedPrograms", FIREWALL_LIMITS.maxAllowedPrograms, errors);
       else if (BOOL_KEYS.includes(k)) {
         if (typeof v !== "boolean") errors.push(`policy.${k} must be a boolean`);
@@ -161,6 +166,18 @@ export function validateFirewallInput(input) {
   }
   const maxOutflow = parseU64(policy.maxTotalOutflowLamports, "policy.maxTotalOutflowLamports", errors);
   const minRentFloor = parseU64(policy.minRentFloorLamports, "policy.minRentFloorLamports", errors);
+  const maxFee = parseU64(policy.maxFeeLamports, "policy.maxFeeLamports", errors);
+  const tokenCaps = new Map();
+  const capEntries = isPlainObject(policy.tokenOutflowCaps) ? Object.entries(policy.tokenOutflowCaps) : null;
+  if (!capEntries) errors.push("policy.tokenOutflowCaps must be an object of mint -> token base units");
+  else if (capEntries.length > FIREWALL_LIMITS.maxTokenOutflowCaps) {
+    errors.push(`policy.tokenOutflowCaps has ${capEntries.length} mints; limit is ${FIREWALL_LIMITS.maxTokenOutflowCaps}`);
+  } else {
+    for (const [mint, cap] of capEntries) {
+      if (!isPubkey(mint)) errors.push(`policy.tokenOutflowCaps key "${String(mint).slice(0, 60)}" is not a 32-byte Base58 address`);
+      else tokenCaps.set(mint, parseU64(cap, `policy.tokenOutflowCaps[${mint}]`, errors));
+    }
+  }
 
   if (errors.length > 0) return { ok: false, errors };
   return {
@@ -173,7 +190,7 @@ export function validateFirewallInput(input) {
       trackedAccounts,
       addressLookupTables,
       debitBounds,
-      policy: { ...policy, maxOutflow, minRentFloor, allowedPrograms: [...policy.allowedPrograms] },
+      policy: { ...policy, maxOutflow, minRentFloor, maxFee, tokenCaps, allowedPrograms: [...policy.allowedPrograms] },
     },
   };
 }

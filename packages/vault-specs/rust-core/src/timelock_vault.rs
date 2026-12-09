@@ -7,6 +7,7 @@ pub struct TimeLock {
     pub authority: Pubkey,
     pub total_allocation: u64,
     pub claimed: u64,
+    pub start_slot: u64,
     pub cliff_slot: u64,
     pub end_slot: u64,
 }
@@ -26,27 +27,34 @@ pub struct Claimed {
     pub paid: u64,
 }
 
-/// New schedule with nothing claimed. Rejects `cliff_slot > end_slot`.
+/// New schedule with nothing claimed. Rejects `start_slot >= end_slot` and `cliff_slot > end_slot`.
 pub fn initialize(
     beneficiary: Pubkey,
     authority: Pubkey,
     total_allocation: u64,
+    start_slot: u64,
     cliff_slot: u64,
     end_slot: u64,
 ) -> Result<TimeLock, TimeLockError> {
-    if cliff_slot > end_slot {
+    if start_slot >= end_slot || cliff_slot > end_slot {
         return Err(TimeLockError::InvalidSchedule);
     }
-    Ok(TimeLock { beneficiary, authority, total_allocation, claimed: 0, cliff_slot, end_slot })
+    Ok(TimeLock { beneficiary, authority, total_allocation, claimed: 0, start_slot, cliff_slot, end_slot })
 }
 
-/// Linear vesting from slot 0 to `end_slot`, capped at the allocation. Lean: `VaultSpecs.TimeLockVault.linearVested`.
+/// Linear vesting from `start_slot` to `end_slot`: 0 up to the start, the full allocation from the end.
+/// Lean: `VaultSpecs.TimeLockVault.linearVested`.
 pub fn linear_vested(v: TimeLock, current_slot: u64) -> u64 {
+    if current_slot <= v.start_slot {
+        return 0;
+    }
     if current_slot >= v.end_slot {
         return v.total_allocation;
     }
-    // u64 * u64 always fits u128, and current_slot < end_slot keeps the quotient <= total_allocation.
-    ((v.total_allocation as u128) * (current_slot as u128) / (v.end_slot as u128)) as u64
+    // start < current < end, so both differences are positive; u64 * u64 fits u128 and the quotient is
+    // <= total_allocation.
+    ((v.total_allocation as u128) * ((current_slot - v.start_slot) as u128) / ((v.end_slot - v.start_slot) as u128))
+        as u64
 }
 
 /// Beneficiary-gated claim after the cliff. Lean: `VaultSpecs.TimeLockVault.claim`.
@@ -72,26 +80,39 @@ mod tests {
     const AUTH: Pubkey = [4; 32];
 
     fn lock() -> TimeLock {
-        initialize(BEN, AUTH, 1_000, 100, 1_000).unwrap()
+        initialize(BEN, AUTH, 1_000, 100, 200, 1_100).unwrap()
     }
 
     #[test]
     fn vesting_curve() {
-        assert_eq!(linear_vested(lock(), 500), 500);
+        assert_eq!(linear_vested(lock(), 0), 0);
+        assert_eq!(linear_vested(lock(), 100), 0);
+        assert_eq!(linear_vested(lock(), 600), 500);
+        assert_eq!(linear_vested(lock(), 1_100), 1_000);
         assert_eq!(linear_vested(lock(), 5_000), 1_000);
-        let big = TimeLock { total_allocation: u64::MAX, end_slot: u64::MAX, ..lock() };
+        let big = TimeLock { total_allocation: u64::MAX, start_slot: 0, end_slot: u64::MAX, ..lock() };
         assert_eq!(linear_vested(big, u64::MAX - 1), u64::MAX - 1);
+    }
+
+    /// The audit case: a one-year schedule starting at a mainnet-scale slot vests about 1/365 of the
+    /// allocation after one day, not most of it.
+    #[test]
+    fn vesting_starts_at_start_slot() {
+        let (day, start) = (216_000u64, 380_000_000u64);
+        let v = initialize(BEN, AUTH, 1_000_000, start, start + day, start + 365 * day).unwrap();
+        assert_eq!(linear_vested(v, start + day), 1_000_000 / 365);
     }
 
     #[test]
     fn claim_guards() {
-        assert_eq!(initialize(BEN, AUTH, 1, 5, 4), Err(TimeLockError::InvalidSchedule));
-        assert_eq!(claim(lock(), BEN, 99, 0), Err(TimeLockError::CliffNotReached));
-        assert_eq!(claim(lock(), AUTH, 500, 1), Err(TimeLockError::UnauthorizedBeneficiary));
-        assert_eq!(claim(lock(), BEN, 500, 501), Err(TimeLockError::ExceedsVested));
-        let c = claim(lock(), BEN, 500, 200).unwrap();
+        assert_eq!(initialize(BEN, AUTH, 1, 0, 5, 4), Err(TimeLockError::InvalidSchedule));
+        assert_eq!(initialize(BEN, AUTH, 1, 4, 0, 4), Err(TimeLockError::InvalidSchedule));
+        assert_eq!(claim(lock(), BEN, 199, 0), Err(TimeLockError::CliffNotReached));
+        assert_eq!(claim(lock(), AUTH, 600, 1), Err(TimeLockError::UnauthorizedBeneficiary));
+        assert_eq!(claim(lock(), BEN, 600, 501), Err(TimeLockError::ExceedsVested));
+        let c = claim(lock(), BEN, 600, 200).unwrap();
         assert_eq!((c.vault.claimed, c.paid), (200, 200));
         let full = TimeLock { claimed: u64::MAX, ..lock() };
-        assert_eq!(claim(full, BEN, 500, 1), Err(TimeLockError::MathOverflow));
+        assert_eq!(claim(full, BEN, 600, 1), Err(TimeLockError::MathOverflow));
     }
 }

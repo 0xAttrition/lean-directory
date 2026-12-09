@@ -4,16 +4,16 @@
   "origin": "https://lean.directory",
   "tagline": "Every Lean tool for Solana, one API.",
   "altTagline": "The permissionless API for Lean on Solana.",
-  "generatedAt": "2026-12-08T09:48:18.298Z",
+  "generatedAt": "2026-12-09T12:56:28.644Z",
   "toolchain": "leanprover/lean4:v4.36.0",
-  "registrySha256": "d13c599e49b78100295474d61bebd91068afeda0b381881fd9ec475d259bbf67",
+  "registrySha256": "5c6a6aa8fb4cba2dfba9b98dafef5558875cad11b3d771aef0134af9a621cd2d",
   "stats": {
-    "totalTools": 33,
+    "totalTools": 39,
     "coreTools": 8,
-    "ecosystemTools": 25,
+    "ecosystemTools": 31,
     "communityTools": 0,
-    "totalLeanFiles": 41,
-    "totalTheorems": 213,
+    "totalLeanFiles": 44,
+    "totalTheorems": 227,
     "totalSorrys": 0,
     "totalCustomAxioms": 0,
     "attestedPrograms": 0
@@ -30,6 +30,8 @@
     "programs": "/v1/programs",
     "programDetail": "/v1/programs/:programId",
     "programBadge": "/v1/programs/:programId/badge.svg",
+    "verifyProgram": "/v1/verify/:programId?cluster=mainnet-beta|devnet",
+    "statements": "/v1/statements",
     "firewall": "POST /v1/firewall/check",
     "mcp": "POST /mcp",
     "status": "/v1/status"
@@ -66,8 +68,7 @@
         "rpcRequired": false
       },
       "install": {
-        "cli": "npx @leansvm/agent-guard scan ./src",
-        "npm": "npm i @leansvm/agent-guard",
+        "cli": "npx lean-solana firewall <base64-tx>",
         "mcp": {
           "mcpServers": {
             "leansvm-guard": {
@@ -119,11 +120,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-08T09:48:12.418Z",
+        "verifiedAt": "2026-12-09T12:54:38.033Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 224,
-        "axiomAuditMs": 684,
+        "lakeBuildMs": 237,
+        "axiomAuditMs": 842,
         "leanFileCount": 8,
         "theoremCount": 46,
         "checkedTheoremCount": 46,
@@ -269,7 +270,6 @@
       },
       "install": {
         "cli": "npx lean-solana init amm-math",
-        "npm": "npm i @leansvm/amm-math",
         "lakeRequire": "[[require]]\nname = \"amm-math\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/amm-math\"\nrev = \"v0.3.0\""
       },
       "changelog": [
@@ -287,11 +287,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-08T09:48:13.236Z",
+        "verifiedAt": "2026-12-09T12:54:55.427Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 198,
-        "axiomAuditMs": 613,
+        "lakeBuildMs": 355,
+        "axiomAuditMs": 1640,
         "leanFileCount": 5,
         "theoremCount": 25,
         "checkedTheoremCount": 25,
@@ -395,7 +395,6 @@
       },
       "install": {
         "cli": "npx lean-solana init borsh-lean",
-        "npm": "npm i @leansvm/borsh-lean",
         "lakeRequire": "[[require]]\nname = \"borsh-lean\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/borsh-lean\"\nrev = \"v0.3.0\""
       },
       "changelog": [
@@ -412,14 +411,14 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-08T09:48:14.047Z",
+        "verifiedAt": "2026-12-09T12:55:12.252Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 199,
-        "axiomAuditMs": 607,
-        "leanFileCount": 3,
-        "theoremCount": 25,
-        "checkedTheoremCount": 25,
+        "lakeBuildMs": 2390,
+        "axiomAuditMs": 734,
+        "leanFileCount": 6,
+        "theoremCount": 36,
+        "checkedTheoremCount": 36,
         "sorryCount": 0,
         "customAxiomCount": 0,
         "axioms": [
@@ -427,8 +426,27 @@
           "Quot.sound",
           "propext"
         ],
-        "sourceSha256": "820c9541dc27bc52cfe2743b8e6aa02ac13f99acdc39e89043ecca7885170045",
+        "sourceSha256": "30d7992d9b3a6c7584086df917429982b1d87a3845df54d526cfa96224da4094",
         "files": [
+          {
+            "path": "BorshDiff.lean",
+            "bytes": 1043,
+            "sha256": "adc7355665bb72eba41fa83b7cf53228e9c14c1d0c3924fbfc31635e531de0da",
+            "theorems": []
+          },
+          {
+            "path": "BorshLean/Elf64.lean",
+            "bytes": 4255,
+            "sha256": "8b651eac53c496ab0c03e403b7e047cbf5ce1f2e24efcb9d929a104930c184f6",
+            "theorems": [
+              "BorshLean.Elf64.extent_le_size",
+              "BorshLean.Elf64.extent_ge_header",
+              "BorshLean.Elf64.extent_rejects_non_elf",
+              "BorshLean.Elf64.extent_rejects_short",
+              "BorshLean.Elf64.extent_rejects_elf32",
+              "BorshLean.Elf64.extent_rejects_big_endian"
+            ]
+          },
           {
             "path": "BorshLean/Primitives.lean",
             "bytes": 6536,
@@ -451,6 +469,18 @@
             ]
           },
           {
+            "path": "BorshLean/Solana/ProgramData.lean",
+            "bytes": 4797,
+            "sha256": "65fa43fa480babdc9fdd883f40054f12688b7c85ed3e7f575648db26f5f46b36",
+            "theorems": [
+              "BorshLean.Solana.ProgramData.encode_len",
+              "BorshLean.Solana.ProgramData.roundtrip",
+              "BorshLean.Solana.ProgramData.rejects_short",
+              "BorshLean.Solana.ProgramData.rejects_bad_tag",
+              "BorshLean.Solana.ProgramData.rejects_bad_option"
+            ]
+          },
+          {
             "path": "BorshLean/Solana.lean",
             "bytes": 9660,
             "sha256": "a6df3f437f9d2460acf21760beb8ba9cda0ac319328c0713c42c9cedba66a9f2",
@@ -470,8 +500,8 @@
           },
           {
             "path": "BorshLean.lean",
-            "bytes": 52,
-            "sha256": "cb33c3849a8629d27e2547532921e58827704c710cc782f64039bc3fe4920169",
+            "bytes": 111,
+            "sha256": "1ddb22e1e19d6043ee0dd8090ff72cec657dbbae1ee1513a8bea205a8b5f5280",
             "theorems": []
           }
         ],
@@ -507,8 +537,7 @@
         "rpcRequired": false
       },
       "install": {
-        "cli": "npx @leansvm/mint-proof <MINT_ADDRESS> --verify",
-        "npm": "npm i @leansvm/mint-proof",
+        "cli": "npx lean-solana mint <MINT_ADDRESS> --verify",
         "lakeRequire": "[[require]]\nname = \"mint-proof\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/mint-proof\"\nrev = \"v0.3.0\""
       },
       "changelog": [
@@ -551,11 +580,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-08T09:48:14.842Z",
+        "verifiedAt": "2026-12-09T12:55:28.939Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 192,
-        "axiomAuditMs": 596,
+        "lakeBuildMs": 326,
+        "axiomAuditMs": 745,
         "leanFileCount": 6,
         "theoremCount": 37,
         "checkedTheoremCount": 37,
@@ -566,12 +595,12 @@
           "Quot.sound",
           "propext"
         ],
-        "sourceSha256": "10a386680720f8ee9e4f12215cad73759e0af1f2901603a6f3efc6a508053765",
+        "sourceSha256": "c75661b9ef3c759991cbce8363a28870a05879ede46effa53832eb622964491a",
         "files": [
           {
             "path": "MintProof/Curve.lean",
-            "bytes": 9441,
-            "sha256": "3e115eda461d82b601804fe67253c3a4a2c9c6aa053ea5f15c2882ceb5fc19b3",
+            "bytes": 9634,
+            "sha256": "0af073daa7a12a19647df5db01c36773526ea503a88e35e9555401455d94d567",
             "theorems": [
               "MintProof.curve_complete_iff",
               "MintProof.curve_decoded_layout_valid",
@@ -597,8 +626,8 @@
           },
           {
             "path": "MintProof/Layout.lean",
-            "bytes": 6025,
-            "sha256": "88515b2b3b670f582ae8dd976756c1e3f46321b4a8cb56e89e428b9235fc9894",
+            "bytes": 6067,
+            "sha256": "3f7eec4a554d615d34fb399d87d0d7906c878d7fc2b69e1742b3669516439d65",
             "theorems": [
               "MintProof.readBytes_size"
             ]
@@ -679,7 +708,7 @@
         "rpcRequired": false
       },
       "install": {
-        "cli": "npx lean-solana init qday-verdicts",
+        "cli": "git clone https://github.com/kaylum54/lean-directory && cd lean-directory/packages/qday-verdicts && lake build",
         "lakeRequire": "[[require]]\nname = \"qday-verdicts\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/qday-verdicts\"\nrev = \"v0.5.2\""
       },
       "changelog": [
@@ -688,18 +717,18 @@
           "date": "2026-12-06",
           "breaking": false,
           "changes": [
-            "Initial release: verdict rule and 9 theorems from github.com/frozzhub/qday"
+            "Initial release: the verdict rule of github.com/frozzhub/qday and 11 theorems about it (9 main theorems and 2 helper lemmas)"
           ],
           "migration": "Initial release."
         }
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-08T09:48:15.619Z",
+        "verifiedAt": "2026-12-09T12:55:39.396Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 190,
-        "axiomAuditMs": 582,
+        "lakeBuildMs": 264,
+        "axiomAuditMs": 878,
         "leanFileCount": 3,
         "theoremCount": 11,
         "checkedTheoremCount": 11,
@@ -772,8 +801,7 @@
         "rpcRequired": false
       },
       "install": {
-        "cli": "npm test",
-        "npm": "npm i @leansvm/share-math",
+        "cli": "npx lean-solana init share-math",
         "lakeRequire": "[[require]]\nname = \"share-math\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/share-math\"\nrev = \"v0.3.0\""
       },
       "changelog": [
@@ -792,11 +820,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-08T09:48:16.504Z",
+        "verifiedAt": "2026-12-09T12:55:57.410Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 195,
-        "axiomAuditMs": 562,
+        "lakeBuildMs": 320,
+        "axiomAuditMs": 1151,
         "leanFileCount": 6,
         "theoremCount": 17,
         "checkedTheoremCount": 17,
@@ -876,7 +904,7 @@
       "version": "0.2.0",
       "tier": "core",
       "category": "svm-model",
-      "summary": "Formal Solana Virtual Machine (SVM) account, rent-exemption, owner-only debit/write, readonly/executable immutability, CPI privilege non-escalation, and multi-ix lamport conservation proofs.",
+      "summary": "Lean 4 model of Solana accounts and instructions with proofs of rent exemption, owner-only debit and write, readonly and executable immutability, CPI privilege non-escalation and multi-instruction lamport conservation, all about the model.",
       "license": "MIT",
       "repository": {
         "url": "https://github.com/kaylum54/lean-directory",
@@ -898,7 +926,6 @@
       },
       "install": {
         "cli": "npx lean-solana init svm-model",
-        "npm": "npm i @leansvm/svm-model",
         "lakeRequire": "[[require]]\nname = \"svm-model\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/svm-model\"\nrev = \"v0.3.0\""
       },
       "changelog": [
@@ -914,11 +941,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-08T09:48:17.269Z",
+        "verifiedAt": "2026-12-09T12:56:10.065Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 190,
-        "axiomAuditMs": 570,
+        "lakeBuildMs": 376,
+        "axiomAuditMs": 792,
         "leanFileCount": 4,
         "theoremCount": 24,
         "checkedTheoremCount": 24,
@@ -992,7 +1019,7 @@
       "version": "0.2.0",
       "tier": "core",
       "category": "vault",
-      "summary": "Machine-checked Lean 4 specifications for Solana TokenVault, FeeSplitter, Escrow, TimeLockVault, and multi-step Traces with Anchor templates and 6 verified exploit rejections.",
+      "summary": "Machine-checked Lean 4 specifications for Solana TokenVault, FeeSplitter, Escrow, TimeLockVault, and multi-step Traces with Anchor templates and 8 verified exploit rejections.",
       "license": "MIT",
       "repository": {
         "url": "https://github.com/kaylum54/lean-directory",
@@ -1013,8 +1040,7 @@
         "rpcRequired": false
       },
       "install": {
-        "cli": "npm run verify:mutations",
-        "npm": "npm i @leansvm/vault-specs",
+        "cli": "npx lean-solana init vault-specs",
         "lakeRequire": "[[require]]\nname = \"vault-specs\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/vault-specs\"\nrev = \"v0.3.0\""
       },
       "changelog": [
@@ -1042,14 +1068,14 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-08T09:48:18.294Z",
+        "verifiedAt": "2026-12-09T12:56:28.638Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 184,
-        "axiomAuditMs": 570,
+        "lakeBuildMs": 344,
+        "axiomAuditMs": 795,
         "leanFileCount": 6,
-        "theoremCount": 28,
-        "checkedTheoremCount": 28,
+        "theoremCount": 31,
+        "checkedTheoremCount": 31,
         "sorryCount": 0,
         "customAxiomCount": 0,
         "axioms": [
@@ -1057,15 +1083,16 @@
           "Quot.sound",
           "propext"
         ],
-        "sourceSha256": "b889b27dd0aba4730f30035de251f110797bd612d06087f9fc30031ca7a9e349",
+        "sourceSha256": "3d9ea3a20c7122c5019ee88c707e4f2c43394309a023adc23a5a07816928e0c7",
         "files": [
           {
             "path": "VaultSpecs/Escrow.lean",
-            "bytes": 4043,
-            "sha256": "1b9e42344120f4b58d173212c4683ab0532f2e31b659cf64ab0498b69c621853",
+            "bytes": 5567,
+            "sha256": "c046a244a8af0d3031cdf598e43c344cd24e99bd9f1077ed27cb9f30c1529faf",
             "theorems": [
+              "VaultSpecs.Escrow.settle_requires_agreed_payment",
               "VaultSpecs.Escrow.settle_conserves_value",
-              "VaultSpecs.Escrow.cancel_refunds_maker_only",
+              "VaultSpecs.Escrow.cancel_refunds_both_parties",
               "VaultSpecs.Escrow.cancel_conserves_value",
               "VaultSpecs.Escrow.no_double_settle",
               "VaultSpecs.Escrow.no_settle_after_cancel",
@@ -1087,14 +1114,16 @@
           },
           {
             "path": "VaultSpecs/TimeLockVault.lean",
-            "bytes": 5391,
-            "sha256": "3d39dac64501d2659433cea7b1b64e8b54ac42b65ecbdfd0f7f2b9554610dfce",
+            "bytes": 6502,
+            "sha256": "bc337e15e19dc2fa2ca92c3e511fd8d328de8526bd53dc323d7be096bfdb14d4",
             "theorems": [
               "VaultSpecs.TimeLockVault.no_claim_before_cliff",
               "VaultSpecs.TimeLockVault.vested_bounded_by_total",
               "VaultSpecs.TimeLockVault.claim_requires_beneficiary",
               "VaultSpecs.TimeLockVault.claimed_never_exceeds_vested",
               "VaultSpecs.TimeLockVault.full_vest_at_end_slot",
+              "VaultSpecs.TimeLockVault.nothing_vests_before_start",
+              "VaultSpecs.TimeLockVault.vested_never_ahead_of_schedule",
               "VaultSpecs.TimeLockVault.claim_preserves_schedule"
             ]
           },
@@ -1135,7 +1164,7 @@
     {
       "slug": "solanalib",
       "packageName": "solana-foundation/leanprover-solanalib",
-      "version": "main",
+      "version": "06f9e500a973055139810516bd23f39697799794",
       "tier": "ecosystem",
       "category": "svm-model",
       "summary": "Lean 4 toolbox from the solana-foundation GitHub org, modeling Solana runtime concepts, accounts, and SDK primitives.",
@@ -1155,7 +1184,7 @@
       "lean": {
         "toolchain": "leanprover/lean4:v4.34.0",
         "rootModule": "SolanaLib",
-        "requiresMathlib": false
+        "requiresMathlib": true
       },
       "solana": {
         "programs": [
@@ -1167,7 +1196,7 @@
       },
       "install": {
         "cli": "git clone https://github.com/solana-foundation/leanprover-solanalib.git && cd leanprover-solanalib && lake build",
-        "lakeRequire": "[[require]]\nname = \"solanalib\"\ngit = \"https://github.com/solana-foundation/leanprover-solanalib\"\nrev = \"main\""
+        "lakeRequire": "[[require]]\nname = \"solanalib\"\ngit = \"https://github.com/solana-foundation/leanprover-solanalib\"\nrev = \"06f9e500a973055139810516bd23f39697799794\""
       },
       "verification": {
         "status": "indexed-external",
@@ -1205,7 +1234,7 @@
           "Pinocchio",
           "Native Rust"
         ],
-        "useCase": "Translates production Rust Solana program code directly into Lean 4 so invariants prove properties of the real Rust source."
+        "useCase": "Translates safe Rust (for example a Solana program's pure logic functions, not its instruction handlers) into a Lean 4 model, so properties can be proved about that model."
       },
       "install": {
         "cli": "git clone https://github.com/AeneasVerif/aeneas.git",
@@ -1287,11 +1316,11 @@
           "Anchor",
           "Native Rust"
         ],
-        "useCase": "Automates translating Rust functions to Lean 4 and checking safety theorems with kernel counterexamples."
+        "useCase": "Translates Rust functions to Lean 4 with an AI agent and proves each property or refutes it with a counterexample; instruction handlers that take AccountInfo or an Anchor Context are not yet supported."
       },
       "install": {
         "cli": "git clone https://github.com/Certora/lusterna.git",
-        "lakeRequire": "# Python orchestrator wrapping Charon -> Aeneas -> Lean 4"
+        "lakeRequire": "# Rust CLI driving Charon, Aeneas and a coding agent; install with cargo per the README"
       },
       "verification": {
         "status": "indexed-external",
@@ -1301,7 +1330,7 @@
     {
       "slug": "qedsvm",
       "packageName": "QEDGen/qedsvm",
-      "version": "main",
+      "version": "898859599c83c436365c10ae1b0802ede014ca5b",
       "tier": "ecosystem",
       "category": "svm-model",
       "summary": "Lean 4 reference model of the Solana Virtual Machine for executing and verifying compiled sBPF programs.",
@@ -1328,11 +1357,11 @@
           "sBPF ELF",
           "SVM Runtime"
         ],
-        "useCase": "Bytecode-level sBPF execution semantics in Lean 4 for proving compiled Solana `.so` binaries."
+        "useCase": "Bytecode-level sBPF execution semantics in Lean 4 for proving properties of selected paths through compiled Solana `.so` binaries."
       },
       "install": {
         "cli": "git clone https://github.com/QEDGen/qedsvm.git && cd qedsvm && lake build",
-        "lakeRequire": "[[require]]\nname = \"qedsvm\"\ngit = \"https://github.com/QEDGen/qedsvm\"\nrev = \"main\""
+        "lakeRequire": "[[require]]\nname = \"qedsvm\"\ngit = \"https://github.com/QEDGen/qedsvm\"\nrev = \"898859599c83c436365c10ae1b0802ede014ca5b\""
       },
       "verification": {
         "status": "indexed-external",
@@ -1384,7 +1413,7 @@
     {
       "slug": "lean-solana-client",
       "packageName": "MidTermDev/lean-Solana-client",
-      "version": "main",
+      "version": "769adbfd2b9e777618b256ccabbd7ff663815a3f",
       "tier": "ecosystem",
       "category": "svm-model",
       "summary": "Open-source Solana validator client and gossip node written in Lean 4 with kernel-checked bounds safety.",
@@ -1412,11 +1441,11 @@
           "Gossip",
           "SVM Replay"
         ],
-        "useCase": "Reference Lean 4.36.0 Solana validator architecture demonstrating verified state replay and packet parsing."
+        "useCase": "Solana validator in Lean 4 that replays mainnet blocks to matching bank hashes, with every array access proven in bounds by Lean's kernel."
       },
       "install": {
         "cli": "git clone https://github.com/MidTermDev/lean-Solana-client.git && cd lean-Solana-client && lake build",
-        "lakeRequire": "[[require]]\nname = \"lean-Solana-client\"\ngit = \"https://github.com/MidTermDev/lean-Solana-client\"\nrev = \"main\""
+        "lakeRequire": "[[require]]\nname = \"lean-solana-client\"\ngit = \"https://github.com/MidTermDev/lean-Solana-client\"\nrev = \"769adbfd2b9e777618b256ccabbd7ff663815a3f\""
       },
       "verification": {
         "status": "indexed-external",
@@ -1508,10 +1537,10 @@
     {
       "slug": "curve25519-dalek-verify",
       "packageName": "Beneficial-AI-Foundation/curve25519-dalek-lean-verify",
-      "version": "master",
+      "version": "52cad87d054943c96c984d99d9ea9e5d043b0d65",
       "tier": "ecosystem",
       "category": "cryptography",
-      "summary": "Formal verification of Rust's curve25519-dalek (Solana's Ed25519 signature curve) using Aeneas and Lean 4.",
+      "summary": "Formal verification of Rust's curve25519-dalek (Solana's Ed25519 signature curve) using Aeneas and Lean 4. Development has moved to github.com/Beneficial-AI-Foundation/curve25519-dalek-fork; this repository is to be archived.",
       "license": "Apache-2.0",
       "repository": {
         "url": "https://github.com/Beneficial-AI-Foundation/curve25519-dalek-lean-verify",
@@ -1538,7 +1567,7 @@
       },
       "install": {
         "cli": "git clone https://github.com/Beneficial-AI-Foundation/curve25519-dalek-lean-verify.git",
-        "lakeRequire": "[[require]]\nname = \"curve25519-dalek-lean-verify\"\ngit = \"https://github.com/Beneficial-AI-Foundation/curve25519-dalek-lean-verify\"\nrev = \"master\""
+        "lakeRequire": "[[require]]\nname = \"Curve25519Dalek\"\ngit = \"https://github.com/Beneficial-AI-Foundation/curve25519-dalek-lean-verify\"\nrev = \"52cad87d054943c96c984d99d9ea9e5d043b0d65\""
       },
       "verification": {
         "status": "indexed-external",
@@ -1618,11 +1647,11 @@
           "Groth16 Verifiers",
           "Merkle Trees"
         ],
-        "useCase": "Verifying Merkle inclusion and ZK circuits paired with Solana Light Protocol / Groth16 verifiers."
+        "useCase": "Verifying gnark ZK circuits (Merkle inclusion, field arithmetic) in Lean 4, the kind of circuit Solana Groth16 verifiers check."
       },
       "install": {
         "cli": "git clone https://github.com/reilabs/proven-zk.git && cd proven-zk && lake build",
-        "lakeRequire": "[[require]]\nname = \"ProvenZK\"\ngit = \"https://github.com/reilabs/proven-zk\"\nrev = \"main\""
+        "lakeRequire": "[[require]]\nname = \"proven-zk\"\ngit = \"https://github.com/reilabs/proven-zk\"\nrev = \"main\""
       },
       "verification": {
         "status": "indexed-external",
@@ -1632,7 +1661,7 @@
     {
       "slug": "lean-svm",
       "packageName": "aeyakovenko/lean-svm",
-      "version": "main",
+      "version": "f9d273734ea44841b317e5e6ab724ab0d59399f1",
       "tier": "ecosystem",
       "category": "svm-model",
       "summary": "Compiler from Lean 4 to Solana sBPF v3: write a program in Lean, prove its invariants, and compile it to a .so with no LLVM or C runtime. Research use, not audited.",
@@ -1665,7 +1694,7 @@
       },
       "install": {
         "cli": "git clone https://github.com/aeyakovenko/lean-svm.git && cd lean-svm && lake build",
-        "lakeRequire": "[[require]]\nname = \"lean-svm\"\ngit = \"https://github.com/aeyakovenko/lean-svm\"\nrev = \"main\""
+        "lakeRequire": "[[require]]\nname = \"lean-svm\"\ngit = \"https://github.com/aeyakovenko/lean-svm\"\nrev = \"f9d273734ea44841b317e5e6ab724ab0d59399f1\""
       },
       "verification": {
         "status": "indexed-external",
@@ -1675,7 +1704,7 @@
     {
       "slug": "solanaos-lean",
       "packageName": "Solizardking/solanaOS-lean",
-      "version": "main",
+      "version": "c1b353d2d17c5d3d9a5282966379f5f4d04033ee",
       "tier": "ecosystem",
       "category": "svm-model",
       "summary": "Executable sBPF semantics in Lean 4: ALU64 proved, memory regions modelled, differential oracle vs solana-sbpf; ALU32, shifts, jumps, calls, loads undefined.",
@@ -1707,7 +1736,7 @@
       },
       "install": {
         "cli": "git clone https://github.com/Solizardking/solanaOS-lean.git && cd solanaOS-lean && lake build",
-        "lakeRequire": "[[require]]\nname = \"solana-os-lean\"\ngit = \"https://github.com/Solizardking/solanaOS-lean\"\nrev = \"main\""
+        "lakeRequire": "[[require]]\nname = \"solana-os-lean\"\ngit = \"https://github.com/Solizardking/solanaOS-lean\"\nrev = \"c1b353d2d17c5d3d9a5282966379f5f4d04033ee\""
       },
       "verification": {
         "status": "indexed-external",
@@ -1717,7 +1746,7 @@
     {
       "slug": "foundra-receipt-anchor",
       "packageName": "Foundra-Labs/receipt_anchor",
-      "version": "main",
+      "version": "4628222d7f3437674c3de146892f25decf0d521b",
       "tier": "ecosystem",
       "category": "cryptography",
       "summary": "Lean 4 Solana program that seals the SHA-256 digest of a receipt and the publisher address in a write-once account.",
@@ -1746,8 +1775,8 @@
         "useCase": "Publish and verify a commitment to exact receipt bytes using a Solana account."
       },
       "install": {
-        "cli": "git clone https://github.com/Foundra-Labs/receipt_anchor.git && cd receipt_anchor && lake build",
-        "lakeRequire": "[[require]]\nname = \"foundra-receipt-anchor\"\ngit = \"https://github.com/Foundra-Labs/receipt_anchor\"\nrev = \"main\""
+        "cli": "git clone https://github.com/Foundra-Labs/receipt_anchor.git && cd receipt_anchor && git checkout 4628222d7f3437674c3de146892f25decf0d521b && lake build",
+        "lakeRequire": "[[require]]\nname = \"foundra-receipt-anchor\"\ngit = \"https://github.com/Foundra-Labs/receipt_anchor\"\nrev = \"4628222d7f3437674c3de146892f25decf0d521b\""
       },
       "verification": {
         "status": "indexed-external",
@@ -1772,7 +1801,7 @@
     {
       "slug": "foundra-spend-quota",
       "packageName": "Foundra-Labs/spend_quota",
-      "version": "main",
+      "version": "c71ec1b902d789930ebfd41221297d105c2e3f6b",
       "tier": "ecosystem",
       "category": "agent",
       "summary": "Lean 4 Solana program that enforces per-request and lifetime agent reservation limits with replay-protected sequencing.",
@@ -1802,7 +1831,7 @@
       },
       "install": {
         "cli": "git clone https://github.com/Foundra-Labs/spend_quota.git && cd spend_quota && lake build",
-        "lakeRequire": "[[require]]\nname = \"foundra-spend-quota\"\ngit = \"https://github.com/Foundra-Labs/spend_quota\"\nrev = \"main\""
+        "lakeRequire": "[[require]]\nname = \"foundra-spend-quota\"\ngit = \"https://github.com/Foundra-Labs/spend_quota\"\nrev = \"c71ec1b902d789930ebfd41221297d105c2e3f6b\""
       },
       "verification": {
         "status": "indexed-external",
@@ -1812,7 +1841,7 @@
     {
       "slug": "solana-os-pq",
       "packageName": "Solizardking/solana-os-pq",
-      "version": "main",
+      "version": "649673eef4882b1c7207639f93fae3d935f0207a",
       "tier": "ecosystem",
       "category": "cryptography",
       "summary": "Experimental, unaudited post-quantum key registry for Solana: records key commitments, not verified signatures; Lean model proves 29 of 35 statements.",
@@ -1845,7 +1874,7 @@
       },
       "install": {
         "cli": "git clone https://github.com/Solizardking/solana-os-pq.git && cd solana-os-pq/formal && lake build",
-        "lakeRequire": "[[require]]\nname = \"PqRegistry\"\ngit = \"https://github.com/Solizardking/solana-os-pq\"\nsubDir = \"formal\"\nrev = \"main\""
+        "lakeRequire": "[[require]]\nname = \"PqRegistry\"\ngit = \"https://github.com/Solizardking/solana-os-pq\"\nsubDir = \"formal\"\nrev = \"649673eef4882b1c7207639f93fae3d935f0207a\""
       },
       "verification": {
         "status": "indexed-external",
@@ -1855,10 +1884,10 @@
     {
       "slug": "clawd-lean-solana-client",
       "packageName": "Solizardking/lean-solana-client",
-      "version": "master",
+      "version": "75bca19412a8c783975b284cc9006599ff7ac135",
       "tier": "ecosystem",
       "category": "svm-model",
-      "summary": "Lean 4 Solana client library: RPC, gossip and vote tooling with proof-of-concept apps. In development; mainnet voting is not yet supported.",
+      "summary": "Lean 4 Solana client built with its own Lean to x86-64 compiler: QUIC/TPU transaction sending, a gossip client and a vote-transaction encoder, with proof-of-concept apps. In development; mainnet voting is not yet supported.",
       "license": "MIT",
       "repository": {
         "url": "https://github.com/Solizardking/lean-solana-client",
@@ -1881,13 +1910,13 @@
         "programs": [
           "Gossip",
           "Voting",
-          "RPC"
+          "TPU"
         ],
-        "useCase": "Build Solana client tooling — RPC, gossip and vote-account handling — in Lean 4, with the client's protocol logic open to kernel-checked proofs."
+        "useCase": "Build Solana client tooling in Lean 4 (TPU sending, gossip, vote transactions), with the client's protocol logic open to kernel-checked proofs."
       },
       "install": {
-        "cli": "git clone https://github.com/Solizardking/lean-solana-client.git && cd lean-solana-client && lake build",
-        "lakeRequire": "[[require]]\nname = \"lsc\"\ngit = \"https://github.com/Solizardking/lean-solana-client\"\nrev = \"master\""
+        "cli": "git clone https://github.com/Solizardking/lean-solana-client.git && cd lean-solana-client && git checkout 75bca19412a8c783975b284cc9006599ff7ac135 && lake build",
+        "lakeRequire": "[[require]]\nname = \"lsc\"\ngit = \"https://github.com/Solizardking/lean-solana-client\"\nrev = \"75bca19412a8c783975b284cc9006599ff7ac135\""
       },
       "verification": {
         "status": "indexed-external",
@@ -1915,7 +1944,7 @@
       "version": "9d0989480c7612c4184bbba1245c9373a3b37548",
       "tier": "ecosystem",
       "category": "defi",
-      "summary": "Hedgehog's liquidation and settlement math (leveraged prediction markets), ported from Rust to Lean 4 with 18 theorems and compiled to sBPF. Agreement with the Rust and the compiled bytes are tested, not proven.",
+      "summary": "Hedgehog's liquidation and settlement math (leveraged prediction markets), ported from Rust to Lean 4, proved and compiled to sBPF. Agreement with the Rust and the compiled bytes are tested, not proven.",
       "license": "Apache-2.0",
       "repository": {
         "url": "https://github.com/augustesirois/hedgehog-lean",
@@ -2252,7 +2281,7 @@
       "version": "f3c2c341ea7fbb0d828462ddba584b7a213ebbba",
       "tier": "ecosystem",
       "category": "vault",
-      "summary": "Formally verified, zero-heap Solana multisig in Lean 4, compiled to sBPF v3 via lean-svm and wire-compatible with Squads Protocol v4.",
+      "summary": "Zero-heap Solana multisig in Lean 4, compiled to sBPF v3 via lean-svm, with kernel-checked theorems about its state-machine model. The program and its Squads Protocol v4 wire compatibility are tested against the model, not proven.",
       "license": "MIT",
       "repository": {
         "url": "https://github.com/lean4kim/lean-multisig",
@@ -2302,6 +2331,341 @@
           "Classical.choice"
         ],
         "run": "https://github.com/kaylum54/lean-directory/actions/runs/47807249316"
+      }
+    },
+    {
+      "slug": "foundra-aura",
+      "packageName": "Foundra-Labs/Aura",
+      "version": "v0.1.0",
+      "tier": "ecosystem",
+      "category": "defi",
+      "summary": "Peer-to-peer predictions on Solana devnet with two-wallet signed terms, matching publisher evidence, and Lean-compiled payout and refund checks.",
+      "license": "MIT",
+      "repository": {
+        "url": "https://github.com/Foundra-Labs/Aura",
+        "owner": "Foundra-Labs",
+        "repo": "Aura",
+        "defaultBranch": "main"
+      },
+      "github": {
+        "stars": 0,
+        "language": "JavaScript",
+        "pushedAt": "2026-12-08T03:51:05Z",
+        "indexedAt": "2026-12-08T03:50:01Z"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "rootModule": "Foundra",
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "System"
+        ],
+        "useCase": "Reproduce a finalized devnet payout and test alternate payout and refund paths in LiteSVM."
+      },
+      "install": {
+        "cli": "git clone https://github.com/Foundra-Labs/Aura.git && cd Aura && git checkout v0.1.0 && lake build",
+        "lakeRequire": "[[require]]\nname = \"foundra-aura\"\ngit = \"https://github.com/Foundra-Labs/Aura\"\nrev = \"v0.1.0\""
+      },
+      "verification": {
+        "status": "indexed-external",
+        "note": "The repository checks the certified LeanSVM build against the devnet program, replays one finalized payout, and tests payout and refund paths in LiteSVM. For Lake 4.36 dependencies, first clone the SHA-256 repository at v0.1.0 into .lake/packages/foundra-aura, then run lake update."
+      },
+      "kernelCheck": {
+        "commit": "e5a1e9665283158bc5757f0d08a34614c7763f7af4397273dca11517ca5b735c",
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "checkedAt": "2026-12-08T04:39:42.570Z",
+        "modules": 20,
+        "theorems": 201,
+        "named": 138,
+        "ok": true,
+        "axioms": [
+          "propext",
+          "Quot.sound",
+          "Classical.choice"
+        ],
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/47987631053"
+      }
+    },
+    {
+      "slug": "foundra-faucet",
+      "packageName": "Foundra-Labs/foundra-faucet",
+      "version": "v0.2.0",
+      "tier": "ecosystem",
+      "category": "token",
+      "summary": "A Lean 4 faucet for Solana devnet with a typed Lean client, command-line claims, and replayable confirmation receipts.",
+      "license": "MIT",
+      "repository": {
+        "url": "https://github.com/Foundra-Labs/foundra-faucet",
+        "owner": "Foundra-Labs",
+        "repo": "foundra-faucet",
+        "defaultBranch": "main"
+      },
+      "github": {
+        "language": "Lean",
+        "pushedAt": "2026-12-08T12:03:57Z",
+        "stars": 0,
+        "indexedAt": "2026-12-08T12:04:46.734Z"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "rootModule": "FoundraFaucet.Client",
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "System",
+          "SPL-Token",
+          "Associated Token Account"
+        ],
+        "useCase": "Request Solana devnet funding from Lean workflows or run a bounded treasury-backed faucet."
+      },
+      "install": {
+        "cli": "git clone --branch v0.2.0 --depth 1 https://github.com/Foundra-Labs/foundra-faucet.git && cd foundra-faucet && lake build",
+        "lakeRequire": "[[require]]\nname = \"FoundraFaucet\"\ngit = \"https://github.com/Foundra-Labs/foundra-faucet.git\"\nrev = \"v0.2.0\""
+      },
+      "verification": {
+        "status": "indexed-external",
+        "note": "Public MIT source at v0.2.0. The release builds a Lean 4 client, compiles its example, and runs offline integration tests."
+      },
+      "kernelCheck": {
+        "commit": "76e7ff27cc0f53b78d1eb4c025642118b5f2775a",
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "checkedAt": "2026-12-08T12:25:01.040Z",
+        "modules": 9,
+        "theorems": 115,
+        "named": 69,
+        "ok": true,
+        "axioms": [
+          "propext",
+          "Quot.sound",
+          "Classical.choice"
+        ],
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/48059230382"
+      }
+    },
+    {
+      "slug": "solana-theorem",
+      "packageName": "0xAttrition/solana-theorem",
+      "version": "274ee4dab68e83d9b10b7dd87a62cb72f2ee5977",
+      "tier": "ecosystem",
+      "category": "svm-model",
+      "summary": "Two immutable mainnet programs in Lean 4, compiled with lean-svm --certify, that check tournament theorems on chain: disjoint Copeland, Slater and Banks sets at 18 vertices, and four- and five-way splits at 177 and 204.",
+      "license": "MIT",
+      "repository": {
+        "url": "https://github.com/0xAttrition/solana-theorem",
+        "owner": "0xAttrition",
+        "repo": "solana-theorem",
+        "defaultBranch": "main"
+      },
+      "github": {
+        "stars": 0,
+        "language": "Lean",
+        "pushedAt": "2026-12-08T14:54:57Z",
+        "indexedAt": "2026-12-08T14:54:35Z"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "rootModule": "Attrition",
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [],
+        "useCase": "Check a combinatorics theorem on chain with no accounts or state: every call recomputes the proof and fails if any step is wrong."
+      },
+      "install": {
+        "cli": "git clone https://github.com/0xAttrition/solana-theorem.git && cd solana-theorem && git checkout 274ee4dab68e83d9b10b7dd87a62cb72f2ee5977 && lake build",
+        "lakeRequire": "[[require]]\nname = \"solana-theorem\"\ngit = \"https://github.com/0xAttrition/solana-theorem\"\nrev = \"274ee4dab68e83d9b10b7dd87a62cb72f2ee5977\""
+      },
+      "verification": {
+        "status": "indexed-external",
+        "note": "Metadata and lean-toolchain read from the GitHub repository."
+      },
+      "kernelCheck": {
+        "commit": "274ee4dab68e83d9b10b7dd87a62cb72f2ee5977",
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "checkedAt": "2026-12-08T14:59:41.220Z",
+        "modules": 2,
+        "theorems": 0,
+        "named": 0,
+        "ok": true,
+        "axioms": [
+          "propext",
+          "Quot.sound",
+          "Classical.choice"
+        ],
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/48087303980"
+      }
+    },
+    {
+      "slug": "token2022-transfer-hook",
+      "packageName": "JoeStrangeQ/lean-svm",
+      "version": "373a4ee6ba5fcc65f5e038338f0d5f02cfc53e9c",
+      "tier": "ecosystem",
+      "category": "token",
+      "summary": "Token-2022 transfer hook in Lean 4, compiled to sBPF with lean-svm: pause, per-transfer cap, allow/block lists, per-wallet send limit. Proofs against Solanalib sit in verification/ and need a local Solanalib checkout.",
+      "license": "Apache-2.0",
+      "repository": {
+        "url": "https://github.com/JoeStrangeQ/lean-svm",
+        "owner": "JoeStrangeQ",
+        "repo": "lean-svm",
+        "defaultBranch": "main"
+      },
+      "github": {
+        "stars": 0,
+        "language": "Lean",
+        "pushedAt": "2026-12-08T21:01:22Z",
+        "indexedAt": "2026-12-09T00:00:00Z"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "rootModule": "LeanSVM",
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "Token-2022",
+          "System"
+        ],
+        "useCase": "Start from a transfer hook with a pure policy function, compile it to sBPF, and study how its Execute and account checks are proven against Solanalib."
+      },
+      "install": {
+        "cli": "git clone https://github.com/JoeStrangeQ/lean-svm.git && cd lean-svm && git checkout 373a4ee6ba5fcc65f5e038338f0d5f02cfc53e9c && lake build",
+        "lakeRequire": "[[require]]\nname = \"lean-svm\"\ngit = \"https://github.com/JoeStrangeQ/lean-svm\"\nrev = \"373a4ee6ba5fcc65f5e038338f0d5f02cfc53e9c\""
+      },
+      "verification": {
+        "status": "indexed-external",
+        "note": "Metadata and lean-toolchain read from the GitHub repository. The root package builds the hook (Examples/TransferHook.lean); the 1,542 Solanalib proof declarations are in verification/solanalib, a separate Lake project with path dependencies that this listing's build does not cover. Compiled bytes against source are tested, not proven. Fork of aeyakovenko/lean-svm, rebased onto its main at d27a8bf; no third-party audit."
+      },
+      "kernelCheck": {
+        "commit": "373a4ee6ba5fcc65f5e038338f0d5f02cfc53e9c",
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "checkedAt": "2026-12-08T22:41:56.451Z",
+        "modules": 71,
+        "theorems": 9475,
+        "named": 3290,
+        "ok": true,
+        "axioms": [
+          "propext",
+          "Quot.sound",
+          "Classical.choice"
+        ],
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/48178331391",
+        "scope": "These counts are for the fork's root package, which is mostly upstream lean-svm. The transfer-hook proofs in verification/ are a separate Lake project and were not built in this check."
+      }
+    },
+    {
+      "slug": "quantum-passport",
+      "packageName": "QuantumPassport/quantum-passport",
+      "version": "4835e05aabaa9e28988d96905c7fe9f70ed6c082",
+      "tier": "ecosystem",
+      "category": "cryptography",
+      "summary": "Lean 4 proofs about a model of Quantum Passport's TypeScript indexer for a memo-based post-quantum key registry (no on-chain program): stable passport numbers, latest commit current, injective commitment encoding.",
+      "license": "Apache-2.0",
+      "repository": {
+        "url": "https://github.com/QuantumPassport/quantum-passport",
+        "owner": "QuantumPassport",
+        "repo": "quantum-passport",
+        "defaultBranch": "main"
+      },
+      "github": {
+        "stars": 0,
+        "language": "TypeScript",
+        "pushedAt": "2026-12-09T06:40:23Z",
+        "indexedAt": "2026-12-09T00:00:00Z"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "rootModule": "QuantumPassport",
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "SPL Memo",
+          "Merkle Trees",
+          "ML-DSA-44",
+          "SLH-DSA"
+        ],
+        "useCase": "Check the rules a memo-based post-quantum key registry on Solana follows, or reuse its numbering and commitment proofs for a registry of your own."
+      },
+      "install": {
+        "cli": "git clone https://github.com/QuantumPassport/quantum-passport.git && cd quantum-passport && git checkout 4835e05aabaa9e28988d96905c7fe9f70ed6c082 && cd lean && lake build",
+        "lakeRequire": "[[require]]\nname = \"QuantumPassport\"\ngit = \"https://github.com/QuantumPassport/quantum-passport\"\nrev = \"4835e05aabaa9e28988d96905c7fe9f70ed6c082\"\nsubDir = \"lean\""
+      },
+      "verification": {
+        "status": "indexed-external",
+        "note": "Metadata and lean-toolchain read from the GitHub repository. The Lean package is in lean/ (Lean 4 core, no Mathlib); the repository's CI builds it and fails on sorry, native_decide or any axiom beyond propext, Quot.sound and Classical.choice. The proofs cover a Lean model of the TypeScript registry fold, commitment encoding and signature normalization, checked against the code by constant and example tests. Reading chain data is not modelled. root_binding concludes \"same keys or the hash has a collision\", which any 32-byte hash satisfies, so it does not by itself state collision resistance."
+      },
+      "kernelCheck": {
+        "commit": "4835e05aabaa9e28988d96905c7fe9f70ed6c082",
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "checkedAt": "2026-12-09T06:53:59.199Z",
+        "modules": 5,
+        "theorems": 102,
+        "named": 61,
+        "ok": true,
+        "axioms": [
+          "propext",
+          "Quot.sound",
+          "Classical.choice"
+        ],
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/48247316220"
+      }
+    },
+    {
+      "slug": "token-swap-lean",
+      "packageName": "augustesirois/token-swap-lean",
+      "version": "7249bfd344e532e4c4bca34b172120218733837c",
+      "tier": "ecosystem",
+      "category": "defi",
+      "summary": "Hand-written Lean 4 model of QuickNode's token-swap AMM (Anchor, 93d6bda), proved for every u64: pool invariant, k never decreasing, swap errors unreachable. Model only; transfer-fee and permanent-delegate mints excluded.",
+      "license": "MIT",
+      "repository": {
+        "url": "https://github.com/augustesirois/token-swap-lean",
+        "owner": "augustesirois",
+        "repo": "token-swap-lean",
+        "defaultBranch": "main"
+      },
+      "github": {
+        "stars": 0,
+        "language": "Lean",
+        "pushedAt": "2026-12-08T21:00:34Z",
+        "indexedAt": "2026-12-09T00:00:00Z"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "rootModule": "TokenSwap",
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "SPL-Token"
+        ],
+        "useCase": "Check what a constant-product AMM's handlers guarantee for every amount, or use it as a worked example of modelling an Anchor program in Lean and proving its invariants."
+      },
+      "install": {
+        "cli": "git clone https://github.com/augustesirois/token-swap-lean.git && cd token-swap-lean && git checkout 7249bfd344e532e4c4bca34b172120218733837c && lake build",
+        "lakeRequire": "[[require]]\nname = \"TokenSwap\"\ngit = \"https://github.com/augustesirois/token-swap-lean\"\nrev = \"7249bfd344e532e4c4bca34b172120218733837c\""
+      },
+      "verification": {
+        "status": "indexed-external",
+        "note": "Metadata and lean-toolchain read from the GitHub repository. Proofs are about a hand-written model of quicknode/solana-program-examples finance/token-swap/anchor at 93d6bda, not the compiled program. Account validation is not modelled and every transfer is assumed to move the exact amount. The invariant covers balance changes made by the program's five handlers; a Token-2022 mint whose permanent delegate moves vault tokens can break it. Not affiliated with QuickNode."
+      },
+      "kernelCheck": {
+        "commit": "7249bfd344e532e4c4bca34b172120218733837c",
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "checkedAt": "2026-12-09T07:14:40.491Z",
+        "modules": 12,
+        "theorems": 345,
+        "named": 109,
+        "ok": true,
+        "axioms": [
+          "propext",
+          "Quot.sound",
+          "Classical.choice"
+        ],
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/48250199407"
       }
     }
   ]

@@ -10,7 +10,9 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "not_found_handling": "404-page"
+    "not_found_handling": "404-page",
+    // Browser navigations (Sec-Fetch-Mode: navigate) are otherwise answered by the asset layer's 404 page.
+    "run_worker_first": ["/v1", "/v1/*", "/mcp", "/api/*", "/tools/*", "/statements", "/statements/", "/programs", "/programs/"]
   },
   // SOLANA_RPC_URL is a secret (wrangler secret put SOLANA_RPC_URL), never a var; without it the
   // Worker falls back to the public mainnet endpoint.

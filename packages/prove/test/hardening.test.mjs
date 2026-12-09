@@ -139,7 +139,7 @@ function seal(receipt, runId = 1) {
   return buildProgramRecord(input, { prove: receipt, logicFeatures: ['default'],
     build: { solanaVerifyVersion: '0.6.0', baseImage: input.repository.buildConfig.baseImage, mountPath: '.', libraryName: 'token_vault', cargoArgs: [], arch: 'default', executableHash: hash },
     deployment: { cluster: 'devnet', programDataAddress: 'PDa1a11111111111111111111111111111111111111', lastDeploySlot: 1, onChainHash: hash } },
-  { runId, runUrl: 'https://github.com/example/vault/actions/runs/1', reproducedAt: '2026-12-04T00:00:00Z', verifierCommit: 'b'.repeat(40) });
+  { runId, runUrl: `https://github.com/kaylum54/lean-directory/actions/runs/${runId}`, reproducedAt: '2026-12-04T00:00:00Z', verifierCommit: 'b'.repeat(40) });
 }
 
 test('a receipt with replay and timings still seals, and timings never change a reproduction', () => {

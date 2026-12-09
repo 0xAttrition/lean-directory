@@ -505,7 +505,8 @@ const DEBITS = {
   // Native-mint token accounts hold real lamports. Transfer (3) names no mint, so its amount is
   // always counted as lamports (worst case). TransferChecked (12) and TransferCheckedWithFee
   // (26, 1) name the mint: a resolved non-native mint moves no lamports, so they are the
-  // stateless route. Either native mint counts on either program (conservative).
+  // stateless route. Either native mint counts on either program (conservative). Token units are
+  // capped per mint by a separate JS check in firewall.mjs (tokenOutflow), not here.
   tokenTransfer: {
     src: 0,
     ctrl: (a, d) => a.slice(d[0] === 3 ? 2 : 3),
@@ -556,6 +557,9 @@ export function classifyInstruction({ programId, accounts, data }) {
   if (kind.startsWith("token") && data.length >= 9 && [3, 4, 7, 8, 12, 13, 14, 15].includes(tag)) detail.amount = u64le(data, 1).toString();
   if (tag === 6 && kind === "tokenSetAuthority") detail.authorityType = data[1];
   if (tag === 26 && kind === "tokenTransfer") detail.amount = u64le(data, 2).toString();
+  // The firewall prices the fee from these: SetComputeUnitLimit (2, u32) and SetComputeUnitPrice (3, u64 micro-lamports).
+  if (kind === "computeBudget" && tag === 2) detail.unitLimit = u32le(data, 1);
+  if (kind === "computeBudget" && tag === 3) detail.microLamportsPerUnit = u64le(data, 1).toString();
   // New account, owner and whether the funder pays the full rent-exempt minimum for its size
   // ((128 + space) * 3480 * 2 lamports), so the firewall can recognise InitializeAccount on it.
   // Never set for CreateAccountAllowPrefund: that account may already exist with a balance.

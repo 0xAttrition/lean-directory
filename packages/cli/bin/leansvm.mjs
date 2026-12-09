@@ -60,6 +60,11 @@ Usage:
       Templates: ${VALID_TEMPLATES.join(' | ')} (default: full)
   lean-solana list [--tier core|ecosystem] [--category <cat>] [--json]
   lean-solana verify <slug> [--json]
+  lean-solana verify <programId> [--cluster mainnet-beta|devnet] [--json]
+      (SOLANA_RPC_URL overrides the public RPC endpoint) Any deployed program: its bytes and both
+      hashes, who can change it, whether a published build matches, what is machine-checked, and
+      what is not. Exit 0 report, 2 deployed bytes do not match a published hash, 1 usage or
+      upstream error. A registry slug wins over a program ID with the same spelling.
   lean-solana diff <slug> [--from <ver>] [--to <ver>] [--json]
   lean-solana doctor
       Checks Node, elan, lean and lake, and prints how to install what's missing
@@ -129,6 +134,37 @@ const DELEGATED = {
   },
 };
 
+/**
+ * verify <programId>: the program report. Returns null when the argument is a registry slug (or
+ * the arguments do not parse and name one), so the unchanged slug path handles it.
+ */
+async function verifyProgramCommand(argv) {
+  const isSlug = (a) => REGISTRY.tools.some((t) => t.slug === a);
+  const { pos, flags, error } = parseArgs(argv, { json: { type: 'boolean' }, cluster: { type: 'string' } });
+  if (error ? argv.some(isSlug) : isSlug(pos[0])) return null;
+  const { verifyProgram, verifyInputError, formatReport, hasMismatch, UpstreamError } = await import(here('../../../registry/verify.mjs'));
+  const isValidId = (id) => !verifyInputError({ programId: id });
+  const cluster = flags?.cluster ?? 'mainnet-beta';
+  const bad = error?.replace('--cluster needs a value', '--cluster needs mainnet-beta or devnet')
+    ?? (pos.length !== 1 ? 'expected exactly one registry slug or program ID'
+      : !isValidId(pos[0]) ? `Unknown tool "${pos[0]}", and it is not a valid program ID. Available tools: ${REGISTRY.tools.map((t) => t.slug).join(', ')}`
+      : verifyInputError({ programId: pos[0], cluster }));
+  if (bad) {
+    console.error(`${bad}\nUsage: lean-solana verify <slug|programId> [--cluster mainnet-beta|devnet] [--json]`);
+    return 1;
+  }
+  let report;
+  try {
+    report = await verifyProgram({ programId: pos[0], cluster, fetchImpl: fetch, rpcUrl: process.env.SOLANA_RPC_URL, providerUrl: process.env.OTTERSEC_VERIFY_API_URL });
+  } catch (err) {
+    // Fixed upstream messages only: the RPC URL can hold an API key.
+    console.error(`Could not read the program: ${err instanceof UpstreamError ? err.message : 'upstream request failed'}.`);
+    return 1;
+  }
+  console.log(flags.json ? JSON.stringify(report, null, 2) : formatReport(report, { color: process.stdout.isTTY && !process.env.NO_COLOR }));
+  return hasMismatch(report) ? 2 : 0;
+}
+
 async function fetchOrLocalInit({ template, projectName, apiUrl }) {
   if (apiUrl) {
     // accept the base URL with or without /v1, as the README shows both
@@ -181,6 +217,14 @@ async function main() {
   if (Object.hasOwn(DELEGATED, argv[0])) {
     process.exitCode = await DELEGATED[argv[0]](argv.slice(1));
     return;
+  }
+  // Help first: the program-ID parser below does not know --help.
+  if (argv[0] === 'verify' && !argv.includes('--help') && !argv.includes('-h')) {
+    const code = await verifyProgramCommand(argv.slice(1));
+    if (code !== null) {
+      process.exitCode = code;
+      return;
+    }
   }
   const { pos, flags, error } = parseArgs(argv);
   if (error) {

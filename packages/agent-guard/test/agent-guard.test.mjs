@@ -607,6 +607,21 @@ test("scanSourceForMoneyBugs catches missing reserve floor check before withdraw
   assert.equal(scanSourceForMoneyBugs(safeWithdraw, "sweep.ts").ok, true);
 });
 
+test("Lean scans flag admit, native_decide and debug.skipKernelTC like sorry", () => {
+  const lines = ["theorem a : 1 = 1 := by admit", "theorem b : 2 = 2 := by native_decide", "set_option debug.skipKernelTC true in", "theorem c : 3 = 3 := rfl"];
+  const res = scanSourceForMoneyBugs(lines.join("\n"), "Holes.lean");
+  assert.deepEqual(res.findings.filter((f) => f.rule === "no-sorry").map((f) => f.line), [1, 2, 3]);
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "leansvm-guard-holes-"));
+  try {
+    fs.writeFileSync(path.join(tmpDir, "Holes.lean"), lines.join("\n"), "utf8");
+    const r = spawnSync(process.execPath, [BIN_PATH, "check", "--dir", tmpDir, "--no-lake", "--json"], { encoding: "utf8" });
+    assert.equal(r.status, 1);
+    assert.deepEqual(JSON.parse(r.stdout).violations.map((v) => v.line), [1, 2, 3]);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 test("scanSourceForMoneyBugs catches sorry/axiom in .lean files and ignores nested Lean comments", () => {
   const leanSrc = [
     "-- sorry in line comment is fine",

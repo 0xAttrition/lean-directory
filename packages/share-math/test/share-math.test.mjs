@@ -96,6 +96,9 @@ test("kernel: lake build passes and every public theorem uses only propext, Clas
   }
 });
 
+// Limit: each mutation file is a self-contained hand-written copy of the share-math definitions, not an import of
+// the production ShareMath module. A rejection shows the theorem statements bite on that copy. Nothing here checks
+// that the copy and `ShareMath/*.lean` stay identical; a later round can switch these tests to patch production code.
 const MUTATION_BLOCK = /(-- MUTATION BEGIN\r?\n)([\s\S]*?)(\r?\n-- MUTATION END)/;
 
 /** Line ranges [start, end] (1-based) of each top-level `theorem` in a Lean source. */

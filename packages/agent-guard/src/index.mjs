@@ -1441,7 +1441,8 @@ export function scanSourceForMoneyBugs(sourceCode, filename = "") {
 
     for (let idx = 0; idx < leanLines.length; idx++) {
       const line = leanLines[idx];
-      if (/\bsorry\b/.test(line)) {
+      // sorry and its equivalents: admit, native_decide (trusts the compiler), skipping the kernel check.
+      if (/\b(sorry|admit|native_decide|debug\.skipKernelTC)\b/.test(line)) {
         findings.push({
           id: "forbidden-sorry",
           line: idx + 1,

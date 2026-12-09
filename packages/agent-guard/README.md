@@ -6,7 +6,7 @@ Lean 4 formal verification guardrails, static money-bug scanner, and stdio MCP s
 
 ## Installation & Quick Start
 
-The package is not published to npm yet, so the `npx` and `npm install` forms below work only after publish. From this repo, run the CLI as `node packages/agent-guard/bin/agent-guard.mjs <command>` (the bin name is `leansvm-guard`) and import from `packages/agent-guard/src/index.mjs`. After publish: `npm install @leansvm/agent-guard`.
+The package is not published to npm. From a clone of this repository, run the CLI as `node packages/agent-guard/bin/agent-guard.mjs <command>` (the bin name is `leansvm-guard`) and import from `packages/agent-guard/src/index.mjs`.
 
 Build the Lean 4 proof library and run the test suite locally:
 
@@ -28,7 +28,7 @@ node packages/agent-guard/bin/agent-guard.mjs check
 
 `leansvm-guard mcp` (locally: `node packages/agent-guard/bin/agent-guard.mjs mcp`) runs a stdio JSON-RPC 2.0 MCP server supporting both newline-delimited JSON-RPC and LSP `Content-Length:` framing.
 
-The configs below use `npx` and work after publish. Before then, set `command` to `node` and `args` to the absolute path of `packages/agent-guard/bin/agent-guard.mjs` followed by `mcp`.
+The configs below run the CLI from a clone of this repository. Replace `/path/to/lean-directory` with where you cloned it.
 
 ### Claude Code (`.mcp.json` or `~/.claude.json`)
 
@@ -36,8 +36,8 @@ The configs below use `npx` and work after publish. Before then, set `command` t
 {
   "mcpServers": {
     "leansvm-agent-guard": {
-      "command": "npx",
-      "args": ["-y", "@leansvm/agent-guard", "mcp"]
+      "command": "node",
+      "args": ["/path/to/lean-directory/packages/agent-guard/bin/agent-guard.mjs", "mcp"]
     }
   }
 }
@@ -47,8 +47,8 @@ The configs below use `npx` and work after publish. Before then, set `command` t
 
 ```toml
 [mcp_servers.leansvm-agent-guard]
-command = "npx"
-args = ["-y", "@leansvm/agent-guard", "mcp"]
+command = "node"
+args = ["/path/to/lean-directory/packages/agent-guard/bin/agent-guard.mjs", "mcp"]
 ```
 
 ### Cursor (`.cursor/mcp.json`)
@@ -57,8 +57,8 @@ args = ["-y", "@leansvm/agent-guard", "mcp"]
 {
   "mcpServers": {
     "leansvm-agent-guard": {
-      "command": "npx",
-      "args": ["-y", "@leansvm/agent-guard", "mcp"]
+      "command": "node",
+      "args": ["/path/to/lean-directory/packages/agent-guard/bin/agent-guard.mjs", "mcp"]
     }
   }
 }
@@ -82,10 +82,10 @@ Scan a single file or walk a directory tree (`.js`, `.mjs`, `.cjs`, `.ts`, `.tsx
 
 ```bash
 # Human-readable output (exits 0 on clean, 1 on violations)
-npx leansvm-guard scan ./src
+node /path/to/lean-directory/packages/agent-guard/bin/agent-guard.mjs scan ./src
 
 # Machine-readable JSON output for CI pipelines
-npx leansvm-guard scan ./src --json
+node /path/to/lean-directory/packages/agent-guard/bin/agent-guard.mjs scan ./src --json
 ```
 
 Example output when bugs are present:
@@ -119,10 +119,10 @@ The scanner strips JS/TS comments, string/template literal text, regex literal b
 Install `.leansvm-guard.json` and an executable `.git/hooks/pre-commit` hook in one command:
 
 ```bash
-npx leansvm-guard init --write-hook
+node /path/to/lean-directory/packages/agent-guard/bin/agent-guard.mjs init --write-hook
 ```
 
-Before publish, run `node packages/agent-guard/bin/agent-guard.mjs init --write-hook`.
+The package is not published to npm. Run it from a checkout of this repository, as above.
 
 To gate commits on both Lean proof checks and the JS/TS money-bug scanner, place this in `.git/hooks/pre-commit` (`chmod +x .git/hooks/pre-commit`):
 
@@ -130,8 +130,8 @@ To gate commits on both Lean proof checks and the JS/TS money-bug scanner, place
 #!/usr/bin/env sh
 set -e
 
-npx leansvm-guard check
-npx leansvm-guard scan ./src
+node /path/to/lean-directory/packages/agent-guard/bin/agent-guard.mjs check
+node /path/to/lean-directory/packages/agent-guard/bin/agent-guard.mjs scan ./src
 ```
 
 `leansvm-guard check` scans `.lean` files for `sorry` and custom `axiom` declarations, then executes `lake build` when a `lakefile.toml` or `lakefile.lean` exists in the target directory. Pass `--no-lake` to run only the static Lean integrity scan.
@@ -194,7 +194,7 @@ node packages/agent-guard/bin/agent-guard.mjs firewall --request request.json --
 {
   "transaction": "<base64 | base58 | hex>",
   "encoding": "base64",
-  "signer": "<optional; defaults to the fee payer; must sign the transaction>",
+  "signer": "<optional; must sign the transaction. Omitted: every signer of the message is protected, and the fee payer is the one checked against the rent floor>",
   "signerBalanceLamports": "5000000000",
   "trackedAccounts": ["<nonce, stake or token accounts, or multisig authorities, whose debits should also count>"],
   "addressLookupTables": { "<table address>": ["<address 0>", "<address 1>"] },
@@ -217,12 +217,14 @@ node packages/agent-guard/bin/agent-guard.mjs firewall --request request.json --
     "blockCloseAccount": true,
     "blockTokenApprovals": true,
     "blockTokenBurns": true,
-    "blockUnresolvedAlt": true
+    "blockUnresolvedAlt": true,
+    "maxFeeLamports": "10000000",
+    "tokenOutflowCaps": {}
   }
 }
 ```
 
-The policy shown is the default (`FIREWALL_DEFAULT_POLICY`, equal to Lean's `defaultPolicy`, checked by a test). Every check is on and the cap is zero, so each opt-out is a deliberate policy field. The default allowlist is the six programs this firewall decodes; `--allow` on the CLI replaces it. Unknown fields are rejected, so a misspelled flag cannot weaken the policy. `blockNonceWithAdmin` and `blockUnknownDiscriminants` are accepted only as `true`: those rules are always on.
+The policy shown is the default (`FIREWALL_DEFAULT_POLICY`). Its fields up to `blockUnresolvedAlt` equal Lean's `defaultPolicy`, checked by a test; `maxFeeLamports` and `tokenOutflowCaps` belong to the JS-only checks and are not in the Lean model. `tokenOutflowCaps` maps a mint address to a cap in that mint's base units (at most 16 mints); no mint is listed by default, so any token outflow from a protected account blocks. Every check is on and the lamport cap is zero, so each opt-out is a deliberate policy field. The default allowlist is the six programs this firewall decodes; `--allow` on the CLI replaces it. Unknown fields are rejected, so a misspelled flag cannot weaken the policy. `blockNonceWithAdmin` and `blockUnknownDiscriminants` are accepted only as `true`: those rules are always on.
 
 ### Wire format
 
@@ -230,7 +232,7 @@ The policy shown is the default (`FIREWALL_DEFAULT_POLICY`, equal to Lean's `def
 - Versions: first message byte below `0x80` is legacy, `0x80` is v0, anything else is rejected. Mainnet also carries version-1 transactions (seen in `getTransaction` results in December 2026, fixture in `test/fixtures/mainnet-txs.json`); this decoder rejects them rather than guess their layout.
 - v0 lookup tables: pass each table's full ordered address list in `addressLookupTables` (from `getAccountInfo`, decoded with `decodeAddressLookupTable`). Loaded keys follow static keys, writable lookups first, then readonly. A missing table leaves accounts unresolved and blocks by default.
 
-Input limits, identical for the library, CLI and MCP (`FIREWALL_LIMITS`): 2048 decoded transaction bytes (2800 base64 or base58 characters, 4096 hex), 16 lookup tables of at most 256 addresses, 64 allowlisted programs, 16 tracked accounts, 64 debit bounds, lamport amounts as decimal strings up to 2^64-1. HTTP callers should also cap the streamed body at 64 KB before parsing.
+Input limits, identical for the library, CLI and MCP (`FIREWALL_LIMITS`): 2048 decoded transaction bytes (2800 base64 or base58 characters, 4096 hex), 16 lookup tables of at most 256 addresses, 64 allowlisted programs, 16 tracked accounts, 64 debit bounds, 16 token caps, lamport and token amounts as decimal strings up to 2^64-1. HTTP callers should also cap the streamed body at 64 KB before parsing.
 
 ### What is classified
 
@@ -244,7 +246,8 @@ Discriminants, payload layouts and account counts were checked against the progr
 | | 1 Assign, 9 AllocateWithSeed, 10 AssignWithSeed, 7 AuthorizeNonceAccount | authority change (AllocateWithSeed also assigns the owner) |
 | | 6 InitializeNonceAccount | authority initialisation |
 | | 4 AdvanceNonceAccount | durable nonce |
-| | 8 Allocate, 12 UpgradeNonceAccount | other |
+| | 8 Allocate | other in the Lean model; the JS-only `signerAccountReshape` rule blocks it (and 1, 9, 10) when it targets a protected account |
+| | 12 UpgradeNonceAccount | other |
 | Loader-v3 (u32 tag) | 2 DeployWithMaxDataLen | authority initialisation, and a debit of ProgramData rent from the payer plus the drained buffer (account 3); counts if the payer, buffer or authority is tracked (state-dependent) |
 | | 6 ExtendProgram | debit of rent from the payer (account 3, state-dependent) |
 | | 5 Close | close, and a debit of the closed account's balance (state-dependent) |
@@ -272,7 +275,7 @@ Discriminants, payload layouts and account counts were checked against the progr
 | | 29 Reallocate (payer is account 1), 31 CreateNativeMint (funder is account 0) | debit of rent from the payer (state-dependent) |
 | | every other sub-instruction of the extension families 26 to 28, 30, 33, 34, 36, 37, 39 to 44, 46 | not decoded: unknown discriminant, always blocks |
 | | 32 InitializeNonTransferableMint | other |
-| ComputeBudget | 1 to 4 | other |
+| ComputeBudget | 1 to 4 | `computeBudget` in the Lean model (no lamport debit); the JS-only `feeCap` rule prices 2 SetComputeUnitLimit and 3 SetComputeUnitPrice |
 
 Any other discriminant on these programs, a payload shorter than its layout, a bad option tag or too few accounts is `unknownDiscriminant` and always blocks. That includes Token `Batch` (255), whose inner instructions are not decoded, and Token-2022 metadata and group interface instructions. Every other program is opaque: only the allowlist applies to it.
 
@@ -289,7 +292,15 @@ Authority policy: an authority change grants or replaces who controls an existin
 7. Outflow cap: lamports debited by the debit kinds above must not exceed `maxTotalOutflowLamports` when the debited account or any controlling authority of the instruction is the signer or in `trackedAccounts`. Other debits appear in `otherAccountOutflows`.
 8. Rent floor: the signer must keep `max(minRentFloorLamports, 890880)` lamports after the debits from its own account. If `signerBalanceLamports` is not supplied, any lamport debit from the signer blocks.
 
+Rules 1 to 8 are the Lean model (`AgentGuard.Firewall.violations`). The JS adds three rules after them, which are tested but not proved and do not appear in the `leanSnippet` (their `violations[].theorem` is `null`). "Protected" means the signer and `trackedAccounts`; with no `signer` given, every signer of the message.
+
+9. Token outflow (`tokenOutflow`, always on): Transfer, TransferChecked, TransferCheckedWithFee, Approve, ApproveChecked, Burn and BurnChecked whose token account or authority (or a multisig signer) is protected are summed per mint in token base units and must stay within that mint's `tokenOutflowCaps` entry. A mint with no entry blocks. Plain Transfer and Approve name no mint, so they always block: use the Checked forms. SetAuthority of AccountOwner or CloseAccount by a protected authority hands over the whole account, so it always blocks. Native-mint transfers stay under the lamport cap instead. Each counted instruction is listed in `tokenOutflows`. CloseAccount needs no extra rule: a non-native token account must be empty to close, and its lamports already need a `debitBounds` entry.
+10. Fee cap (`feeCap`): when the fee payer is protected, the fee (5000 lamports per signature, plus the compute unit price times the unit limit, taking 1,400,000 units when no limit is set) must not exceed `maxFeeLamports` (default 0.01 SOL), and the fee plus the signer's outflow must leave the rent floor. The fee is reported as `feeLamports`.
+11. Signer account reshape (`signerAccountReshape`, always on): System Allocate, AllocateWithSeed, Assign or AssignWithSeed on a protected account blocks, because a wallet with data or a non-System owner can no longer pay fees.
+
 ### Proven
+
+The theorems below are about the Lean model, rules 1 to 8. `allowed_outflow_within_cap` and `adding_instructions_never_unblocks` cover lamports only. Rules 9 to 11 (token units per mint, fees, Allocate/Assign on a protected account) are JS-only and not proved; with them the JS verdict is never more permissive than the Lean verdict, because they only add violations.
 
 `AgentGuard.WireFormat` (4 theorems) and `AgentGuard.Firewall` (7 theorems):
 
@@ -314,7 +325,7 @@ Each response carries a `leanSnippet` that restates the classified transaction a
 - The JS byte decoder and classifier in `src/tx-decoder.mjs`. They are tested against Lean-generated compact-u16 and version vectors, the Lean policy and kind sets on shared vectors (`test/fixtures/firewall-vectors.json`), Agave's own decoding of real mainnet legacy and v0 transactions (RPC `json` encoding, `test/fixtures/mainnet-txs.json`), a recorded `@solana/web3.js` corpus of legacy, v0 and multi-table transactions with malformed variants (`test/fixtures/web3-corpus.json`, regenerated by `scripts/generate-web3-corpus.mjs` from a scratch install; web3.js is not a dependency), spec-built fixtures and a mutation fuzz run.
 - `signerBalanceLamports`, `debitBounds` and lookup table contents come from the caller and are trusted as given. A `debitBounds` entry below the real balance of an account being closed, merged or drained understates the outflow, and the verdict then holds only for the bound supplied.
 - Inner (CPI) instructions are not seen. An allowed opaque program can move anything the transaction lets it touch, including the signer's lamports through a CPI to the System program. Keep the allowlist on.
-- Not modelled: network and priority fees, and token amounts of non-native mints (token transfers are listed but only native-mint lamports are capped).
+- Not in the Lean model: fees, token amounts of non-native mints, and Allocate/Assign on a protected account. The JS checks them (rules 9 to 11), tested but not proved. Token caps rely on the mint named in the instruction; the decimals byte of a Checked instruction is not compared to the mint, and token amounts moved by a CPI are not seen. The fee estimate does not include precompile signature fees (those programs are outside the default allowlist).
 
 ## Complete Theorem Index (46 Proven Theorems across 7 Modules)
 

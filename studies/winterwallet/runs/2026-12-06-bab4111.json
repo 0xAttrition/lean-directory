@@ -2,7 +2,7 @@
   "id": "2026-12-06-bab4111",
   "date": "2026-12-06",
   "proverCommit": "bab4111",
-  "label": "prove 0.5.3 dev (bab4111): sealed functions with stated contracts, tested models, Docker runner",
+  "label": "prove 0.5.2 (bab4111): sealed functions with stated contracts, tested models, Docker runner",
   "receiptsKept": true,
   "toolchains": {
     "charon": "0.1.332 (c15e066e00d7e4968a743d5095aa8e14e5a7c530)",

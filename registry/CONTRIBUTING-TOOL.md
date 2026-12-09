@@ -99,7 +99,7 @@ Field notes:
 npm run check:ecosystem
 ```
 
-Commit only `registry/ecosystem.json`. Don't run `build:registry` or commit `registry/index.*`: CI rebuilds them, so listing pull requests never conflict with each other.
+Commit only `registry/ecosystem.json`. Don't run `build:registry` or commit `registry/index.*`. A maintainer regenerates them after merge, so listing pull requests never conflict. Until then `npm run check:registry` on main reports the index as stale.
 
 4. Push the branch and open a pull request. The template asks for the checklist below.
 

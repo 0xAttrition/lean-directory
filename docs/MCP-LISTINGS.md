@@ -6,8 +6,8 @@ Sources were read on 4 Dec 2026. A row marked UNVERIFIED means the directory's o
 
 | Directory | Method | Repo file | Status |
 |---|---|---|---|
-| Official MCP Registry | `mcp-publisher publish` | `server.json`, `mcpName` in the npm package | Ready after the npm release |
-| Glama | Add the GitHub repo, then claim ownership | `glama.json` | Claim file ready; add form URL UNVERIFIED |
+| Official MCP Registry | `mcp-publisher publish` | `server.json`, `mcpName` in the npm package | Published 4 Dec 2026 at 0.4.1; republish 0.5.2 with `mcp-publisher publish` |
+| Glama | Add the GitHub repo, then claim ownership | `glama.json` | Listed at `https://glama.ai/mcp/servers/kaylum54/lean-directory` (200 on 9 Dec 2026) |
 | PulseMCP | Ingests from the Official MCP Registry | none | Ready (no action while submissions are paused) |
 | punkpeye/awesome-mcp-servers | Pull request with a Glama backlink | Glama badge in `README.md` | Waits for the Glama listing |
 | Cline MCP Marketplace | GitHub issue with repo URL, 400x400 PNG and reason | `README.md` install steps | Ready apart from the PNG |
@@ -17,8 +17,8 @@ Skipped: mcp.so (may charge a fee), `smithery.yaml`, a Dockerfile, vendored sche
 
 ## Order
 
-1. Sync `server.json`, `glama.json` and `README.md` to the public mirror `C:\Users\kaylu\Projects\lean-directory-public` and push it to `https://github.com/kaylum54/lean-directory`.
-2. Publish `lean-solana` with `mcpName` set (Phase 2 adds it to `packages/cli/pack.mjs`). The registry reads `mcpName` from the published tarball, so check it first: `npm view lean-solana@0.4.0 mcpName` must print `io.github.kaylum54/lean-directory`.
+1. Sync `server.json`, `glama.json` and `README.md` to the public mirror checkout and push it to `https://github.com/kaylum54/lean-directory`.
+2. Publish `lean-solana` with `mcpName` set (`packages/cli/pack.mjs` sets it). The registry reads `mcpName` from the published tarball, so check it first: `npm view lean-solana@latest mcpName` must print `io.github.kaylum54/lean-directory`.
 3. Official MCP Registry.
 4. Glama, then the awesome-mcp-servers pull request, then Cline.
 
@@ -28,9 +28,9 @@ Sources: `https://modelcontextprotocol.io/registry/quickstart`, `https://github.
 
 The name `io.github.kaylum54/lean-directory` is proved by GitHub login as `kaylum54`, so no DNS record or key is needed. The registry checks that `name` equals `mcpName` in the published npm package. It does not check the remote URL. The `description` limit is 100 characters (ours is 82). PulseMCP, GitHub's MCP page and VS Code's gallery read from this registry.
 
-Validation on 4 Dec 2026: `mcp-publisher` is a Go binary from the registry's GitHub releases (latest `v1.8.21`). The npm package called `mcp-publisher` belongs to an unrelated maintainer, so it was not run. Instead a one-off script outside the repo fetched the live schema (sha256 `3fba09590c99f61735d234822279f4223fab9e300c0a81e81c91ab62a4114de0`) and validated `server.json` with ajv 8.20.0 and ajv-formats, using a copy already on disk: `VALID`. As a sanity check, the same script rejected a copy with a 101-character description and a numeric `registryType`. Kay's `mcp-publisher validate` below is the authoritative run.
+Validation on 4 Dec 2026: `mcp-publisher` is a Go binary from the registry's GitHub releases (latest `v1.8.21`). The npm package called `mcp-publisher` belongs to an unrelated maintainer, so it was not run. Instead a one-off script outside the repo fetched the live schema (sha256 `3fba09590c99f61735d234822279f4223fab9e300c0a81e81c91ab62a4114de0`) and validated `server.json` with ajv 8.20.0 and ajv-formats, using a copy already on disk: `VALID`. As a sanity check, the same script rejected a copy with a 101-character description and a numeric `registryType`. The maintainer's `mcp-publisher validate` below is the authoritative run.
 
-Kay runs, from the public mirror root (Windows, Git Bash):
+The maintainer runs, from the public mirror root (Windows, Git Bash):
 
 ```bash
 curl -L -o mcp-publisher.tar.gz https://github.com/modelcontextprotocol/registry/releases/download/v1.8.21/mcp-publisher_windows_amd64.tar.gz
@@ -47,13 +47,13 @@ curl "https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.kay
 
 Sources: `https://glama.ai/blog/2025-07-08-what-is-glamajson`, schema `https://glama.ai/mcp/schemas/server.json`.
 
-`glama.json` sits at the repo root with `"maintainers": ["kaylum54"]`. It validated against the live schema (sha256 `7f652273293b658bcf9156646745c3aa9c42edcbd179ee126361e462814f1508`) on 4 Dec 2026. Glama's docs say the file must be at the GitHub repo root and that the claim flow must be rerun after editing it. Because the repo sits under Kay's personal account, signing in to Glama with GitHub also links ownership. The docs list no Dockerfile requirement for listing.
+`glama.json` sits at the repo root with `"maintainers": ["kaylum54"]`. It validated against the live schema (sha256 `7f652273293b658bcf9156646745c3aa9c42edcbd179ee126361e462814f1508`) on 4 Dec 2026. Glama's docs say the file must be at the GitHub repo root and that the claim flow must be rerun after editing it. Because the repo sits under the maintainer's personal account, signing in to Glama with GitHub also links ownership. The docs list no Dockerfile requirement for listing.
 
-Kay: open `https://glama.ai/mcp/servers`, press "Add Server", give `https://github.com/kaylum54/lean-directory`, then run "Claim ownership" on the new listing. UNVERIFIED: the add form's own URL and fields, which the docs do not describe. Glama also lists remote servers as "connectors" and appears to take some from the Official MCP Registry; if a connector page for `io.github.kaylum54/lean-directory` shows up after step 3, claim that one too. If the form asks for a Dockerfile, stop and note it here.
+The maintainer: open `https://glama.ai/mcp/servers`, press "Add Server", give `https://github.com/kaylum54/lean-directory`, then run "Claim ownership" on the new listing. UNVERIFIED: the add form's own URL and fields, which the docs do not describe. Glama also lists remote servers as "connectors" and appears to take some from the Official MCP Registry; if a connector page for `io.github.kaylum54/lean-directory` shows up after step 3, claim that one too. If the form asks for a Dockerfile, stop and note it here.
 
 ## PulseMCP
 
-Source: `https://www.pulsemcp.com/submit`. On 4 Dec 2026 the page says submissions are paused and that servers published to the Official MCP Registry will be picked up automatically. Nothing for Kay to do beyond the registry step.
+Source: `https://www.pulsemcp.com/submit`. On 4 Dec 2026 the page says submissions are paused and that servers published to the Official MCP Registry will be picked up automatically. Nothing for the maintainer to do beyond the registry step.
 
 ## punkpeye/awesome-mcp-servers
 
@@ -71,7 +71,7 @@ Source: `https://github.com/cline/mcp-marketplace`. Open an issue at `https://gi
 
 ## Smithery
 
-UNVERIFIED. Smithery's docs pages under `https://smithery.ai/docs/build/` returned 404 on 4 Dec 2026 and the site says Smithery is now part of Arcade. Search results describe a URL form at `https://smithery.ai/new` (namespace, server ID, MCP URL) for servers hosted elsewhere. If Kay wants it: open that page, sign in with GitHub and give `https://lean.directory/mcp`. No `smithery.yaml` was written.
+UNVERIFIED. Smithery's docs pages under `https://smithery.ai/docs/build/` returned 404 on 4 Dec 2026 and the site says Smithery is now part of Arcade. Search results describe a URL form at `https://smithery.ai/new` (namespace, server ID, MCP URL) for servers hosted elsewhere. If the maintainer wants it: open that page, sign in with GitHub and give `https://lean.directory/mcp`. No `smithery.yaml` was written.
 
 ## Checks after publishing
 

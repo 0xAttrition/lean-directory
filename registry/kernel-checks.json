@@ -14,6 +14,36 @@
     ],
     "run": "https://github.com/kaylum54/lean-directory/actions/runs/47763443363"
   },
+  "foundra-aura": {
+    "commit": "e5a1e9665283158bc5757f0d08a34614c7763f7af4397273dca11517ca5b735c",
+    "toolchain": "leanprover/lean4:v4.36.0",
+    "checkedAt": "2026-12-08T04:39:42.570Z",
+    "modules": 20,
+    "theorems": 201,
+    "named": 138,
+    "ok": true,
+    "axioms": [
+      "propext",
+      "Quot.sound",
+      "Classical.choice"
+    ],
+    "run": "https://github.com/kaylum54/lean-directory/actions/runs/47987631053"
+  },
+  "foundra-faucet": {
+    "commit": "76e7ff27cc0f53b78d1eb4c025642118b5f2775a",
+    "toolchain": "leanprover/lean4:v4.36.0",
+    "checkedAt": "2026-12-08T12:25:01.040Z",
+    "modules": 9,
+    "theorems": 115,
+    "named": 69,
+    "ok": true,
+    "axioms": [
+      "propext",
+      "Quot.sound",
+      "Classical.choice"
+    ],
+    "run": "https://github.com/kaylum54/lean-directory/actions/runs/48059230382"
+  },
   "foundra-payout-proof": {
     "commit": "1d32a960bc9c0a6cd9e5ac95e59f309775d44cc6",
     "toolchain": "leanprover/lean4:v4.36.0",
@@ -119,6 +149,36 @@
     ],
     "run": null
   },
+  "quantum-passport": {
+    "commit": "4835e05aabaa9e28988d96905c7fe9f70ed6c082",
+    "toolchain": "leanprover/lean4:v4.36.0",
+    "checkedAt": "2026-12-09T06:53:59.199Z",
+    "modules": 5,
+    "theorems": 102,
+    "named": 61,
+    "ok": true,
+    "axioms": [
+      "propext",
+      "Quot.sound",
+      "Classical.choice"
+    ],
+    "run": "https://github.com/kaylum54/lean-directory/actions/runs/48247316220"
+  },
+  "solana-theorem": {
+    "commit": "274ee4dab68e83d9b10b7dd87a62cb72f2ee5977",
+    "toolchain": "leanprover/lean4:v4.36.0",
+    "checkedAt": "2026-12-08T14:59:41.220Z",
+    "modules": 2,
+    "theorems": 0,
+    "named": 0,
+    "ok": true,
+    "axioms": [
+      "propext",
+      "Quot.sound",
+      "Classical.choice"
+    ],
+    "run": "https://github.com/kaylum54/lean-directory/actions/runs/48087303980"
+  },
   "thewatchers-pq-vault": {
     "commit": "5ef1c16b94792180525cb0f5747b94c2cb10b882",
     "toolchain": "leanprover/lean4:v4.36.0",
@@ -133,5 +193,36 @@
       "Classical.choice"
     ],
     "run": "https://github.com/kaylum54/lean-directory/actions/runs/47647574975"
+  },
+  "token-swap-lean": {
+    "commit": "7249bfd344e532e4c4bca34b172120218733837c",
+    "toolchain": "leanprover/lean4:v4.36.0",
+    "checkedAt": "2026-12-09T07:14:40.491Z",
+    "modules": 12,
+    "theorems": 345,
+    "named": 109,
+    "ok": true,
+    "axioms": [
+      "propext",
+      "Quot.sound",
+      "Classical.choice"
+    ],
+    "run": "https://github.com/kaylum54/lean-directory/actions/runs/48250199407"
+  },
+  "token2022-transfer-hook": {
+    "commit": "373a4ee6ba5fcc65f5e038338f0d5f02cfc53e9c",
+    "toolchain": "leanprover/lean4:v4.36.0",
+    "checkedAt": "2026-12-08T22:41:56.451Z",
+    "modules": 71,
+    "theorems": 9475,
+    "named": 3290,
+    "ok": true,
+    "axioms": [
+      "propext",
+      "Quot.sound",
+      "Classical.choice"
+    ],
+    "run": "https://github.com/kaylum54/lean-directory/actions/runs/48178331391",
+    "scope": "These counts are for the fork's root package, which is mostly upstream lean-svm. The transfer-hook proofs in verification/ are a separate Lake project and were not built in this check."
   }
 }

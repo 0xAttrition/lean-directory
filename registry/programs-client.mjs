@@ -6,6 +6,7 @@
 // injected fetchImpl so callers can add budgets and tests can mock it.
 import { decodeBase58, encodeBase58 } from '../packages/mint-proof/src/index.mjs';
 import { isAuthorSpec, programEntry } from './program-schema.mjs';
+import { decodeProgramDataHeader } from '../packages/borsh-lean/src/index.mjs';
 
 export const STATUS = Object.freeze({
   PROOFS_AT_COMMIT: 'build-verified, proofs-at-commit',
@@ -24,8 +25,8 @@ export const PROVIDER_URLS = Object.freeze({
 });
 
 export const UPGRADEABLE_LOADER = 'BPFLoaderUpgradeab1e11111111111111111111111';
-const IMMUTABLE_LOADERS = ['BPFLoader2111111111111111111111111111111111', 'BPFLoader1111111111111111111111111111111111'];
-const PROGRAMDATA_METADATA_LEN = 45; // UpgradeableLoaderState::size_of_programdata_metadata()
+export const IMMUTABLE_LOADERS = ['BPFLoader2111111111111111111111111111111111', 'BPFLoader1111111111111111111111111111111111'];
+export const PROGRAMDATA_METADATA_LEN = 45; // UpgradeableLoaderState::size_of_programdata_metadata()
 // MAX_PERMITTED_DATA_LENGTH (10 MiB) plus the header: every loader-v3 program fits.
 export const ELF_HASH_MAX_BYTES = 10 * 1024 * 1024 + PROGRAMDATA_METADATA_LEN;
 export const ELF_CHUNK_BYTES = 1024 * 1024;
@@ -48,7 +49,7 @@ const TRUSTED = [
   'Wrapper correspondence between program handlers and the checked plain-Rust functions',
 ];
 
-class UpstreamError extends Error {}
+export class UpstreamError extends Error {}
 
 // Otter Verify (github.com/otter-sec/otter-verify @ 3d66225, programs/otter-verify/src/lib.rs).
 export const OTTER_VERIFY_PROGRAM = 'verifycLy8mB96wd9wqq3WDXQwM4oU6r42Th37Db9fC';
@@ -194,23 +195,25 @@ export function parseOtterSecStatus(body) {
 }
 
 // Plain loop: about 30x faster than Uint8Array.from(atob(s), fn), which matters for 10 MiB programs.
-const b64 = (s) => {
+export const b64 = (s) => {
   const bin = atob(s);
   const out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   return out;
 };
 
-/** Parse the first 45 bytes of a ProgramData account (bincode UpgradeableLoaderState::ProgramData). */
+/**
+ * Parse the first 45 bytes of a ProgramData account (bincode UpgradeableLoaderState::ProgramData)
+ * with borsh-lean's mirror of the kernel-checked BorshLean.Solana.ProgramData.decode.
+ */
 export function parseProgramDataHeader(bytes) {
-  if (bytes.length < PROGRAMDATA_METADATA_LEN) throw new UpstreamError('rpc programdata too short');
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  if (view.getUint32(0, true) !== 3) throw new UpstreamError('rpc account is not ProgramData');
-  if (bytes[12] > 1) throw new UpstreamError('rpc programdata malformed'); // Option tag is 0 or 1, nothing else
-  return {
-    lastDeploySlot: Number(view.getBigUint64(4, true)),
-    authority: bytes[12] === 1 ? encodeBase58(bytes.subarray(13, 45)) : null,
-  };
+  const h = decodeProgramDataHeader(bytes);
+  if (!h) {
+    throw new UpstreamError(bytes.length < PROGRAMDATA_METADATA_LEN ? 'rpc programdata too short'
+      : new DataView(bytes.buffer, bytes.byteOffset, 4).getUint32(0, true) !== 3 ? 'rpc account is not ProgramData'
+      : 'rpc programdata malformed'); // Option tag is 0 or 1, nothing else
+  }
+  return { lastDeploySlot: Number(h.slot), authority: h.authority ? encodeBase58(h.authority) : null };
 }
 
 /** solana-verify on-chain hash: SHA-256 of ProgramData after the 45-byte header, trailing zero bytes trimmed. */
@@ -221,7 +224,7 @@ export async function hashProgramElf(programData) {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-async function getJson(fetchImpl, which, url, init, timeoutMs) {
+export async function getJson(fetchImpl, which, url, init, timeoutMs) {
   let res;
   try {
     res = await fetchImpl(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
@@ -232,32 +235,55 @@ async function getJson(fetchImpl, which, url, init, timeoutMs) {
   try { return await res.json(); } catch { throw new UpstreamError(`${which} malformed response`); }
 }
 
-async function getAccount(ctx, address, dataSlice) {
+/**
+ * getAccountInfo value (null only when the RPC says so explicitly); withSlot returns { value, slot }.
+ * When ctx.minContextSlot is set, every read asks for at least that slot, fails if answered from an
+ * older one, and raises it to the slot it got, so a run of reads never goes back in time.
+ */
+export async function getAccount(ctx, address, dataSlice, { withSlot = false } = {}) {
+  const min = ctx.minContextSlot;
   const body = await getJson(ctx.fetchImpl, 'rpc', ctx.rpcUrl, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getAccountInfo', params: [address, { encoding: 'base64', commitment: 'confirmed', ...(dataSlice && { dataSlice }) }] }),
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getAccountInfo', params: [address, { encoding: 'base64', commitment: 'confirmed', ...(dataSlice && { dataSlice }), ...(min != null && { minContextSlot: min }) }] }),
   }, ctx.timeoutMs);
-  if (body.error || !body.result) throw new UpstreamError('rpc error response');
-  return body.result.value;
+  if (body.error || !body.result || typeof body.result !== 'object') throw new UpstreamError('rpc error response');
+  const { value, context } = body.result;
+  if (value === undefined || (value !== null && (typeof value !== 'object' || typeof value.owner !== 'string'))) throw new UpstreamError('rpc malformed account');
+  const slot = context?.slot;
+  if ((withSlot || min != null) && !Number.isSafeInteger(slot)) throw new UpstreamError('rpc context slot missing');
+  if (min != null) {
+    if (slot < min) throw new UpstreamError('rpc context slot older than an earlier read');
+    ctx.minContextSlot = slot;
+  }
+  return withSlot ? { value, slot } : value;
 }
 
-async function readHeader(ctx, programDataAddress) {
+export async function readHeader(ctx, programDataAddress) {
   const pd = await getAccount(ctx, programDataAddress, { offset: 0, length: PROGRAMDATA_METADATA_LEN });
   if (!pd || pd.owner !== UPGRADEABLE_LOADER) throw new UpstreamError('rpc programdata missing');
   return { header: parseProgramDataHeader(b64(pd.data?.[0] ?? '')), space: pd.space };
 }
 
-/** Download ProgramData in slices and hash it. Any gap, short slice or change during the read fails closed. */
-async function hashProgramData(ctx, programDataAddress, space, header) {
+/** Download an account's data in slices. Any gap, short slice or owner change fails closed. */
+export async function readAccountBytes(ctx, address, space, owner) {
   const buf = new Uint8Array(space);
   for (let offset = 0; offset < space; offset += ELF_CHUNK_BYTES) {
     const length = Math.min(ELF_CHUNK_BYTES, space - offset);
-    const part = await getAccount(ctx, programDataAddress, { offset, length });
-    const bytes = part && part.owner === UPGRADEABLE_LOADER ? b64(part.data?.[0] ?? '') : null;
+    const part = await getAccount(ctx, address, { offset, length });
+    const bytes = part && part.owner === owner ? b64(part.data?.[0] ?? '') : null;
     if (!bytes || bytes.length !== length) throw new UpstreamError('rpc programdata malformed');
     buf.set(bytes, offset);
   }
+  return buf;
+}
+
+/**
+ * Download ProgramData in slices; any gap, short slice or change during the read fails closed.
+ * Returns the bytes; hashProgramElf gives the solana-verify hash.
+ */
+export async function readProgramData(ctx, programDataAddress, space, header) {
+  const buf = await readAccountBytes(ctx, programDataAddress, space, UPGRADEABLE_LOADER);
   // Every byte-changing loader-v3 instruction sets a new slot (agave bpf_loader lib.rs @ 5ea7899,
   // lines 410, 617, 1081), so an unchanged header before and after the read means one deployment.
   const after = (await readHeader(ctx, programDataAddress)).header;
@@ -265,7 +291,7 @@ async function hashProgramData(ctx, programDataAddress, space, header) {
   for (const h of [first, after]) {
     if (h.lastDeploySlot !== header.lastDeploySlot || h.authority !== header.authority) throw new UpstreamError('rpc programdata changed during read');
   }
-  return hashProgramElf(buf);
+  return buf;
 }
 
 /**
@@ -285,7 +311,7 @@ export async function fetchChainFacts(ctx, programId, { wantHash }) {
   const { header, space } = await readHeader(ctx, programDataAddress);
   let onChainHash = null;
   if (wantHash && Number.isInteger(space) && space >= PROGRAMDATA_METADATA_LEN && space <= ctx.elfHashMaxBytes) {
-    onChainHash = await hashProgramData(ctx, programDataAddress, space, header);
+    onChainHash = await hashProgramElf(await readProgramData(ctx, programDataAddress, space, header));
   }
   return { checked: true, exists: true, programDataAddress, ...header, mutable: header.authority !== null, onChainHash };
 }
@@ -350,7 +376,7 @@ function attestationView(entry) {
   return view;
 }
 
-function contextFor(cfg) {
+export function contextFor(cfg) {
   return { fetchImpl: cfg.fetchImpl ?? fetch, rpcUrl: cfg.rpcUrl, timeoutMs: cfg.timeoutMs ?? 8000, elfHashMaxBytes: cfg.elfHashMaxBytes ?? ELF_HASH_MAX_BYTES };
 }
 

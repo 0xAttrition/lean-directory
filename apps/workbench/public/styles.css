@@ -251,3 +251,14 @@ body[data-phase="down"] .hero { padding-bottom: var(--space-20); }
 @media (max-width: 480px) {
   .nav-jump { display: none; }
 }
+
+/* ---------- token CA bar (9 Dec 2026), on every page ---------- */
+.ca-bar { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: var(--space-2) var(--space-3); padding: var(--space-2) var(--space-4); font: 400 var(--text-13) / var(--text-lh-13) var(--font-sans); color: var(--color-accent-on-solid); background: var(--color-accent-solid); text-align: center; }
+.ca-bar b { font-weight: 600; }
+.ca-bar code { font: 500 var(--text-13) / var(--text-lh-13) var(--font-mono); user-select: all; overflow-wrap: anywhere; }
+.ca-bar span { opacity: .85; }
+
+/* the nav wraps on phones instead of widening the page */
+@media (max-width: 720px) {
+  .nav { flex-wrap: wrap; height: auto; min-height: var(--size-nav); column-gap: var(--space-4); row-gap: var(--space-2); padding-top: var(--space-3); padding-bottom: var(--space-3); }
+}

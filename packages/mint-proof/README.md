@@ -15,7 +15,7 @@ Trusted, not proven:
 - RPC node honesty at the reported slot (commitment `confirmed`). No signatures, bank hashes or Merkle proofs are checked.
 - That the Lean model matches the deployed SPL Token, Token-2022 and pump.fun programs (`applyMintTo`, `applySetTransferFee`, `applyAdminUpdate`, `applyBondingBuy` are models, not compiled SBF code).
 - Parity between the JS decoders and the Lean definitions (the JS is stricter in places: it also rejects a fee-sharing status byte above 1 and fixed-size extension payloads of the wrong length).
-- The pump.fun `SharingConfig` layout and PDA seeds, taken from pump.fun's published IDL and confirmed against three live accounts (see `docs/plan/tools-wave-1/PROBES-MINT.md`). The PDA itself is derived in JS (`src/pda.mjs`, SHA-256 via WebCrypto); Lean takes the expected address as an input.
+- The pump.fun `SharingConfig` layout and PDA seeds, taken from pump.fun's published IDL and confirmed against three live accounts (the probe notes are kept privately). The PDA itself is derived in JS (`src/pda.mjs`, SHA-256 via WebCrypto); Lean takes the expected address as an input.
 - Future program upgrades, holder concentration, liquidity, and anything else outside the inspected accounts.
 
 ## Account layouts
@@ -47,7 +47,7 @@ Decoded payloads and flags:
 | `6` | `DefaultAccountState` | 1 B (`0` uninitialized, `1` initialized, `2` frozen) | `default_account_state_frozen` |
 | `9` | `NonTransferable` | 0 B | `non_transferable` |
 | `12` | `PermanentDelegate` | 32 B delegate | `permanent_delegate_active` |
-| `14` | `TransferHook` | 32 B authority, 32 B program id | `transfer_hook_active` |
+| `14` | `TransferHook` | 32 B authority, 32 B program id | `transfer_hook_active`; `transfer_hook_authority_active` when an authority is set with no program yet |
 | `26` | `Pausable` | 32 B authority, 1 B paused | `mint_paused`, `pause_authority_active` |
 | other unknown | | | `unknown_token2022_extension` |
 

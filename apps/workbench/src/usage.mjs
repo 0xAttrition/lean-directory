@@ -4,7 +4,7 @@
 
 /** Collapse a path to its route template plus the one variable part worth counting. */
 export function routeOf(path) {
-  const m = path.match(/^\/v1\/(tools|mint|programs)\/([^/]+)(\/[^/]+)?$/);
+  const m = path.match(/^\/v1\/(tools|mint|programs|verify)\/([^/]+)(\/[^/]+)?$/);
   if (m) return { route: `/v1/${m[1]}/:id${m[3] ?? ''}`, detail: decodeURIComponent(m[2]).slice(0, 64) };
   const study = path.match(/^\/(studies|case-studies)\/([a-z0-9-]+)\/?$/);
   if (study) return { route: `/${study[1]}/:slug`, detail: study[2] };

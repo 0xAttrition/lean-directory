@@ -251,6 +251,15 @@ test('decoders: revoked (all-zero) authorities decode to null and raise no activ
   assert.equal(r.extensionScanStatus, 'flagged', 'type-level classification mirrors isDangerousExtensionType');
 });
 
+test('decoders: a transfer-hook authority with no hook program yet is flagged (it can add one later)', () => {
+  const hook = new Uint8Array(64);
+  hook.fill(0x21, 0, 32);
+  const buf = buildToken2022MintWithTlv({ entries: [{ type: 14, payload: hook }] });
+  const r = buildMintReport({ address: MINT, programId: TOKEN_2022_PROGRAM_ID, data: buf });
+  assert.equal(r.extensions.transferHook.programId, null);
+  assert.deepEqual(r.flags.map((f) => f.id), ['transfer_hook_authority_active']);
+});
+
 // ---------- Transfer fee maths (mirror of MintProof.TransferFee) ----------
 
 test('calculateTransferFee matches Token-2022 calculate_fee vectors (ceil, cap, zero cases)', () => {

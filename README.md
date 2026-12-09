@@ -1,5 +1,7 @@
 # Lean Directory
 
+[![Lean Directory verify](https://github.com/kaylum54/lean-directory/actions/workflows/verify.yml/badge.svg)](https://github.com/kaylum54/lean-directory/actions/workflows/verify.yml)
+
 The permissionless API for Lean on Solana. Lean Directory lists Lean 4 formal-verification tools for Solana and serves them as JSON at [lean.directory](https://lean.directory). Eight core libraries live in this repository and are built and kernel-checked on every commit. Other Lean projects for Solana are indexed from GitHub. The same API runs live checks on mints, deployed programs and unsigned transactions, and an MCP server exposes all of it to agents.
 
 No API key, no sign-up. Anyone can add a tool with a pull request: see [Add a tool](#add-a-tool).
@@ -26,18 +28,18 @@ cd leansvm-full && lake build
 
 | Tool | Where | What it checks | What it does not check |
 |---|---|---|---|
-| `prove` | `lean-solana prove <crate> --spec <slug>` | That your plain-Rust logic functions refine a Lean Directory spec (23 obligations: six VaultSpecs, two ShareMath, three AmmMath constant-product, eleven SPL Stake Pool and one SVM lamport transfer), or a statement the author writes with `--spec-file`. Charon and Aeneas translate the crate and the Lean kernel checks one refinement theorem per obligation | Anchor glue, Borsh decoding, CPI, the sBPF compiler. Charon, Aeneas and the Lean kernel are trusted. The Aeneas Lean library needs Mathlib; the core libraries do not |
+| `prove` | `lean-solana prove <crate> --spec <slug>` | That functions in your plain-Rust logic crate return what a Lean Directory spec says they return, and never panic. 23 specs are offered (vault, escrow, timelock, share and AMM rounding, SPL Stake Pool fees, one lamport transfer), or you write your own statement with `--spec-file`. Charon and Aeneas translate the Rust into Lean and the Lean kernel checks each proof | Your Anchor handlers, account loading, Borsh decoding, CPI calls and the compiler to sBPF. You trust Charon, Aeneas and the Lean kernel. The Aeneas Lean library needs Mathlib; the core libraries do not |
 | Program badge | `GET /v1/programs/:programId` and `/badge.svg` | OtterSec verified-build status, the live ProgramData hash and upgrade authority, and whether a CI-reproduced attestation matches the deployed bytecode | The link from source to proof is checked by CI, not proven. A self-attested or unbound record never shows green |
-| Transaction firewall | `lean-solana firewall`, `POST /v1/firewall/check`, MCP `check_transaction` | Decodes a legacy or v0 transaction and checks its top-level instructions against a policy. The policy evaluator's rules are proven in `AgentGuard.Firewall` | CPI inner instructions. Signer balance, `debitBounds` and lookup-table contents are trusted as the caller gives them |
+| Transaction firewall | `lean-solana firewall`, `POST /v1/firewall/check`, MCP `check_transaction` | Decodes a legacy or v0 transaction and checks its top-level instructions against a policy. The lamport, rent-floor, authority, nonce and allowlist rules are proven in `AgentGuard.Firewall`; token caps per mint, the fee cap and the Allocate/Assign check are tested JS, not proven | CPI inner instructions. Signer balance, `debitBounds` and lookup-table contents are trusted as the caller gives them |
 | Live mint check | `lean-solana mint`, `GET /v1/mint/:address`, MCP `check_mint` | SPL Token and Token-2022 mint facts, extension and fee-config flags, computed by a JS mirror of MintProof from the RPC node's answer | The live answer is not kernel-checked unless you compile the `includeLean=1` certificate. The RPC node is trusted |
 | Share and AMM maths | `@leansvm/share-math`, `@leansvm/amm-math` | Vault share rounding and the first-depositor bound; constant-product and CLMM rounding pinned to Raydium sources at recorded commits | That a deployed program uses these formulas |
 | MCP server | `POST /mcp` (Streamable HTTP), `lean-solana mcp` (stdio) | Eight tools over the registry and the three live checks above, each description ending with its trust limit | Same limits as the tools it calls |
 
-There are 0 attested programs today. `registry/programs.index.json` lists every submitted program: an entry with a CI record has `ciReproduced: true`, and a submission CI has not reproduced (`record: null`) is listed with `ciReproduced: false` and never raises a status. Only `ciReproduced: true` entries count toward `stats.attestedPrograms`. To submit one, see [`registry/CONTRIBUTING-PROGRAM.md`](./registry/CONTRIBUTING-PROGRAM.md).
+There are 0 CI-attested programs today (`stats.attestedPrograms` in `registry/programs.index.json`). The `/programs` page is a separate list: it shows the 3 programs in `registry/deployed-programs.json` (the Stake program and two tournament-checker programs), each read from mainnet and compared with a published hash. Those are not CI attestations and do not count toward `attestedPrograms`. `registry/programs.index.json` lists every submitted program: an entry with a CI record has `ciReproduced: true`, and a submission CI has not reproduced (`record: null`) is listed with `ciReproduced: false` and never raises a status. Only `ciReproduced: true` entries count toward `stats.attestedPrograms`. To submit one, see [`registry/CONTRIBUTING-PROGRAM.md`](./registry/CONTRIBUTING-PROGRAM.md).
 
 ## API (CORS-open)
 
-Base URL `https://lean.directory`. Defined in `apps/workbench/src/worker.mjs`.
+Base URL `https://lean.directory`. Routes are in `apps/workbench/src/worker.mjs`; the page renderers and live-check handlers it calls are in the other files in `apps/workbench/src`. The live site can differ from `main` between releases; `GET /v1` returns `generatedAt` and `stats` for the registry it serves.
 
 | Endpoint | Returns |
 |---|---|
@@ -52,11 +54,15 @@ Base URL `https://lean.directory`. Defined in `apps/workbench/src/worker.mjs`.
 | `GET /v1/programs` | Submitted program attestations, each with `ciReproduced` true or false |
 | `GET /v1/programs/:programId` | Program status, verified-build evidence, upgrade authority and attestation binding |
 | `GET /v1/programs/:programId/badge.svg` | Status badge naming the proven scope and whether the program is upgradeable |
+| `GET /v1/verify/:programId?cluster=` | The `lean-solana verify` report for any deployed program (`cluster` is `mainnet-beta`, the default, or `devnet`): deployed bytes with `elfSha256` and `solanaVerifyHash`, who can change them, OtterSec and registry build matches, machine-checked facts by level, and what is not checked. Cached 600 s only when every read answered; `400` for a bad id or cluster, `503` when the chain cannot be read |
+| `GET /v1/statements` | Open statements about deployed programs, each pinned to a program id and the sha256 of its ELF, with its level (tested against deployed bytes, proved about the model, or open) |
 | `GET /v1/status` | Whether each live dependency passed the external monitor's last check, and when. A check that has not run recently is `stale`, never up |
 | `POST /v1/firewall/check` | Firewall verdict `no_top_level_violation` or `block`, per-instruction flags and violations. No RPC |
 | `POST /mcp` | MCP Streamable HTTP (stateless). `OPTIONS /mcp` answers the browser preflight |
 
 The site also serves `GET /api/health`, `GET /api/packages`, the legacy `GET /api/inspect?mint=` (same handler as `/v1/mint`) and four `POST /api/*` demo routes. Request bodies are capped as they stream: 64 KB for API routes and 128 KB for `/mcp`. See [`docs/CONTRACTS.md`](./docs/CONTRACTS.md).
+
+The site also has pages at `/programs`, `/statements`, `/studies/` and `/tools/<slug>`.
 
 Counts (tools, theorems, Lean files, attested programs) are computed by `scripts/build-registry.mjs`. Read them from `GET /v1` (`stats`) or `registry/index.json`.
 
@@ -68,6 +74,7 @@ The CLI is `lean-solana` (`packages/cli`). It carries a copy of the registry, so
 npx lean-solana init svm-model --dir ./my-svm-proof   # scaffold a starter (template defaults to full)
 npx lean-solana list                                  # every tool (flags: --tier, --category, --json)
 npx lean-solana verify borsh-lean                     # a tool's kernel check
+npx lean-solana verify <programId>                    # any deployed program: bytes, upgrade route, builds, what is checked
 npx lean-solana diff vault-specs --from 0.1.0 --to 0.2.0
 npx lean-solana mint <mint-address>                   # live mint facts over RPC (--rpc <url> overrides the public endpoint)
 npx lean-solana program <programId>                   # program status (SOLANA_RPC_URL overrides the public endpoint)
@@ -76,18 +83,22 @@ npx lean-solana prove ./crate --spec share-math       # refinement check (needs 
 npx -y lean-solana mcp                                # MCP over stdio
 ```
 
+`verify <programId>` takes `--cluster mainnet-beta|devnet` and `--json`, and reads `SOLANA_RPC_URL` (point it at the chosen cluster) and `OTTERSEC_VERIFY_API_URL`. It exits 0 with a report, 2 when the deployed bytes do not match a hash our registry or OtterSec publishes for the program (so CI can fail on it), and 1 on bad input or an RPC error. A closed or missing program is still a report. If an argument is both a registry slug and a valid program ID, the slug wins.
+
 `init` also takes `--name`, `--force`, `--json` and `--api https://lean.directory` (fetch the starter from the live API instead of the bundled registry).
 
 From a checkout, run the same commands with `node packages/cli/bin/leansvm.mjs`. `node packages/cli/pack.mjs` builds the npm package into `packages/cli/npm/`; a test packs it, extracts it outside the repo and runs each subcommand from there.
 
 ## Core packages (`tier: "core"`)
 
+The `@leansvm/*` packages are not published to npm. Use them from a checkout, as a Lake dependency (`lean-solana init` writes the `[[require]]` block), or through the `lean-solana` CLI.
+
 Each library has a `lean-toolchain` pinned to `leanprover/lean4:v4.36.0`, no Mathlib dependency, and passes the repo's `sorry` and custom `axiom` scan. `npm run build:registry` runs `lake build` and `#print axioms` on every public theorem and records the result in `registry/index.json`. The build fails if any theorem uses an axiom other than `Classical.choice`, `Quot.sound` and `propext`, so `native_decide` is not accepted.
 
 | Package | Lean files | Theorems | Tests | Purpose |
 |---|---|---|---|---|
 | [`@leansvm/svm-model`](./packages/svm-model/README.md) | 4 | 24 | 17 | Account model, rent formula (`0B = 890,880`, `82B = 1,461,600`), owner/signer/writable/executable guards, CPI privilege non-escalation, multi-instruction lamport conservation |
-| [`@leansvm/borsh-lean`](./packages/borsh-lean/README.md) | 3 | 25 | 16 | Borsh little-endian `u8/u16/u32/u64/Bool` roundtrips, 36-byte SPL `COption<Pubkey>`, Anchor 8-byte discriminators, bounded `BorshVec` |
+| [`@leansvm/borsh-lean`](./packages/borsh-lean/README.md) | 6 | 36 | 23 | Borsh little-endian `u8/u16/u32/u64/Bool` roundtrips, 36-byte SPL `COption<Pubkey>`, Anchor 8-byte discriminators, bounded `BorshVec`, the ProgramData header and the ELF64 extent behind `lean-solana verify` |
 | [`@leansvm/mint-proof`](./packages/mint-proof/README.md) | 6 | 37 | 59 | SPL Mint (82 bytes), Token-2022 TLV extensions and transfer-fee schedules, pump.fun bonding curve and `FeeSharingConfig` decoders, live mint check |
 | [`@leansvm/vault-specs`](./packages/vault-specs/README.md) | 6 | 28 | 20 | TokenVault, FeeSplitter, Escrow, TimeLockVault, multi-step traces, Anchor `// @lean-theorem` audit, reference `rust-core`, 6 exploit mutations |
 | [`@leansvm/agent-guard`](./packages/agent-guard/README.md) | 8 | 46 | 64 | MoneyMath, Slippage, Lease, Transaction, Reconciliation, WireFormat and Firewall proofs, static JS/TS money-bug scanner, transaction firewall |
@@ -97,13 +108,13 @@ Each library has a `lean-toolchain` pinned to `leanprover/lean4:v4.36.0`, no Mat
 | [`@leansvm/prove`](./packages/prove/README.md) | none | none | 237 | `lean-solana prove` and `audit-annotations` |
 | [`@leansvm/mcp`](./packages/mcp/README.md) | none | none | 45 | MCP tool table, HTTP and stdio transports |
 | [`lean-solana`](./packages/cli/package.json) | none | none | 12 | The CLI and its npm pack |
-| [`apps/workbench`](./apps/workbench) | none | none | 133 | Cloudflare Worker (API, `/mcp` and site), configured by `wrangler.jsonc` |
+| [`apps/workbench`](./apps/workbench) | none | none | 146 | Cloudflare Worker (API, `/mcp` and site), configured by `wrangler.jsonc` |
 
-Lean file and theorem totals for the eight libraries: 41 files, 213 theorems. Lean counts come from `scripts/build-registry.mjs`; test counts come from `node --test` in each package during `npm test`. The `mint-proof` total includes 1 live mainnet test and the `prove` total includes 34 live pipeline tests; they are skipped unless `MINT_PROOF_LIVE=1` or `LEANSVM_PROVE_LIVE=1` is set. `scripts/test/registry.test.mjs` adds 11 registry tests.
+Lean file and theorem totals for the eight libraries: 44 files, 224 theorems. Lean counts come from `scripts/build-registry.mjs`; test counts come from `node --test` in each package during `npm test`. The `mint-proof` total includes 1 live mainnet test and the `prove` total includes 34 live pipeline tests; they are skipped unless `MINT_PROOF_LIVE=1` or `LEANSVM_PROVE_LIVE=1` is set. `scripts/test` adds 55 tests (11 of them registry tests).
 
 ## Ecosystem index (`tier: "ecosystem"`)
 
-External GitHub projects listed in `registry/ecosystem.json` with `verification.status: "indexed-external"`. They are not built or audited here. Details in [`docs/ECOSYSTEM-TOOLS.md`](./docs/ECOSYSTEM-TOOLS.md), live list at `/v1/tools?tier=ecosystem`.
+External GitHub projects listed in `registry/ecosystem.json` with `verification.status: "indexed-external"`. They are not built or audited here. Details in [`docs/ECOSYSTEM-TOOLS.md`](./docs/ECOSYSTEM-TOOLS.md), live list at `/v1/tools?tier=ecosystem` (31 listings on 9 Dec 2026). Examples:
 
 - Solana runtime and clients: `solana-foundation/leanprover-solanalib`, `QEDGen/qedsvm`, `MidTermDev/lean-Solana-client`, `MidTermDev/lean-solana-kit`, `dennj/solana-lean`
 - Rust-to-Lean pipelines: `AeneasVerif/aeneas`, `AeneasVerif/charon`, `Certora/lusterna`, `QEDGen/solana-skills`
@@ -111,7 +122,7 @@ External GitHub projects listed in `registry/ecosystem.json` with `verification.
 
 ## Add a tool
 
-Lean Directory is permissionless: tools are added by pull request, and CI checks every one.
+Lean Directory is permissionless: tools are added by pull request. CI validates every `registry/ecosystem.json` entry and rebuilds the index, the Verify listing workflow builds the listed repository and runs an axiom audit (a result in the run summary, not a change to the listing), and a maintainer reviews each pull request.
 
 - **Ecosystem listing:** your Lean project stays in your own repository. Add one entry to `registry/ecosystem.json`. About 10 minutes.
 - **Core library:** the library lives in `packages/<slug>` and every public theorem is kernel-checked on every build.

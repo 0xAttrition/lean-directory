@@ -7,6 +7,21 @@ import { tmpdir, homedir } from 'node:os';
 import { join, resolve, delimiter } from 'node:path';
 import { REGISTRY } from '../../../registry/index.mjs';
 import { VALID_TEMPLATES } from '../../../registry/templates.mjs';
+import { fakeChain, upgradeable, TOURNAMENT, TOURNAMENT_PD, TOURNAMENT_ELF } from '../../../apps/workbench/test/fake-chain.mjs';
+
+/** Serve a fakeChain over HTTP for the CLI child: RPC at /, OtterSec /status/:id. Returns { url, close }. */
+async function serveChain(chain) {
+  const server = createServer(async (req, res) => {
+    let body = '';
+    for await (const c of req) body += c;
+    const r = await chain.fetchImpl(`http://x${req.url}`, { method: req.method, body: body || undefined }).catch(() => new Response('', { status: 502 }));
+    res.writeHead(r.status, { 'content-type': 'application/json' });
+    res.end(await r.text());
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${server.address().port}`;
+  return { env: { SOLANA_RPC_URL: `${url}/`, OTTERSEC_VERIFY_API_URL: url }, close: () => server.close() };
+}
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..');
 const CLI = resolve(import.meta.dirname, '..', 'bin', 'leansvm.mjs');
@@ -28,8 +43,8 @@ const runCli = (args, { cli = CLI, cwd, input } = {}) =>
   spawnSync(process.execPath, [cli, ...args], { cwd, env: ENV, encoding: 'utf8', input });
 
 // For tests that serve HTTP from this process: spawnSync would block the server.
-const runCliAsync = (args) => new Promise((done) => {
-  const child = spawn(process.execPath, [CLI, ...args], { env: ENV });
+const runCliAsync = (args, env = {}) => new Promise((done) => {
+  const child = spawn(process.execPath, [CLI, ...args], { env: { ...ENV, ...env } });
   let stdout = '', stderr = '';
   child.stdout.on('data', (d) => { stdout += d; });
   child.stderr.on('data', (d) => { stderr += d; });
@@ -219,6 +234,82 @@ describe('@leansvm/cli (leansvm / lean-solana)', () => {
     }
   });
 
+describe('verify <programId>', () => {
+    it('prints the human report (exit 0) and --json gives the same report', async () => {
+      const chain = await serveChain(fakeChain({ accounts: upgradeable(TOURNAMENT, TOURNAMENT_PD) }));
+      try {
+        const human = await runCliAsync(['verify', TOURNAMENT], chain.env);
+        assert.equal(human.status, 0, human.stderr);
+        const order = ['on mainnet-beta', 'Who can change it', 'Deployed bytes', 'Matches a published build?', 'Machine-checked', 'Not checked', 'Read at slot'];
+        const at = order.map((h) => human.stdout.indexOf(h));
+        assert.ok(at.every((i, k) => i >= 0 && (k === 0 || i > at[k - 1])), `sections in order: ${at}`);
+        assert.ok(human.stdout.split(/\r?\n/).every((l) => l.length <= 100));
+        assert.ok(!human.stdout.includes(String.fromCharCode(27)), 'no colour when stdout is not a TTY');
+        assert.match(human.stdout, /Our registry: Yes\./);
+        const json = await runCliAsync(['verify', '--json', TOURNAMENT], chain.env);
+        assert.equal(json.status, 0, json.stderr);
+        const r = JSON.parse(json.stdout);
+        assert.equal(r.schema, 1);
+        assert.equal(r.builds.registry.match, true);
+        assert.equal(r.upgrade.canUpgrade, 'no');
+        // The fake OtterSec shares the fake RPC's host, so check the RPC source entry itself.
+        assert.ok(!r.sources.includes(chain.env.SOLANA_RPC_URL) && r.sources.includes('SOLANA_RPC_URL (private endpoint, not shown)'));
+      } finally {
+        chain.close();
+      }
+    });
+
+    it('exits 2 when the deployed bytes do not match the published hash', async () => {
+      const elf = Uint8Array.from(TOURNAMENT_ELF);
+      elf[64] ^= 1;
+      const chain = await serveChain(fakeChain({ accounts: upgradeable(TOURNAMENT, TOURNAMENT_PD, { elf }) }));
+      try {
+        const r = await runCliAsync(['verify', TOURNAMENT, '--json'], chain.env);
+        assert.equal(r.status, 2, r.stderr);
+        assert.equal(JSON.parse(r.stdout).builds.registry.match, false);
+      } finally {
+        chain.close();
+      }
+    });
+
+    it('exits 1 on a bad id, a bad cluster or an RPC error, and a missing program is still a report', async () => {
+      for (const [args, re] of [
+        [['verify', 'not-a-program'], /Unknown tool "not-a-program", and it is not a valid program ID/],
+        [['verify', TOURNAMENT, '--cluster', 'testnet'], /cluster must be one of mainnet-beta, devnet/],
+        [['verify', TOURNAMENT, '--cluster'], /--cluster needs mainnet-beta or devnet/],
+        [['verify', TOURNAMENT, TOURNAMENT], /exactly one/],
+      ]) {
+        const r = runCli(args);
+        assert.equal(r.status, 1, args.join(' '));
+        assert.match(r.stderr, re);
+      }
+      const down = await serveChain(fakeChain({ fail: 429 }));
+      try {
+        const r = await runCliAsync(['verify', TOURNAMENT], down.env);
+        assert.equal(r.status, 1);
+        assert.match(r.stderr, /Could not read the program: rpc http 429\./);
+        assert.ok(!r.stderr.includes(down.env.SOLANA_RPC_URL));
+      } finally {
+        down.close();
+      }
+      const empty = await serveChain(fakeChain());
+      try {
+        const r = await runCliAsync(['verify', TOURNAMENT, '--json'], empty.env);
+        assert.equal(r.status, 0, r.stderr);
+        assert.equal(JSON.parse(r.stdout).state, 'not-found');
+      } finally {
+        empty.close();
+      }
+    });
+
+    it('a registry slug keeps the tool receipt path', () => {
+      const r = runCli(['verify', 'svm-model', '--json']);
+      assert.equal(r.status, 0, r.stderr);
+      assert.deepEqual(Object.keys(JSON.parse(r.stdout)), ['slug', 'version', 'verification']);
+      assert.match(runCli(['verify', 'svm-model', '--cluster', 'devnet']).stderr, /unknown option --cluster/);
+    });
+  });
+
   it('npm pack output, extracted outside the repo, runs list, verify, firewall, mint, program, mcp and prove', () => {
     const pack = spawnSync(process.execPath, [join(ROOT, 'packages/cli/pack.mjs')], { encoding: 'utf8' });
     assert.equal(pack.status, 0, pack.stderr);
@@ -262,13 +353,16 @@ describe('@leansvm/cli (leansvm / lean-solana)', () => {
       const mint = run(['mint', 'not-a-mint', '--json']);
       assert.equal(mint.status, 1);
       assert.equal(JSON.parse(mint.stdout).errorCode, 'INVALID_ADDRESS');
+      const verifyId = run(['verify', TOURNAMENT, '--cluster', 'testnet']);
+      assert.equal(verifyId.status, 1);
+      assert.match(verifyId.stderr, /cluster must be one of/);
       const program = run(['program', 'not-a-program']);
       assert.equal(program.status, 1);
       assert.equal(JSON.parse(program.stdout).ok, false);
 
       const mcp = run(['mcp'], `${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' })}\n`);
       assert.equal(mcp.status, 0, mcp.stderr);
-      assert.equal(JSON.parse(mcp.stdout.trim()).result.tools.length, 8);
+      assert.equal(JSON.parse(mcp.stdout.trim()).result.tools.length, 9);
 
       // prove resolves its spec sources inside the package: every annotation in the reference Anchor programs resolves.
       const audit = run(['audit-annotations', join(ROOT, 'packages/vault-specs/anchor'), '--json']);

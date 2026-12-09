@@ -3,6 +3,7 @@
 import { REGISTRY } from '../../../registry/index.mjs';
 import { VALID_TEMPLATES, buildStarterProject, buildToolDiff } from '../../../registry/templates.mjs';
 import { getProgramStatus, revalidateStatus } from '../../../registry/programs-client.mjs';
+import { verifyProgram, verifyInputError, CLUSTERS, UpstreamError } from '../../../registry/verify.mjs';
 import { inspectLiveMint, DEFAULT_RPC_URL } from '../../mint-proof/src/index.mjs';
 import { evaluateTxFirewall, FIREWALL_LIMITS, FIREWALL_DEFAULT_POLICY } from '../../agent-guard/src/index.mjs';
 
@@ -16,6 +17,14 @@ const POLICY_BOOLS = Object.keys(FIREWALL_DEFAULT_POLICY).filter((k) => typeof F
 const POLICY = obj({
   maxTotalOutflowLamports: U64,
   minRentFloorLamports: U64,
+  maxFeeLamports: U64,
+  tokenOutflowCaps: {
+    type: 'object',
+    maxProperties: FIREWALL_LIMITS.maxTokenOutflowCaps,
+    propertyNames: ADDRESS,
+    additionalProperties: U64,
+    description: 'Mint address -> cap in base units of that mint. A token outflow from a protected account in a mint not listed here blocks.',
+  },
   allowedPrograms: { type: 'array', maxItems: FIREWALL_LIMITS.maxAllowedPrograms, items: ADDRESS },
   ...Object.fromEntries(POLICY_BOOLS.map((k) => [k, { type: 'boolean' }])),
   // Always on in the firewall; accepted only as true.
@@ -191,10 +200,41 @@ export const TOOLS = [
     },
   },
   {
+    name: 'verify_program',
+    title: 'Verify any deployed program',
+    description:
+      'Report what is deployed at any Solana program ID: the exact ELF bytes and two hashes, who can change them, whether an OtterSec verified build or a hash in the Lean Directory registry matches, what is machine-checked about those bytes and at what level, and what is not checked. It trusts the RPC node for chain data, and nothing in it is a safety claim.',
+    inputSchema: obj({ programId: ADDRESS, cluster: { type: 'string', enum: CLUSTERS } }, ['programId']),
+    async run({ programId, cluster = 'mainnet-beta' }, ctx) {
+      const bad = verifyInputError({ programId, cluster });
+      if (bad) return fail({ ok: false, error: bad }, bad);
+      // The configured RPC and provider serve the configured cluster; any other cluster uses the public endpoints.
+      const home = cluster === (ctx.env.SOLANA_CLUSTER || 'mainnet-beta');
+      let report;
+      try {
+        report = await verifyProgram({
+          programId, cluster, fetchImpl: ctx.fetchImpl,
+          rpcUrl: home ? ctx.rpcUrl : undefined,
+          providerUrl: home ? ctx.env.OTTERSEC_VERIFY_API_URL : undefined,
+        });
+      } catch (err) {
+        const reason = err instanceof UpstreamError ? err.message : 'upstream request failed';
+        return fail({ ok: false, programId, errorCode: 'UPSTREAM_UNAVAILABLE', reason }, `verify_program could not read the chain: ${reason}.`);
+      }
+      const u = report.upgrade;
+      // Open obligations are not checks; each level and any stale or unread byte binding stays visible.
+      const done = report.checked.filter((c) => c.level !== 'open');
+      const levels = [...new Set(done.map((c) => c.level))].map((l) => `${done.filter((c) => c.level === l).length} ${l}`).join(', ');
+      const unbound = done.filter((c) => c.stale !== false).length;
+      const facts = `${done.length} machine-checked fact(s)${levels ? ` (${levels})` : ''}, ${report.checked.length - done.length} open${unbound ? `; ${unbound} of the checked facts are stale or not bound to these bytes` : ''}`;
+      return ok(report, `Program ${programId} on ${cluster}: ${u.route} elfSha256 ${report.bytes.elfSha256 ?? 'none'}. ${facts}; not checked: ${report.notChecked[0]}`);
+    },
+  },
+  {
     name: 'check_transaction',
     title: 'Firewall-check an unsigned transaction',
     description:
-      'Decode a serialized Solana transaction (legacy or v0) and check its top-level instructions against a policy: lamport outflow cap, rent floor, program allowlist, authority changes, upgrades, approvals and durable nonces. CPI inner instructions are not simulated and address lookup tables are never fetched over RPC (pass them in addressLookupTables), so prefer the local stdio server for transactions you have not signed.',
+      'Decode a serialized Solana transaction (legacy or v0) and check its top-level instructions against a policy: lamport outflow cap, rent floor, program allowlist, authority changes, upgrades, approvals and durable nonces (rules proved in Lean), plus JS-only checks that are tested but not proved: token outflows capped per mint in base units (policy.tokenOutflowCaps; by default any token outflow from a protected account blocks, and plain Transfer/Approve always block because they name no mint), a fee cap (policy.maxFeeLamports, default 0.01 SOL), and Allocate/Assign on a protected account. With no signer given every signer is protected. CPI inner instructions are not simulated, so an allowed program can still move tokens or lamports through a CPI, and address lookup tables are never fetched over RPC (pass them in addressLookupTables), so prefer the local stdio server for transactions you have not signed.',
     inputSchema: obj(
       {
         transaction: { type: 'string', minLength: 1, maxLength: FIREWALL_LIMITS.maxHexChars },

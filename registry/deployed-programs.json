@@ -1,0 +1,105 @@
+{
+  "about": "Deployed Solana programs with Lean work behind them. The page reads each program from mainnet on every visit (cached 10 minutes) and compares the deployed bytes with a published hash. 'snapshot' is the last read made by hand, shown only when mainnet cannot be read. A checked entry with a 'level' is reported by lean-solana verify at that level; an entry with empty text adds its link to the entry before it.",
+  "programs": [
+    {
+      "id": "Stake11111111111111111111111111111111111111",
+      "name": "Stake program",
+      "owner": "Solana core (Anza)",
+      "what": "Solana's stake program, which holds every staked SOL. A core BPF program since slot 443,232,000.",
+      "elfBytes": 212056,
+      "sha256": "3d2d39c596ce8be2d47816b4ee5db9fc759d80fde54b08c930ad0b6daed64c2c",
+      "hashSource": {
+        "label": "lean-stake-model CONTRACT.md",
+        "href": "https://github.com/kaylum54/lean-stake-model/blob/main/CONTRACT.md"
+      },
+      "statements": true,
+      "checked": [
+        {
+          "text": "Proved in Lean (theorem deactivate_run, 9 Dec 2026): Asymmetric Research's lean-svm model of the Solana VM, running these deployed bytes on one Deactivate input, exits normally after 8,966 steps and 160 syscalls. Its registers and its 20,924-byte serialized input region equal what lean-svm computes natively for the same run. An external check, not a Lean proof, ties the loaded program to the ELF. The kernel checked it in 55 seconds with only Lean's standard axioms. Lean Directory is not affiliated with Asymmetric Research.",
+          "href": "https://github.com/asymmetric-research/lean-svm",
+          "label": "lean-svm (the VM model used)",
+          "level": "proved about deployed bytes"
+        },
+        {
+          "text": "Lean model of the program, tested against these exact bytes and with model theorems checked by the kernel. See the open statements for counts and evidence.",
+          "href": "/statements"
+        },
+        {
+          "text": "Model, harness and results",
+          "href": "https://github.com/kaylum54/lean-stake-model"
+        }
+      ],
+      "notChecked": "No proof yet for all inputs. The first all-inputs target is open-wrong-program-id. Proving the model's theorems on the deployed bytes is a longer effort. The proof sources are not public yet.",
+      "snapshot": {
+        "slot": 479303854,
+        "upgradeAuthority": null,
+        "lastDeploySlot": 443232000,
+        "match": true,
+        "readAt": "9 Dec 2026"
+      },
+      "coreProgram": true
+    },
+    {
+      "id": "5LjGrzfzd7KDpnWUU2nSzJCN5mmjETu7C7APxEoGvPdF",
+      "name": "Tournament checker: disjoint Copeland, Slater and Banks sets",
+      "owner": "0xAttrition/solana-theorem",
+      "what": "Written in Lean and compiled with lean-svm --certify. Checks on chain that one 18-vertex tournament has disjoint Copeland, Slater and Banks sets.",
+      "elfBytes": 7224,
+      "sha256": "42550935e184008caca51e24cd604a2837730a749121c5304570cc21593b7758",
+      "hashSource": {
+        "label": "solana-theorem README",
+        "href": "https://github.com/0xAttrition/solana-theorem"
+      },
+      "listing": "solana-theorem",
+      "checked": [
+        {
+          "text": "That such a tournament exists is proved in Lean in a separate repository, with no proof that this program matches it.",
+          "href": "https://github.com/0xAttrition/triple-disjoint-tournament",
+          "level": "proved about a model"
+        }
+      ],
+      "notChecked": "No proof that the deployed program is equivalent to the Lean proofs. Its README says so.",
+      "snapshot": {
+        "slot": 479303855,
+        "upgradeAuthority": null,
+        "lastDeploySlot": 478662703,
+        "match": true,
+        "readAt": "9 Dec 2026"
+      },
+      "weRebuilt": false
+    },
+    {
+      "id": "7Lj8BRsQUJdHmGnGYWRLyi52Auu2QSJhr4xnHFt1JCDT",
+      "name": "Tournament checker: four- and five-way splits",
+      "owner": "0xAttrition/solana-theorem",
+      "what": "Written in Lean and compiled with lean-svm --certify. Checks on chain the four- and five-way disjoint splits at 177 and 204 vertices.",
+      "elfBytes": 17080,
+      "sha256": "a7fadbe2369188d0513dcab6ecd575beb43415d363a950cbb72cac7f041bfe0c",
+      "hashSource": {
+        "label": "solana-theorem README",
+        "href": "https://github.com/0xAttrition/solana-theorem"
+      },
+      "listing": "solana-theorem",
+      "checked": [
+        {
+          "text": "The block-to-vertex steps are proved in Lean in separate repositories.",
+          "href": "https://github.com/0xAttrition/four-way-disjoint-tournament",
+          "level": "proved about a model"
+        },
+        {
+          "text": "",
+          "href": "https://github.com/0xAttrition/five-way-disjoint-tournament"
+        }
+      ],
+      "notChecked": "No proof that the deployed program is equivalent to the Lean proofs. Its README says so.",
+      "snapshot": {
+        "slot": 479303856,
+        "upgradeAuthority": null,
+        "lastDeploySlot": 478689391,
+        "match": true,
+        "readAt": "9 Dec 2026"
+      },
+      "weRebuilt": false
+    }
+  ]
+}

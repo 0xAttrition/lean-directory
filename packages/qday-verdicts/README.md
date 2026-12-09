@@ -26,7 +26,7 @@ Two modelling choices. A frozen or empty token account is judged by its owner on
 
 ## What is not proved
 
-- That the fork matches mainnet validators, or that LiteSVM behaves like the real runtime.
+- That qday's local test chain (a LiteSVM copy of the account state) behaves like mainnet validators.
 - That the RPC data is true or complete.
 - Parsing: that account bytes are read into the right facts (is this address on-curve, which slots a multisig has, which routes a token account has). The proof starts from the facts.
 - That the attack runs: `attack` means "an ed25519 route exists". EXPOSED still needs the theft to be read back in the fork, and a failed attack is reported UNKNOWN.

@@ -56,7 +56,7 @@ test('the committed study pages match a fresh build', () => {
   assert.doesNotThrow(() => build({ check: true }));
 });
 
-// --assume-returns and --model (prover 0.5.3): a result proven under assumptions must carry them to the page.
+// --assume-returns and --model (prover 0.5.2): a result proven under assumptions must carry them to the page.
 const GIVEN = ', given 1 stated contract and 1 tested model listed under assumptions';
 const assumed = () => ({
   gitCommit: 'abcdef12', obligations: [{ function: 'sig::verify', status: 'proven', theorem: 'T' }],

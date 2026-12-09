@@ -26,7 +26,6 @@
   },
   "install": {
     "cli": "npx lean-solana init amm-math",
-    "npm": "npm i @leansvm/amm-math",
     "lakeRequire": "[[require]]\nname = \"amm-math\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/amm-math\"\nrev = \"v0.3.0\""
   },
   "changelog": [

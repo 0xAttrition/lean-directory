@@ -4,3 +4,7 @@ defaultTargets = ["BorshLean"]
 
 [[lean_lib]]
 name = "BorshLean"
+
+[[lean_exe]]
+name = "borsh-diff"
+root = "BorshDiff"

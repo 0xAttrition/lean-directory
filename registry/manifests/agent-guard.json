@@ -29,8 +29,7 @@
     "rpcRequired": false
   },
   "install": {
-    "cli": "npx @leansvm/agent-guard scan ./src",
-    "npm": "npm i @leansvm/agent-guard",
+    "cli": "npx lean-solana firewall <base64-tx>",
     "mcp": {
       "mcpServers": {
         "leansvm-guard": {

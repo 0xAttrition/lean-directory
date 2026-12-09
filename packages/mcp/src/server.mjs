@@ -2,14 +2,17 @@
 // Stateless: no Mcp-Session-Id is issued (sessions are optional in the spec), every POST stands alone,
 // and GET answers 405 because this server never opens an SSE stream.
 import { TOOLS, TOOL_BY_NAME, validateArgs, DEFAULT_RPC_URL } from './tools.mjs';
+// The npm package lean-solana (packages/cli) ships this server; server.json carries the same version.
+import CLI_PACKAGE from '../../cli/package.json' with { type: 'json' };
 
 export const SUPPORTED_PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 export const LATEST_PROTOCOL_VERSION = SUPPORTED_PROTOCOL_VERSIONS[0];
 // Spec: with no header and no other way to know, assume 2025-03-26.
 const DEFAULT_HEADER_VERSION = '2025-03-26';
 export const MAX_MESSAGE_BYTES = 128 * 1024;
-const MAX_BATCH = 16;
-export const SERVER_INFO = { name: 'lean-directory', title: 'Lean Directory', version: '0.1.0' };
+// Half the upstream budget's 8 concurrent slots, so one batch cannot take them all.
+const MAX_BATCH = 4;
+export const SERVER_INFO = { name: 'lean-directory', title: 'Lean Directory', version: CLI_PACKAGE.version };
 const INSTRUCTIONS =
   'Registry and inspection tools for Lean 4 proofs about Solana. Each tool description states what it trusts; repeat those limits when you report results.';
 

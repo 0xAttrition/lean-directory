@@ -27,7 +27,7 @@
     "rpcRequired": false
   },
   "install": {
-    "cli": "npx lean-solana init qday-verdicts",
+    "cli": "git clone https://github.com/kaylum54/lean-directory && cd lean-directory/packages/qday-verdicts && lake build",
     "lakeRequire": "[[require]]\nname = \"qday-verdicts\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/qday-verdicts\"\nrev = \"v0.5.2\""
   },
   "changelog": [
@@ -35,7 +35,7 @@
       "version": "0.1.0",
       "date": "2026-12-06",
       "breaking": false,
-      "changes": ["Initial release: verdict rule and 9 theorems from github.com/frozzhub/qday"],
+      "changes": ["Initial release: the verdict rule of github.com/frozzhub/qday and 11 theorems about it (9 main theorems and 2 helper lemmas)"],
       "migration": "Initial release."
     }
   ]

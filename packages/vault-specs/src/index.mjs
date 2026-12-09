@@ -113,11 +113,12 @@ export const VAULT_SPECS = Object.freeze([
     leanFile: "VaultSpecs/Escrow.lean",
     anchorFile: "anchor/escrow.rs",
     plainEnglish:
-      "Two-party atomic swap escrow enforcing single-use settlement, mutual exclusion with cancellation, and maker-only refunds.",
+      "Two-party atomic swap escrow: the taker must pay exactly the agreed amount to settle, settlement is single-use and exclusive with cancellation, and a maker cancel refunds both sides.",
     stateFields: Object.freeze([
       "maker",
       "taker",
       "makerDeposit",
+      "takerAmount",
       "takerDeposit",
       "settled",
       "cancelled",
@@ -125,22 +126,28 @@ export const VAULT_SPECS = Object.freeze([
     instructions: Object.freeze(["settle", "cancel"]),
     theorems: Object.freeze([
       Object.freeze({
-        name: "settle_conserves_value",
-        qualifiedName: "VaultSpecs.Escrow.settle_conserves_value",
-        summary: "Atomic settlement conserves combined maker and taker deposit value.",
-        anchorCheck: "to_maker = escrow.taker_deposit; to_taker = escrow.maker_deposit; deposits zeroed",
+        name: "settle_requires_agreed_payment",
+        qualifiedName: "VaultSpecs.Escrow.settle_requires_agreed_payment",
+        summary: "Settlement needs the taker's signature and takerDeposit + payment == takerAmount; the maker receives takerAmount and the taker the maker deposit.",
+        anchorCheck: "taker_deposit.checked_add(payment) == Some(taker_amount), else EscrowError::WrongPayment",
       }),
       Object.freeze({
-        name: "cancel_refunds_maker_only",
-        qualifiedName: "VaultSpecs.Escrow.cancel_refunds_maker_only",
-        summary: "Cancellation requires the maker signature, returns the full maker deposit, and pays 0 to the taker.",
-        anchorCheck: "require_keys_eq!(ctx.accounts.maker.key(), escrow.maker, EscrowError::UnauthorizedMaker)",
+        name: "settle_conserves_value",
+        qualifiedName: "VaultSpecs.Escrow.settle_conserves_value",
+        summary: "Escrow balances plus the taker's payment equal the remaining balances plus both payouts.",
+        anchorCheck: "to_maker = taker_deposit + payment; to_taker = maker_deposit; deposits zeroed",
+      }),
+      Object.freeze({
+        name: "cancel_refunds_both_parties",
+        qualifiedName: "VaultSpecs.Escrow.cancel_refunds_both_parties",
+        summary: "Cancellation requires the maker signature, refunds the maker deposit to the maker and any taker deposit to the taker, and leaves no deposit locked.",
+        anchorCheck: "refund_to_maker = maker_deposit; refund_to_taker = taker_deposit; both zeroed",
       }),
       Object.freeze({
         name: "cancel_conserves_value",
         qualifiedName: "VaultSpecs.Escrow.cancel_conserves_value",
-        summary: "Cancellation conserves value across remaining escrow fields and the maker refund.",
-        anchorCheck: "refund_to_maker = escrow.maker_deposit; escrow.maker_deposit = 0",
+        summary: "Cancellation conserves value across remaining escrow fields and both refunds.",
+        anchorCheck: "maker_deposit + taker_deposit = refund_to_maker + refund_to_taker",
       }),
       Object.freeze({
         name: "no_double_settle",
@@ -169,12 +176,13 @@ export const VAULT_SPECS = Object.freeze([
     leanFile: "VaultSpecs/TimeLockVault.lean",
     anchorFile: "anchor/timelock_vault.rs",
     plainEnglish:
-      "Slot-based token vesting and cliff unlock vault enforcing zero pre-cliff claims, beneficiary-only payouts, and linear vesting capped at total allocation.",
+      "Slot-based token vesting vault: linear vesting from startSlot to endSlot, zero claims before the cliff, beneficiary-only payouts, capped at total allocation.",
     stateFields: Object.freeze([
       "beneficiary",
       "authority",
       "totalAllocation",
       "claimed",
+      "startSlot",
       "cliffSlot",
       "endSlot",
     ]),
@@ -207,13 +215,25 @@ export const VAULT_SPECS = Object.freeze([
       Object.freeze({
         name: "full_vest_at_end_slot",
         qualifiedName: "VaultSpecs.TimeLockVault.full_vest_at_end_slot",
-        summary: "For any valid schedule (cliffSlot <= endSlot), reaching endSlot vests 100% of totalAllocation.",
-        anchorCheck: "require!(cliff_slot <= end_slot) and linear_vested returns total_allocation at end_slot",
+        summary: "For any valid schedule (startSlot < endSlot, cliffSlot <= endSlot), reaching endSlot vests 100% of totalAllocation.",
+        anchorCheck: "initialize rejects start_slot >= end_slot or cliff_slot > end_slot; linear_vested returns total_allocation at end_slot",
+      }),
+      Object.freeze({
+        name: "nothing_vests_before_start",
+        qualifiedName: "VaultSpecs.TimeLockVault.nothing_vests_before_start",
+        summary: "Nothing vests at or before startSlot, whatever the cliff or end slot.",
+        anchorCheck: "linear_vested returns 0 when current_slot <= start_slot",
+      }),
+      Object.freeze({
+        name: "vested_never_ahead_of_schedule",
+        qualifiedName: "VaultSpecs.TimeLockVault.vested_never_ahead_of_schedule",
+        summary: "vestedAt * (endSlot - startSlot) <= totalAllocation * (currentSlot - startSlot): vesting never runs ahead of the linear schedule from startSlot.",
+        anchorCheck: "linear_vested = total_allocation * (current_slot - start_slot) / (end_slot - start_slot)",
       }),
       Object.freeze({
         name: "claim_preserves_schedule",
         qualifiedName: "VaultSpecs.TimeLockVault.claim_preserves_schedule",
-        summary: "Claiming vested tokens leaves beneficiary, authority, totalAllocation, cliffSlot, and endSlot immutable.",
+        summary: "Claiming vested tokens leaves beneficiary, authority, totalAllocation, startSlot, cliffSlot, and endSlot immutable.",
         anchorCheck: "claim mutates only vault.claimed",
       }),
     ]),
@@ -336,21 +356,21 @@ export const VAULT_MUTATIONS = Object.freeze([
     label: "Skip Already-Settled Escrow Guard",
     plainEnglish:
       "Omits the `!e.settled` check in `settle`, letting the taker replay settlement against an already-settled escrow account.",
-    safeLine: "  if !e.settled && !e.cancelled && signer == e.taker then",
-    buggyLine: "  if !e.cancelled && signer == e.taker then",
+    safeLine: "  if !e.settled && !e.cancelled && signer == e.taker && e.takerDeposit + payment == e.takerAmount then",
+    buggyLine: "  if !e.cancelled && signer == e.taker && e.takerDeposit + payment == e.takerAmount then",
     brokenTheorem: "VaultSpecs.Escrow.no_double_settle",
     affectedTheorems: Object.freeze([
       "VaultSpecs.Escrow.no_double_settle",
     ]),
     mutationFile: "mutations/escrow_double_claim.lean",
     kernelError: [
-      "mutations/escrow_double_claim.lean:108:2: error: unsolved goals",
+      "mutations/escrow_double_claim.lean:132:2: error: unsolved goals",
       "case isTrue",
       "e : EscrowState",
       "s1 s2 : Pubkey",
+      "p1 p2 : Nat",
       "res : SettleResult",
-      "h✝ : (!e.cancelled && s1 == e.taker) = true",
-      "⊢ e.cancelled = false → ¬s2 = e.taker",
+      "h✝ : (!e.cancelled && s1 == e.taker && e.takerDeposit + p1 == e.takerAmount) = true",
     ].join("\n"),
     anchorImpact:
       "anchor/escrow.rs: removing `require!(!escrow.settled, EscrowError::AlreadySettled)` allows repeated settlement calls and double-claim replays if vault balance or CPI hooks remain active.",
@@ -373,7 +393,7 @@ export const VAULT_MUTATIONS = Object.freeze([
     ]),
     mutationFile: "mutations/early_cliff_drain.lean",
     kernelError: [
-      "mutations/early_cliff_drain.lean:73:48: error: unsolved goals",
+      "mutations/early_cliff_drain.lean:75:48: error: unsolved goals",
       "v : TimeLockState",
       "signer : Pubkey",
       "currentSlot amount : Nat",
@@ -408,6 +428,55 @@ export const VAULT_MUTATIONS = Object.freeze([
     ].join("\n"),
     anchorImpact:
       "anchor/fee_splitter.rs: omitting `splitter.creator.checked_add(creator_payout)` drops creator payouts to zero and breaks multi-round lamport accounting.",
+  }),
+  Object.freeze({
+    id: "escrow_short_payment",
+    contract: "Escrow",
+    label: "Settle Without the Agreed Payment",
+    plainEnglish:
+      "Drops the `e.takerDeposit + payment == e.takerAmount` check in `settle`, so the taker can take the maker deposit while paying less than the agreed amount, even 0.",
+    safeLine: "  if !e.settled && !e.cancelled && signer == e.taker && e.takerDeposit + payment == e.takerAmount then",
+    buggyLine: "  if !e.settled && !e.cancelled && signer == e.taker then",
+    brokenTheorem: "VaultSpecs.Escrow.settle_requires_agreed_payment",
+    affectedTheorems: Object.freeze([
+      "VaultSpecs.Escrow.settle_requires_agreed_payment",
+    ]),
+    mutationFile: "mutations/escrow_short_payment.lean",
+    kernelError: [
+      "mutations/escrow_short_payment.lean:77:22: error: Application type mismatch: The argument",
+      "  hcond.right",
+      "has type",
+      "  signer = e.taker",
+      "but is expected to have type",
+      "  e.takerDeposit + payment = e.takerAmount",
+    ].join("\n"),
+    anchorImpact:
+      "anchor/escrow.rs: settling without comparing the payment to `taker_amount` lets the taker receive the maker deposit for a short payment.",
+  }),
+  Object.freeze({
+    id: "timelock_vest_from_zero",
+    contract: "TimeLockVault",
+    label: "Vest From Slot 0 Instead of startSlot",
+    plainEnglish:
+      "Computes `totalAllocation * currentSlot / endSlot`, vesting from slot 0 instead of `startSlot`; at mainnet slot numbers most of the allocation is vested the moment the schedule starts.",
+    safeLine: "    (v.totalAllocation * (currentSlot - v.startSlot)) / (v.endSlot - v.startSlot)",
+    buggyLine: "    (v.totalAllocation * currentSlot) / v.endSlot",
+    brokenTheorem: "VaultSpecs.TimeLockVault.vested_never_ahead_of_schedule",
+    affectedTheorems: Object.freeze([
+      "VaultSpecs.TimeLockVault.vested_never_ahead_of_schedule",
+    ]),
+    mutationFile: "mutations/timelock_vest_from_zero.lean",
+    kernelError: [
+      "mutations/timelock_vest_from_zero.lean:154:8: error: Type mismatch",
+      "  Nat.div_mul_le_self ?m.50 ?m.51",
+      "has type",
+      "  ?m.50 / ?m.51 * ?m.51 ≤ ?m.50",
+      "but is expected to have type",
+      "  v.totalAllocation * currentSlot / v.endSlot * (v.endSlot - v.startSlot) ≤",
+      "    v.totalAllocation * (currentSlot - v.startSlot)",
+    ].join("\n"),
+    anchorImpact:
+      "anchor/timelock_vault.rs: dividing by `end_slot` instead of `end_slot - start_slot` releases about 83% of a one-year schedule at a one-day cliff at current mainnet slots.",
   }),
 ]);
 
@@ -475,6 +544,8 @@ function renderLeanSource(activeSet) {
   const doubleClaim = activeSet.has("escrow_double_claim");
   const earlyCliff = activeSet.has("early_cliff_drain");
   const zeroShare = activeSet.has("fee_splitter_zero_share");
+  const shortPay = activeSet.has("escrow_short_payment");
+  const vestFromZero = activeSet.has("timelock_vest_from_zero");
 
   const withdrawGuard = skipSigner
     ? "  -- BUG [skip_signer_check]: missing `signer == v.authority`\n  if !v.locked && amount <= v.balance then"
@@ -492,9 +563,15 @@ function renderLeanSource(activeSet) {
     ? "      -- BUG [fee_splitter_zero_share]: drops `creatorShare` payout\n      creator := s.creator"
     : "      creator := s.creator + creatorShare";
 
-  const settleGuard = doubleClaim
-    ? "  -- BUG [escrow_double_claim]: missing `!e.settled` replay guard\n  if !e.cancelled && signer == e.taker then"
-    : "  if !e.settled && !e.cancelled && signer == e.taker then";
+  const settleGuard = [
+    doubleClaim ? "  -- BUG [escrow_double_claim]: missing `!e.settled` replay guard" : null,
+    shortPay ? "  -- BUG [escrow_short_payment]: missing agreed-payment check" : null,
+    `  if ${doubleClaim ? "" : "!e.settled && "}!e.cancelled && signer == e.taker${shortPay ? "" : " && e.takerDeposit + payment == e.takerAmount"} then`,
+  ].filter(Boolean).join("\n");
+
+  const vestLine = vestFromZero
+    ? "    -- BUG [timelock_vest_from_zero]: vests from slot 0, not startSlot\n    (v.totalAllocation * currentSlot) / v.endSlot"
+    : "    (v.totalAllocation * (currentSlot - v.startSlot)) / (v.endSlot - v.startSlot)";
 
   const claimGuard = earlyCliff
     ? "  -- BUG [early_cliff_drain]: missing `currentSlot >= v.cliffSlot` cliff guard\n  if signer == v.beneficiary && v.claimed + amount <= linearVested v currentSlot then"
@@ -522,15 +599,23 @@ function renderLeanSource(activeSet) {
     "  else",
     "    none",
     "",
-    "def Escrow.settle (e : EscrowState) (signer : Pubkey) : Option SettleResult :=",
+    "def Escrow.settle (e : EscrowState) (signer : Pubkey) (payment : Nat) : Option SettleResult :=",
     settleGuard,
     "    some {",
     "      escrow := { e with makerDeposit := 0, takerDeposit := 0, settled := true }",
-    "      toMaker := e.takerDeposit",
+    "      toMaker := e.takerDeposit + payment",
     "      toTaker := e.makerDeposit",
     "    }",
     "  else",
     "    none",
+    "",
+    "def TimeLockVault.linearVested (v : TimeLockState) (currentSlot : Nat) : Nat :=",
+    "  if currentSlot ≤ v.startSlot then",
+    "    0",
+    "  else if v.endSlot ≤ currentSlot then",
+    "    v.totalAllocation",
+    "  else",
+    vestLine,
     "",
     "def TimeLockVault.claim (v : TimeLockState) (signer : Pubkey) (currentSlot amount : Nat) : Option ClaimResult :=",
     claimGuard,

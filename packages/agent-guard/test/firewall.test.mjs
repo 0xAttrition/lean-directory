@@ -403,10 +403,11 @@ test("WithdrawNonceAccount debits the nonce account; it counts if the nonce acco
 
 test("AdvanceNonceAccount at index 0 sets isDurableNonceTx and blocks with SetAuthority or Upgrade", () => {
   const permissive = { blockAuthorityChanges: false, blockProgramUpgrades: false };
-  for (const admin of [IX.tokenSetAuthority(), IX.upgrade(), IX.stakeAuthorize()]) {
+  const handover = IX.tokenSetAuthority(); // AccountOwner of NONCE, current owner ME
+  for (const admin of [handover, IX.upgrade(), IX.stakeAuthorize()]) {
     const r = evaluateTxFirewall({ transaction: tx([IX.advanceNonce(), admin]), ...RICH, policy: permissive });
     assert.equal(r.isDurableNonceTx, true);
-    assert.deepEqual(r.violations.map((v) => v.rule), ["nonceWithAdmin"]);
+    assert.deepEqual(r.violations.map((v) => v.rule), admin === handover ? ["nonceWithAdmin", "tokenOutflow"] : ["nonceWithAdmin"]);
     assert.equal(r.violations[0].theorem, "AgentGuard.Firewall.durable_nonce_with_admin_blocked");
   }
   const later = evaluateTxFirewall({ transaction: tx([IX.cuPrice(), IX.advanceNonce(), IX.upgrade()]), ...RICH, policy: permissive });
@@ -469,18 +470,20 @@ test("loader, Token-2022 and stake debits the review listed are counted or block
   assert.equal(unwrap.trackedLamportOutflow, "7");
 });
 
-test("SPL Token Transfer counts lamports; TransferChecked counts them only for a native mint", () => {
+test("SPL Token Transfer counts lamports; TransferChecked counts them only for a native mint, and token units per mint", () => {
   const policy = { maxTotalOutflowLamports: "1000000000" };
   const plain = evaluateTxFirewall({ transaction: tx([IXD.tokenTransfer(2_000_000_000)]), ...RICH, policy });
-  assert.deepEqual(rules(plain), ["outflowCap"]);
+  assert.deepEqual(rules(plain), ["outflowCap", "tokenOutflow"]);
   assert.equal(plain.trackedLamportOutflow, "2000000000");
   const keys = [...KEYS, WSOL];
   const txk = (ixs) => b64(buildTx({ header: [1, 0, 8], keys, ixs }));
   const native = evaluateTxFirewall({ transaction: txk([IXD.tokenTransferChecked(2_000_000_000, 11)]), ...RICH, policy });
   assert.deepEqual(rules(native), ["outflowCap"]);
   const nonNative = evaluateTxFirewall({ transaction: txk([IXD.tokenTransferChecked(2_000_000_000, 2)]), ...RICH, policy });
-  assert.equal(nonNative.verdict, "no_top_level_violation");
+  assert.deepEqual(rules(nonNative), ["tokenOutflow"]); // audit 5a: mint NONCE has no tokenOutflowCaps entry
   assert.equal(nonNative.trackedLamportOutflow, "0");
+  const capped = { ...policy, tokenOutflowCaps: { [NONCE]: "2000000000" } };
+  assert.equal(evaluateTxFirewall({ transaction: txk([IXD.tokenTransferChecked(2_000_000_000, 2)]), ...RICH, policy: capped }).verdict, "no_top_level_violation");
 });
 
 // REVIEW-T1C finding 2: authority operations, standalone and behind a durable nonce.
@@ -515,11 +518,12 @@ test("authority changes and initialisations block standalone and always block be
     const [kind, rule] = expected[name];
     const alone = evaluateTxFirewall({ transaction: tx([build()]), ...RICH });
     assert.equal(alone.instructions[0].kind, kind, name);
-    assert.deepEqual(rules(alone), [rule], name);
+    const reshape = name === "assign" ? ["signerAccountReshape"] : []; // targets the signer's wallet
+    assert.deepEqual(rules(alone), [rule, ...reshape], name);
     assert.equal(alone.violations[0].theorem, "AgentGuard.Firewall.authority_operations_blocked");
-    assert.equal(evaluateTxFirewall({ transaction: tx([build()]), ...RICH, policy: ALL_OFF }).verdict, "no_top_level_violation", name);
+    assert.deepEqual(rules(evaluateTxFirewall({ transaction: tx([build()]), ...RICH, policy: ALL_OFF })), reshape, name);
     const nonce = evaluateTxFirewall({ transaction: tx([IX.advanceNonce(), build()]), ...RICH, policy: ALL_OFF });
-    assert.deepEqual(rules(nonce), ["nonceWithAdmin"], `${name} behind a durable nonce`);
+    assert.deepEqual(rules(nonce), ["nonceWithAdmin", ...reshape], `${name} behind a durable nonce`);
   }
 });
 
@@ -632,7 +636,8 @@ test("TransferCheckedWithFee counts native-mint lamports; unsupported or short e
   assert.deepEqual(rules(native), ["outflowCap"]);
   assert.equal(native.trackedLamportOutflow, "2000000000");
   const nonNative = evaluateTxFirewall({ transaction: txk([withFee(2, 2_000_000_000)]), ...RICH });
-  assert.equal(nonNative.verdict, "no_top_level_violation");
+  assert.deepEqual(rules(nonNative), ["tokenOutflow"]);
+  assert.equal(evaluateTxFirewall({ transaction: txk([withFee(2, 2_000_000_000)]), ...RICH, policy: { tokenOutflowCaps: { [NONCE]: "2000000000" } } }).verdict, "no_top_level_violation");
   for (const d of [[26, 0], [26, 255], [26, 1, ...u64(5), 9], [30, 0], [27, 1, 2], [44, 0, 0]]) {
     const r = evaluateTxFirewall({ transaction: tx([ix(T22, [3, 1, 0, 0], d)]), ...RICH, policy: { blockAuthorityChanges: false, blockAuthorityInit: false } });
     assert.deepEqual(rules(r), ["unknownDiscriminant"], JSON.stringify(d));
@@ -645,7 +650,7 @@ test("Stake Authorize/Withdraw and Token Burn are classified; unknown discrimina
   assert.deepEqual(r.instructions.map((i) => i.kind), ["stakeAuthorize", "stakeWithdraw", "tokenBurn"]);
   assert.equal(r.instructions[1].sourceAccount, OTHER);
   assert.equal(r.instructions[2].detail.amount, "9");
-  assert.deepEqual(r.violations.map((v) => v.rule), ["authorityChange", "tokenBurn", "outflowCap"]);
+  assert.deepEqual(r.violations.map((v) => v.rule), ["authorityChange", "tokenBurn", "outflowCap", "tokenOutflow"]);
 
   const unknowns = [
     // Malformed layouts of recognised tags (REVIEW-T1C finding 6)
@@ -714,7 +719,7 @@ test("classifier discriminants follow the program sources", () => {
 test("allowlist, unresolved lookup tables and v0 resolution", () => {
   const allow = { enforceAllowlist: true, allowedPrograms: [SYS], maxTotalOutflowLamports: "10" };
   const r = evaluateTxFirewall({ transaction: tx([IX.transfer(5), IX.tokenBurn(1)]), ...RICH, policy: allow });
-  assert.deepEqual(r.violations.map((v) => v.rule), ["programNotAllowed", "tokenBurn"]);
+  assert.deepEqual(r.violations.map((v) => v.rule), ["programNotAllowed", "tokenBurn", "tokenOutflow"]);
   // The default allowlist is the six decoded programs, so any other program blocks unless opted out.
   const opaque = tx([{ p: 3, a: [0], d: Uint8Array.from([1]) }]);
   assert.deepEqual(evaluateTxFirewall({ transaction: opaque, ...RICH }).violations.map((v) => v.rule), ["programNotAllowed"]);
@@ -822,6 +827,11 @@ test("input bounds: sizes, collections, u64 decimal strings and unknown keys are
   assert.throws(() => decodeTxString(Buffer.alloc(2049).toString("base64"), "base64"), /limit is 2048/);
   assert.throws(() => decodeTxString("AAAA====", "base64"), TxDecodeError);
   assert.equal(FIREWALL_DEFAULT_POLICY.minRentFloorLamports, "890880");
+  assert.match(errs({ transaction: t, policy: { tokenOutflowCaps: [] } })[0], /tokenOutflowCaps must be an object/);
+  assert.match(errs({ transaction: t, policy: { tokenOutflowCaps: { nope: "1" } } })[0], /not a 32-byte/);
+  assert.match(errs({ transaction: t, policy: { tokenOutflowCaps: { [ME]: "-1" } } })[0], /2\^64-1/);
+  assert.match(errs({ transaction: t, policy: { tokenOutflowCaps: Object.fromEntries(Array.from({ length: 17 }, (_, i) => [key(100 + i), "1"])) } })[0], /limit is 16/);
+  assert.match(errs({ transaction: t, policy: { maxFeeLamports: "x" } })[0], /2\^64-1/);
 });
 
 test("contract: response shapes for no_top_level_violation and block", () => {
@@ -951,4 +961,87 @@ test("stdio MCP check_transaction_firewall returns the same verdict as the libra
   assert.ok(res.violations.some((v) => v.rule === "nonceWithAdmin"));
   assert.equal(lines[1].result.isError, false);
   assert.equal(lines[2].result.isError, true);
+});
+
+// ============================================================================
+// 8. External audit 9 Dec, item 5: wallet drains the default policy let through
+// ============================================================================
+
+const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC7G4wEGGkZwyTDt1v";
+const U64_MAX = 2n ** 64n - 1n;
+const KEYS_USDC = [...KEYS, USDC]; // USDC at index 11
+const txu = (ixs, header = [1, 0, 8]) => b64(buildTx({ header, keys: KEYS_USDC, ixs }));
+const transferChecked = (amount) => ix(TOKEN, [3, 11, 1, 0], [12, ...u64(amount), 6]); // source NONCE, owner ME
+const caps = (amount) => ({ tokenOutflowCaps: { [USDC]: amount } });
+
+test("audit 5a: TransferChecked of u64::MAX of a non-native mint blocks unless that mint is capped", () => {
+  const drain = evaluateTxFirewall({ transaction: txu([transferChecked(U64_MAX)]), ...RICH });
+  assert.equal(drain.verdict, "block");
+  assert.deepEqual(rules(drain), ["tokenOutflow"]);
+  assert.equal(drain.violations[0].theorem, null);
+  assert.deepEqual(drain.tokenOutflows, [{ index: 0, kind: "tokenTransfer", mint: USDC, amount: U64_MAX.toString() }]);
+  // A named mint passes up to its cap, counted across instructions.
+  assert.equal(evaluateTxFirewall({ transaction: txu([transferChecked(1_000_000)]), ...RICH, policy: caps("1000000") }).verdict, "no_top_level_violation");
+  assert.deepEqual(rules(evaluateTxFirewall({ transaction: txu([transferChecked(600_000), transferChecked(400_001)]), ...RICH, policy: caps("1000000") })), ["tokenOutflow"]);
+  // Someone else's tokens (owner OTHER, source DEST) are not the signer's outflow.
+  const foreign = ix(TOKEN, [1, 11, 2, 3], [12, ...u64(U64_MAX), 6]);
+  assert.equal(evaluateTxFirewall({ transaction: txu([foreign]), ...RICH }).verdict, "no_top_level_violation");
+  // Native-mint TransferChecked stays under the lamport cap only.
+  const keys = [...KEYS, WSOL];
+  const native = evaluateTxFirewall({ transaction: b64(buildTx({ header: [1, 0, 8], keys, ixs: [IXD.tokenTransferChecked(5, 11)] })), ...RICH, policy: { maxTotalOutflowLamports: "5" } });
+  assert.equal(native.verdict, "no_top_level_violation", JSON.stringify(rules(native)));
+});
+
+test("audit 5a: plain Transfer and Approve name no mint, so they block; Approve, Burn and owner handover count with their flags off", () => {
+  assert.deepEqual(rules(evaluateTxFirewall({ transaction: tx([IXD.tokenTransfer(1)]), ...RICH })), ["outflowCap", "tokenOutflow"]);
+  assert.deepEqual(rules(evaluateTxFirewall({ transaction: tx([IXD.tokenTransfer(1)]), ...RICH, policy: { maxTotalOutflowLamports: "10" } })), ["tokenOutflow"]);
+  const OFF = { blockTokenApprovals: false, blockTokenBurns: false, blockAuthorityChanges: false };
+  const approve = ix(TOKEN, [3, 1, 0], [4, ...u64(5)]);
+  const approveChecked = ix(TOKEN, [3, 11, 1, 0], [13, ...u64(U64_MAX), 6]);
+  const burnChecked = ix(TOKEN, [3, 11, 0], [15, ...u64(U64_MAX), 6]);
+  const handover = ix(TOKEN, [3, 0], [6, 2, 1, ...decodeBase58(OTHER)]); // AccountOwner -> OTHER
+  for (const [name, instr] of [["approve", approve], ["approveChecked", approveChecked], ["burnChecked", burnChecked], ["setAuthority owner", handover]]) {
+    assert.deepEqual(rules(evaluateTxFirewall({ transaction: txu([instr]), ...RICH, policy: OFF })), ["tokenOutflow"], name);
+  }
+  assert.equal(evaluateTxFirewall({ transaction: txu([burnChecked]), ...RICH, policy: { ...OFF, ...caps(U64_MAX.toString()) } }).verdict, "no_top_level_violation");
+  // CloseAccount to a foreign destination: blocked by default, and still needs a bound with closes on.
+  assert.deepEqual(rules(evaluateTxFirewall({ transaction: tx([IXD.tokenClose()]), ...RICH })), ["unquantifiedDebit", "closeAccount"]);
+  assert.deepEqual(rules(evaluateTxFirewall({ transaction: tx([IXD.tokenClose()]), ...RICH, policy: CLOSES_OK })), ["unquantifiedDebit"]);
+});
+
+test("audit 5b: a ~9.8 SOL priority fee from a 10 SOL signer blocks on the fee cap", () => {
+  const limit = ix(CB, [], [2, ...u32(1_400_000)]);
+  const price = (micro) => ix(CB, [], [3, ...u64(micro)]);
+  const ten = { signerBalanceLamports: "10000000000" };
+  const drain = evaluateTxFirewall({ transaction: tx([limit, price(7_000_000_000)]), ...ten });
+  assert.deepEqual(rules(drain), ["feeCap"]);
+  assert.equal(drain.feeLamports, "9800005000");
+  // A normal priority fee passes; with no limit set the 1.4M-unit maximum is assumed.
+  assert.equal(evaluateTxFirewall({ transaction: tx([limit, price(1000)]), ...ten }).verdict, "no_top_level_violation");
+  assert.equal(evaluateTxFirewall({ transaction: tx([price(1000)]), ...ten }).feeLamports, "6400");
+  assert.deepEqual(rules(evaluateTxFirewall({ transaction: tx([price(1000)]), ...ten, policy: { maxFeeLamports: "6399" } })), ["feeCap"]);
+  // Fee plus outflow may not take the signer below the rent floor.
+  const tight = evaluateTxFirewall({ transaction: tx([IX.transfer(1000), price(1000)]), signerBalanceLamports: String(890880 + 1000 + 6399), policy: { maxTotalOutflowLamports: "1000" } });
+  assert.deepEqual(rules(tight), ["feeCap"]);
+});
+
+test("audit 5c: with no signer given, every signer of the message is protected", () => {
+  // ME (fee payer) and DEST both sign; DEST sends 5 SOL to OTHER.
+  const t = tx([ix(SYS, [1, 3], [...u32(2), ...u64(5_000_000_000)])], { header: [2, 0, 7] });
+  const omitted = evaluateTxFirewall({ transaction: t, ...RICH });
+  assert.deepEqual(rules(omitted), ["outflowCap"]);
+  assert.deepEqual(omitted.trackedAccounts, [ME, DEST]);
+  // Naming a signer protects only that signer (and trackedAccounts), as before.
+  assert.equal(evaluateTxFirewall({ transaction: t, ...RICH, signer: ME }).verdict, "no_top_level_violation");
+});
+
+test("audit 5d: Allocate, AllocateWithSeed, Assign and AssignWithSeed on a protected account always block", () => {
+  const allocate = ix(SYS, [0], [...u32(8), ...u64(1)]);
+  const ALL_OFF_POLICY = { blockAuthorityChanges: false, blockAuthorityInit: false, blockProgramUpgrades: false };
+  assert.deepEqual(rules(evaluateTxFirewall({ transaction: tx([allocate]), ...RICH })), ["signerAccountReshape"]);
+  assert.deepEqual(rules(evaluateTxFirewall({ transaction: tx([AUTH.assign()]), ...RICH, policy: ALL_OFF_POLICY })), ["signerAccountReshape"]);
+  const seeded = (tag) => ix(SYS, [0, 0], [...u32(tag), ...decodeBase58(ME), ...u64(4), 1, 2, 3, 4, ...(tag === 9 ? u64(10) : []), ...decodeBase58(OTHER)]);
+  for (const tag of [9, 10]) assert.deepEqual(rules(evaluateTxFirewall({ transaction: tx([seeded(tag)]), ...RICH, policy: ALL_OFF_POLICY })), ["signerAccountReshape"], `tag ${tag}`);
+  // Allocate on an account that is not protected is not this rule's business.
+  assert.equal(evaluateTxFirewall({ transaction: tx([ix(SYS, [1], [...u32(8), ...u64(1)])]), ...RICH }).verdict, "no_top_level_violation");
 });

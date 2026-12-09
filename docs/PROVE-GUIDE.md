@@ -25,7 +25,7 @@ The Lean kernel checks the proof, and after the build `leanchecker` replays ever
 | `token-vault.withdraw` | `fn(Vault, Pubkey, u64) -> Result<Withdrawn, E>` | exactly when the spec rejects |
 | `token-vault.deposit` | `fn(Vault, u64) -> Result<Vault, E>` | only when the new balance would pass `u64::MAX` |
 | `fee-split.split` | `fn(Splitter) -> Result<Splitter, E>` | only when the spec rejects or a new balance would pass `u64::MAX` |
-| `escrow.settle` | `fn(Escrow, Pubkey) -> Result<Settled, E>` | exactly when the spec rejects |
+| `escrow.settle` | `fn(Escrow, Pubkey, u64 payment) -> Result<Settled, E>` | exactly when the spec rejects |
 | `escrow.cancel` | `fn(Escrow, Pubkey) -> Result<Cancelled, E>` | exactly when the spec rejects |
 | `timelock.claim` | `fn(TimeLock, Pubkey, u64 slot, u64 amount) -> Result<Claimed, E>` | exactly when the spec rejects |
 | `share-math.deposit` | `fn(Vault, u64 assets) -> Result<(Vault, u64), E>` | only when the spec rejects, the checked `u128` share computation overflows, or a new total passes `u64::MAX` |
@@ -34,16 +34,17 @@ The Lean kernel checks the proof, and after the build `leanchecker` replays ever
 | `amm-cp.swap-base-input` | `ConstantProductCurve::swap_base_input_without_fees(u128 input, u128 input_vault, u128 output_vault) -> u128` | no `Option`; the theorem assumes `input * output_vault <= u128::MAX`, `input_vault + input <= u128::MAX` and `input_vault + input > 0`, and outside this domain the function is not covered by this proof |
 | `amm-cp.lp-to-tokens` | `ConstantProductCurve::lp_tokens_to_trading_tokens(u128 lp, u128 supply, u128 vault_0, u128 vault_1, RoundDirection) -> Option<TradingTokenResult>` | `None` exactly when `lp * vault_0` or `lp * vault_1` passes `u128::MAX` or `supply = 0`; never panics |
 | `svm-transfer.transfer-lamports` | `fn(&mut AccountInfo, &mut AccountInfo, u64 amount, &[u8; 32] program_id) -> Result<(), E>` over the shim `AccountInfo` (see below) | exactly when `SvmModel.Transfer.transferLamports` rejects, and then both accounts come back unchanged; never panics |
+| `stake-pool.*` (11 slugs) | The upstream signatures of SPL Stake Pool's pool-token maths (`Fee::apply` and the `StakePool::calc_*` helpers), see [docs/case-studies/spl-stake-pool](case-studies/spl-stake-pool/README.md) | the `Option` result equals the spec's, so `None` exactly when the spec says so; never panics |
 
 The struct fields must match the reference types in `packages/vault-specs/rust-core/src/` and `packages/share-math/rust-core/src/` by name and type (`Pubkey = [u8; 32]`, amounts `u64`, basis points `u16`, flags `bool`; the share-math `Vault` has `total_assets`, `total_shares`, `v_assets`, `v_shares`). The error enum is yours; the theorem does not look at which variant you return. Your module and function names are free: pass `--spec token-vault.withdraw=my_mod::take` when they differ from the defaults.
 
 The `amm-cp` family fits Raydium-shaped signatures: the upstream module paths (`curve::fees`, `curve::constant_product`), `u128` arguments, and upstream's `RoundDirection` and `TradingTokenResult` types. [docs/case-studies/raydium-cp-swap](case-studies/raydium-cp-swap/README.md) runs it on three functions extracted from Raydium CP-Swap. When a theorem has a precondition, the receipt's `proven` line carries it in words and `trusted` adds a line saying callers stay inside it, which is checked by reading and is not proven.
 
-The specs live in `packages/vault-specs/VaultSpecs/` (token vault, fee splitter, escrow, timelock), `packages/share-math/ShareMath/` (virtual-offset share conversion) and `packages/amm-math/AmmMath/ConstantProduct.lean` (constant-product fee, swap and LP conversion).
+The specs live in `packages/vault-specs/VaultSpecs/` (token vault, fee splitter, escrow, timelock), `packages/share-math/ShareMath/` (virtual-offset share conversion), `packages/amm-math/AmmMath/ConstantProduct.lean` (constant-product fee, swap and LP conversion) and `packages/share-math/ShareMath/StakePool.lean` (SPL Stake Pool pool-token maths).
 
 ## Lamport transfers over the AccountInfo shim (`svm-transfer`)
 
-Trust boundary: `svm-transfer` proves Rust written against a small shim with plain fields (accounts passed as `&mut` structs), not the real `solana_program::AccountInfo`, whose lamports and data sit behind `Rc<RefCell<...>>` borrows. Aeneas translates a write through `RefCell` as no write at all, so the real type cannot be proven this way today ([SPIKE-B5](plan/prove-upgrades/SPIKE-B5.md)). Your program proves its logic core against the shim; the adapter that copies real `AccountInfo` fields into the shim and back is not proven, and the receipt's `trusted` field says so.
+Trust boundary: `svm-transfer` proves Rust written against a small shim with plain fields (accounts passed as `&mut` structs), not the real `solana_program::AccountInfo`, whose lamports and data sit behind `Rc<RefCell<...>>` borrows. Aeneas translates a write through `RefCell` as no write at all, so the real type cannot be proven this way today (the spike notes are kept privately). Your program proves its logic core against the shim; the adapter that copies real `AccountInfo` fields into the shim and back is not proven, and the receipt's `trusted` field says so.
 
 The shim and a reference handler are in `packages/prove/test/fixtures/svm-transfer`:
 

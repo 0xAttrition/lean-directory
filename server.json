@@ -34,7 +34,7 @@
       "environmentVariables": [
         {
           "name": "SOLANA_RPC_URL",
-          "description": "Optional Solana RPC URL for check_mint and check_program. Defaults to the public endpoint.",
+          "description": "Optional Solana RPC URL for check_mint, check_program and verify_program. Defaults to the public endpoint.",
           "isRequired": false,
           "isSecret": true
         }

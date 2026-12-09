@@ -1,6 +1,6 @@
 # `@leansvm/svm-model`
 
-Formal Lean 4 model of Solana Virtual Machine (SVM) account ownership, rent exemption, lamport conservation, and Cross-Program Invocation (CPI) privilege rules, paired with a zero-dependency JavaScript runtime mirror.
+Lean 4 model of Solana Virtual Machine (SVM) account ownership, rent exemption and lamport conservation, plus a CPI privilege filter, paired with a zero-dependency JavaScript runtime mirror. It is a simplified model, not the runtime: see [What the model does not capture](#what-the-model-does-not-capture).
 
 - Toolchain: `leanprover/lean4:v4.36.0`
 - Dependencies: Lean 4 core only (zero Mathlib, zero `sorry`, zero custom `axiom`)
@@ -14,13 +14,17 @@ Formal Lean 4 model of Solana Virtual Machine (SVM) account ownership, rent exem
 | Signer check | `debitCreditTransfer` | `fromAcct.isSigner = true` | `transfer_requires_signer` |
 | Writability check (transfer) | `debitCreditTransfer` | `fromAcct.isWritable = true` and `toAcct.isWritable = true` | `transfer_requires_writable` |
 | No overdraft | `debitCreditTransfer` | `amount <= fromAcct.lamports` | `transfer_rejects_overdraft` |
-| Lamport conservation | `debitCreditTransfer`, `runIx`, `runIxBatch` | Sum of lamports across accounts stays equal before and after execution | `transfer_conserves_lamports`, `runIx_conserves_total_lamports`, `batch_conserves_total_lamports` |
+| Lamport conservation | `debitCreditTransfer`, `runIx`, `runIxBatch` | `totalLamports` (the sum over the account list, one term per list entry) is equal before and after execution. It assumes the entries are distinct accounts; the model does not check that no pubkey appears twice | `transfer_conserves_lamports`, `runIx_conserves_total_lamports`, `batch_conserves_total_lamports` |
 | Account ownership (data) | `mutateAccountData` | `callerProgram = acct.owner` | `non_owner_cannot_mutate_data` |
 | Read-only immutability | `mutateAccountData` | `acct.isWritable = true` | `readonly_account_immutable` |
 | Executable immutability | `debitCreditTransfer`, `mutateAccountData` | `acct.executable = false` | `transfer_rejects_executable`, `executable_account_immutable` |
 | u64 lamport transfer (`lean-solana prove` family `svm-transfer`) | `transferLamports` | `debitCreditTransfer` plus `fromAcct.pubkey ≠ toAcct.pubkey` and `toAcct.lamports + amount ≤ u64Max` | `transferLamports_refines`, `transferLamports_conserves`, `transferLamports_rejects_self`, `transferLamports_rejects_overflow` |
-| CPI signer non-escalation | `cpiInvoke` | Callee `isSigner = true` requires caller `isSigner = true` | `cpi_no_signer_escalation` |
-| CPI writable non-escalation | `cpiInvoke` | Callee `isWritable = true` requires caller `isWritable = true` | `cpi_no_writable_escalation` |
+| CPI signer filter | `cpiInvoke` | `cpiInvoke` returns the callee meta only when the pubkeys match and the callee is not a signer unless the caller is. The theorem restates that condition | `cpi_no_signer_escalation` |
+| CPI writable filter | `cpiInvoke` | Same for `isWritable` | `cpi_no_writable_escalation` |
+
+### What the CPI part is
+
+`cpiInvoke` is a boolean filter on two account metas. `cpi_no_signer_escalation` and `cpi_no_writable_escalation` unfold it and restate its `if`, so they carry no more information than the definition. The instruction `SvmIx.cpiCheck` runs the filter and then returns the account list unchanged (or `none`). No instruction in the model performs a CPI call, passes accounts to a callee or applies the callee's changes, so the theorems say nothing about what a callee can do to accounts.
 
 ## Solana Mainnet Rent-Exempt Minimums
 
@@ -113,6 +117,15 @@ Included in this package:
 - Account state metadata (`pubkey`, `owner`, `lamports`, `dataLen`, `dataHash`, `executable`, `isSigner`, `isWritable`)
 - Solana mainnet rent-exempt minimum calculation using exact natural-number arithmetic
 - Single-instruction and sequential-batch debit/credit transfers, data mutations, and plain CPI privilege checks
+
+## What the model does not capture
+
+The model is stricter than Solana in places and silent in others. Do not read a theorem as a statement about the runtime.
+
+- Owner debits: `debitCreditTransfer` refuses a debit unless the source is a signer, in addition to the owner check. On Solana a program can debit an account it owns without that account signing.
+- PDA signing: there is no `invoke_signed` and no seed derivation, so a PDA signer cannot be expressed. A transfer from a program-derived account is refused for lack of a signature.
+- Conservation: `totalLamports` sums list entries. If two entries carry the same pubkey, the sum no longer means "lamports in the system".
+- CPI: see above. The filter does not model privilege propagation through a call chain or callee effects.
 
 Out of scope for this model:
 - PDA signing via `invoke_signed` seed derivation

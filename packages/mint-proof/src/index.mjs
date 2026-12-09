@@ -3,7 +3,7 @@
  *
  * Pure ESM (Node 24 + Cloudflare Workers, zero external dependencies) decoder,
  * live Solana RPC inspector, and standalone Lean 4 proof generator for
- * SPL Token / Token-2022 Mint accounts and pump.fun FeeSharingConfig accounts.
+ * SPL Token / Token-2022 Mint accounts and pump.fun SharingConfig accounts.
  */
 
 import { findProgramAddress } from './pda.mjs';
@@ -350,6 +350,13 @@ export function decodeMintAccount(input) {
       `Mint account must be at least ${SPL_MINT_MIN_SIZE} bytes (got ${bytes.length})`
     );
   }
+  // SPL Token mints are exactly 82 bytes; a longer account is a Token-2022 mint only when byte 165 says Mint.
+  if (
+    bytes.length !== SPL_MINT_MIN_SIZE &&
+    !(bytes.length > TOKEN_2022_ACCOUNT_TYPE_OFFSET && bytes[TOKEN_2022_ACCOUNT_TYPE_OFFSET] === TOKEN_2022_ACCOUNT_TYPE_MINT)
+  ) {
+    throw new Error(`Account of ${bytes.length} bytes is not a mint: expected 82 bytes or AccountType Mint at byte 165`);
+  }
 
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const mintAuthorityOption = view.getUint32(0, true);
@@ -389,7 +396,7 @@ export function decodeMintAccount(input) {
 }
 
 /**
- * Decode a pump.fun FeeSharingConfig (IDL name `SharingConfig`) account.
+ * Decode a pump.fun `SharingConfig` account.
  *
  * Byte offsets (pump-fun/pump-public-docs idl/pump_fees.json):
  * - 0..7:   discriminator [216, 74, 9, 0, 56, 140, 93, 75]
@@ -406,21 +413,21 @@ export function decodeFeeSharingConfig(input) {
   const bytes = toUint8Array(input);
   if (bytes.length < FEE_SHARING_HEADER_SIZE) {
     throw new Error(
-      `FeeSharingConfig account must be at least ${FEE_SHARING_HEADER_SIZE} bytes (got ${bytes.length})`
+      `SharingConfig account must be at least ${FEE_SHARING_HEADER_SIZE} bytes (got ${bytes.length})`
     );
   }
 
   for (let i = 0; i < FEE_SHARING_DISCRIMINATOR.length; i++) {
     if (bytes[i] !== FEE_SHARING_DISCRIMINATOR[i]) {
       throw new Error(
-        `Invalid FeeSharingConfig discriminator at byte ${i}: expected ${FEE_SHARING_DISCRIMINATOR[i]}, got ${bytes[i]}`
+        `Invalid SharingConfig discriminator at byte ${i}: expected ${FEE_SHARING_DISCRIMINATOR[i]}, got ${bytes[i]}`
       );
     }
   }
 
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   if (bytes[10] > 1) {
-    throw new Error(`Invalid FeeSharingConfig status byte ${bytes[10]} at offset 10 (expected 0 = Paused or 1 = Active)`);
+    throw new Error(`Invalid SharingConfig status byte ${bytes[10]} at offset 10 (expected 0 = Paused or 1 = Active)`);
   }
   const active = bytes[10] === 1;
   const mintBytes = bytes.subarray(11, 43);
@@ -430,14 +437,14 @@ export function decodeFeeSharingConfig(input) {
 
   if (shareholderCount > MAX_SHAREHOLDERS) {
     throw new Error(
-      `FeeSharingConfig shareholderCount ${shareholderCount} exceeds maximum ${MAX_SHAREHOLDERS}`
+      `SharingConfig shareholderCount ${shareholderCount} exceeds maximum ${MAX_SHAREHOLDERS}`
     );
   }
 
   const requiredSize = FEE_SHARING_HEADER_SIZE + shareholderCount * SHAREHOLDER_ENTRY_SIZE;
   if (bytes.length < requiredSize) {
     throw new Error(
-      `FeeSharingConfig truncated: ${shareholderCount} shareholders require ${requiredSize} bytes (got ${bytes.length})`
+      `SharingConfig truncated: ${shareholderCount} shareholders require ${requiredSize} bytes (got ${bytes.length})`
     );
   }
 
@@ -904,7 +911,7 @@ function sanitizeNamespaceId(mint) {
  * Generate a standalone, self-contained Lean 4 source file (zero imports,
  * zero `sorry`, zero custom `axiom`) that proves the observed properties of a
  * decoded Solana Mint account (plus optional Token-2022 TLV extensions,
- * pump.fun FeeSharingConfig, and pump.fun BondingCurve).
+ * pump.fun SharingConfig, and pump.fun BondingCurve).
  */
 export function generateLeanProof({
   mint,
@@ -1448,6 +1455,8 @@ export function buildMintReport({
   const hook = decodedExt(14);
   if (hook?.programId) {
     flag('transfer_hook_active', 'high', 'MintProof.transfer_hook_flagged', `Transfer hook program ${hook.programId} (authority ${hook.authority ?? 'none'})`);
+  } else if (hook?.authority) {
+    flag('transfer_hook_authority_active', 'warning', 'MintProof.transfer_hook_flagged', `No hook program yet, but authority ${hook.authority} can set one`);
   }
   if (ext(9)) flag('non_transferable', 'high', 'MintProof.strict_token2022_safety_sound', 'Holders cannot transfer this token');
   const pausable = decodedExt(26);

@@ -608,6 +608,7 @@ export function validateProgramRecord(record) {
   for (const [k, v] of Object.entries(expectedBuild(input))) {
     if (canonicalJson(build[k]) !== canonicalJson(v)) errors.push(`$.build.${k} does not match the attested build config`);
   }
+  if (record.ciRunUrl !== `https://github.com/kaylum54/lean-directory/actions/runs/${record.ciRunId}`) errors.push('$.ciRunUrl must be the lean-directory Actions run named by $.ciRunId');
   if (deployment.cluster !== input.cluster) errors.push('$.deployment.cluster does not match $.input.cluster');
   if (deployment.onChainHash !== build.executableHash) errors.push('$.deployment.onChainHash does not match $.build.executableHash');
   for (const r of input.proof.refinements) {

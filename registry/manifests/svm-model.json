@@ -4,7 +4,7 @@
   "version": "0.2.0",
   "tier": "core",
   "category": "svm-model",
-  "summary": "Formal Solana Virtual Machine (SVM) account, rent-exemption, owner-only debit/write, readonly/executable immutability, CPI privilege non-escalation, and multi-ix lamport conservation proofs.",
+  "summary": "Lean 4 model of Solana accounts and instructions with proofs of rent exemption, owner-only debit and write, readonly and executable immutability, CPI privilege non-escalation and multi-instruction lamport conservation, all about the model.",
   "license": "MIT",
   "repository": {
     "url": "https://github.com/kaylum54/lean-directory",
@@ -26,7 +26,6 @@
   },
   "install": {
     "cli": "npx lean-solana init svm-model",
-    "npm": "npm i @leansvm/svm-model",
     "lakeRequire": "[[require]]\nname = \"svm-model\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/svm-model\"\nrev = \"v0.3.0\""
   },
   "changelog": [

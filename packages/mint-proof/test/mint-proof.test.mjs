@@ -90,6 +90,17 @@ test('3. SPL Mint edge case: truncated buffers (<82 bytes) are rejected', () => 
   }
 });
 
+test('3b. a token account (165 bytes) or an untagged longer buffer never decodes as a mint', () => {
+  for (const size of [83, 100, 165, 200]) {
+    assert.throws(() => decodeMintAccount(buildSyntheticMint({ size })), /not a mint/);
+  }
+  const t22 = buildSyntheticMint({ size: 170 });
+  t22[165] = 2; // AccountType::Account
+  assert.throws(() => decodeMintAccount(t22), /not a mint/);
+  t22[165] = 1; // AccountType::Mint
+  assert.equal(decodeMintAccount(t22).byteLength, 170);
+});
+
 test('4. SPL Mint edge case: exact 82-byte layout with max u64 supply (2^64-1)', () => {
   const maxU64 = (1n << 64n) - 1n;
   const exact = buildSyntheticMint({
@@ -340,7 +351,7 @@ test('14. Bonding curve decoder: rejects malformed length, bad discriminator, an
   );
 });
 
-test('15. FeeSharingConfig edge cases: 0 shareholders and exact 10 shareholders (max cap)', () => {
+test('15. SharingConfig edge cases: 0 shareholders and exact 10 shareholders (max cap)', () => {
   const zeroShares = decodeFeeSharingConfig(buildSyntheticFeeConfig({ shareholders: [] }));
   assert.equal(zeroShares.shareholders.length, 0);
   assert.equal(zeroShares.totalBps, 0);
@@ -363,7 +374,7 @@ test('15. FeeSharingConfig edge cases: 0 shareholders and exact 10 shareholders 
   assert.equal(tenShares.adminRevoked, true);
 });
 
-test('16. FeeSharingConfig edge cases: >10 shareholders rejected', () => {
+test('16. SharingConfig edge cases: >10 shareholders rejected', () => {
   const elevenShares = Array.from({ length: 11 }, (_, i) => ({
     fill: i + 1,
     bps: i < 10 ? 900 : 1000
@@ -374,7 +385,7 @@ test('16. FeeSharingConfig edge cases: >10 shareholders rejected', () => {
   );
 });
 
-test('17. FeeSharingConfig edge cases: sum != 10000, unrevoked admin, bad discriminator, truncated buffer', () => {
+test('17. SharingConfig edge cases: sum != 10000, unrevoked admin, bad discriminator, truncated buffer', () => {
   const badSum = decodeFeeSharingConfig(
     buildSyntheticFeeConfig({
       active: 1,
@@ -392,7 +403,7 @@ test('17. FeeSharingConfig edge cases: sum != 10000, unrevoked admin, bad discri
   assert.throws(() => decodeFeeSharingConfig(new Uint8Array(79)), /at least 80 bytes/);
   assert.throws(
     () => decodeFeeSharingConfig(buildSyntheticFeeConfig({ discriminator: [0, 0, 0, 0, 0, 0, 0, 0] })),
-    /Invalid FeeSharingConfig discriminator/
+    /Invalid SharingConfig discriminator/
   );
   assert.throws(
     () => decodeFeeSharingConfig(buildSyntheticFeeConfig({ declaredCount: 3, truncateBytes: 0 })),
@@ -428,8 +439,9 @@ test('18. Fuzz/property test: 50 deterministic randomized binary layouts match s
       continue;
     }
 
-    // Valid randomized SPL Mint layouts across sizes 82..220
-    const size = 82 + (nextRand() % 139);
+    // Valid randomized mint layouts: 82-byte SPL mints, or 166..220-byte Token-2022 mints tagged Mint at byte 165
+    const r = nextRand() % 139;
+    const size = r < 84 ? 82 : 82 + r;
     const mintOpt = nextRand() & 1;
     const freezeOpt = nextRand() & 1;
     const isInit = nextRand() & 1;
@@ -449,6 +461,7 @@ test('18. Fuzz/property test: 50 deterministic randomized binary layouts match s
       freezeAuthorityFill: nextRand() & 0xff
     });
 
+    if (size > 82) buf[165] = 1;
     const decoded = decodeMintAccount(buf);
     const expectedSafeMint = isInit === 1 && mintOpt === 0 && freezeOpt === 0;
     const actualSafeMint = decoded.initialized && decoded.mintRevoked && decoded.freezeRevoked;
@@ -572,7 +585,7 @@ test('20. inspectLiveMint falls back explicitly to cached-snapshot for presets w
   assert.match(notFound.error, /not found/i);
 });
 
-test('21. Real lean.exe --stdin kernel verification: SPL Mint and FeeSharingConfig proofs compile cleanly', () => {
+test('21. Real lean.exe --stdin kernel verification: SPL Mint and SharingConfig proofs compile cleanly', () => {
   const bonkAddr = 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263';
   const bonkDecoded = decodeMintAccount(decodeBase64(PRESET_MINTS[bonkAddr].dataBase64));
   const safeFeeConfig = decodeFeeSharingConfig(

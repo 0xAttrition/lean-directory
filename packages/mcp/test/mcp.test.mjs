@@ -18,6 +18,9 @@ import {
   MAX_MESSAGE_BYTES,
 } from '../src/index.mjs';
 import { SCHEMA_KEYWORDS } from '../src/tools.mjs';
+import { handleApiRequest } from '../../../apps/workbench/src/worker.mjs';
+import { verifyProgram } from '../../../registry/verify.mjs';
+import { fakeChain, upgradeable, TOURNAMENT, TOURNAMENT_PD } from '../../../apps/workbench/test/fake-chain.mjs';
 
 const PKG = resolve(import.meta.dirname, '..');
 const TXS = JSON.parse(readFileSync(resolve(PKG, '../agent-guard/test/fixtures/mainnet-txs.json'), 'utf8')).transactions;
@@ -71,6 +74,7 @@ const CALLS = {
   diff_tool: { slug: 'agent-guard', from: '0.1.0', to: '0.2.0' },
   check_mint: { address: USDC },
   check_program: { programId: PROGRAM },
+  verify_program: { programId: PROGRAM },
   check_transaction: { transaction: TXS[0].raw },
 };
 
@@ -130,7 +134,7 @@ describe('static', () => {
     }
   });
 
-  it('declares 8 tools with strict bounded schemas and a trust sentence each', () => {
+  it('declares 9 tools with strict bounded schemas and a trust sentence each', () => {
     assert.deepEqual(TOOLS.map((t) => t.name).sort(), Object.keys(CALLS).sort());
     // Every node of every schema: only keywords the validator enforces, and every collection bounded.
     const walk = (s, at) => {
@@ -183,7 +187,7 @@ describe('HTTP transport', () => {
       const list = await post(rpc(2, 'tools/list'), { headers: { 'mcp-protocol-version': version } });
       assert.equal(list.status, 200);
       assert.equal(list.headers.get('mcp-protocol-version'), version);
-      assert.equal((await list.json()).result.tools.length, 8);
+      assert.equal((await list.json()).result.tools.length, 9);
     });
   }
 
@@ -301,6 +305,25 @@ describe('HTTP transport', () => {
     assert.equal((await (await post(call(2, 'check_transaction', { transaction: TXS[1].raw, debitBounds: { x: '5' } }))).json()).error.code, -32602);
   });
 
+  it('verify_program returns the same report as verifyProgram and GET /v1/verify, over HTTP and stdio', async () => {
+    const chain = fakeChain({ accounts: upgradeable(TOURNAMENT, TOURNAMENT_PD) });
+    const mcp = (await (await post(call(1, 'verify_program', { programId: TOURNAMENT }), { opts: { fetchImpl: chain.fetchImpl } })).json()).result;
+    assert.equal(mcp.isError, false);
+    const api = await (await handleApiRequest(new Request(`https://x/v1/verify/${TOURNAMENT}`), ENV, { fetchImpl: chain.fetchImpl, cache: null })).json();
+    const direct = await verifyProgram({ programId: TOURNAMENT, fetchImpl: chain.fetchImpl, rpcUrl: RPC_URL });
+    const same = (r) => ({ ...r, readAt: 0 });
+    assert.deepEqual(same(mcp.structuredContent), same(api));
+    assert.deepEqual(same(mcp.structuredContent), same(direct));
+    assert.equal(mcp.structuredContent.builds.registry.match, true);
+    const [, out] = await stdio([rpc(1, 'initialize', INIT), NOTE, call(2, 'verify_program', { programId: TOURNAMENT, cluster: 'mainnet-beta' })], { fetchImpl: chain.fetchImpl });
+    assert.deepEqual(same(out.result.structuredContent), same(direct));
+    const bad = await (await post(call(3, 'verify_program', { programId: TOURNAMENT, cluster: 'testnet' }))).json();
+    assert.equal(bad.error.code, -32602);
+    const down = (await (await post(call(4, 'verify_program', { programId: TOURNAMENT }), { opts: { fetchImpl: fakeChain({ fail: 429 }).fetchImpl } })).json()).result;
+    assert.equal(down.isError, true);
+    assert.equal(down.structuredContent.reason, 'rpc http 429');
+  });
+
   it('check_mint and check_program match their /v1 routes', async () => {
     const up = fakeUpstream();
     const mcpMint = (await (await post(call(1, 'check_mint', { address: BONK }), { opts: { fetchImpl: up.fetchImpl } })).json()).result.structuredContent;
@@ -354,7 +377,8 @@ describe('HTTP transport', () => {
       assert.equal(res.status, 400, v);
       assert.equal((await res.json()).error.code, -32600);
     }
-    assert.equal((await post(`[${Array(17).fill(rpc(1, 'ping')).join(',')}]`)).status, 400);
+    assert.equal((await post(`[${Array(4).fill(rpc(1, 'ping')).join(',')}]`)).status, 200);
+    assert.equal((await post(`[${Array(5).fill(rpc(1, 'ping')).join(',')}]`)).status, 400);
     assert.equal((await post(`[${rpc(1, 'initialize', INIT)}]`)).status, 400);
   });
 });
@@ -470,7 +494,7 @@ describe('stdio transport', () => {
         rpc(2, 'tools/list'),
       ]);
       assert.equal(init.result.protocolVersion, version);
-      assert.equal(list.result.tools.length, 8);
+      assert.equal(list.result.tools.length, 9);
     });
   }
 

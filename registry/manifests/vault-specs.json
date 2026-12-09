@@ -4,7 +4,7 @@
   "version": "0.2.0",
   "tier": "core",
   "category": "vault",
-  "summary": "Machine-checked Lean 4 specifications for Solana TokenVault, FeeSplitter, Escrow, TimeLockVault, and multi-step Traces with Anchor templates and 6 verified exploit rejections.",
+  "summary": "Machine-checked Lean 4 specifications for Solana TokenVault, FeeSplitter, Escrow, TimeLockVault, and multi-step Traces with Anchor templates and 8 verified exploit rejections.",
   "license": "MIT",
   "repository": {
     "url": "https://github.com/kaylum54/lean-directory",
@@ -25,8 +25,7 @@
     "rpcRequired": false
   },
   "install": {
-    "cli": "npm run verify:mutations",
-    "npm": "npm i @leansvm/vault-specs",
+    "cli": "npx lean-solana init vault-specs",
     "lakeRequire": "[[require]]\nname = \"vault-specs\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/vault-specs\"\nrev = \"v0.3.0\""
   },
   "changelog": [

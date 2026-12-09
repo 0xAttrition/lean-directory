@@ -3,9 +3,9 @@
 Machine-checked Lean 4 specifications, Anchor Rust reference programs, and kernel-rejected exploit mutations for Solana vault primitives.
 
 - **Toolchain**: `leanprover/lean4:v4.36.0` (zero Mathlib dependencies, 0 `sorry`, 0 custom `axiom`)
-- **Modules**: 5 Lean 4 libraries, 28 proven theorems
+- **Lean files**: 5 modules, 31 proven theorems
 - **Anchor reference contracts**: 4 programs with `// @lean-theorem` traceability annotations verified in CI
-- **Exploit mutation suite**: 6 mutated `.lean` files proven to fail `lean` with counterexamples
+- **Exploit mutation suite**: 8 mutated `.lean` files proven to fail `lean` with counterexamples
 - **JavaScript runtime**: Pure ESM (`src/index.mjs`) with zero runtime dependencies for Node 20+ and Cloudflare Workers
 
 ## Architecture
@@ -15,8 +15,8 @@ flowchart LR
     subgraph Lean["Lean 4 Specifications (VaultSpecs/)"]
         TV["VaultSpecs.TokenVault (6)"]
         FS["VaultSpecs.FeeSplitter (6)"]
-        ES["VaultSpecs.Escrow (6)"]
-        TL["VaultSpecs.TimeLockVault (6)"]
+        ES["VaultSpecs.Escrow (7)"]
+        TL["VaultSpecs.TimeLockVault (8)"]
         TR["VaultSpecs.Traces (4)"]
         TV --> TR
     end
@@ -35,6 +35,8 @@ flowchart LR
         M4["fee_splitter_zero_share.lean"]
         M5["escrow_double_claim.lean"]
         M6["early_cliff_drain.lean"]
+        M7["escrow_short_payment.lean"]
+        M8["timelock_vest_from_zero.lean"]
     end
 
     subgraph Tooling["Verification & API"]
@@ -57,9 +59,9 @@ flowchart LR
     CLI --> TST
 ```
 
-## Contract-to-Theorem-to-Anchor Traceability (28 Theorems)
+## Contract-to-Theorem-to-Anchor Traceability (31 Theorems)
 
-Every `// @lean-theorem <FQN>` comment in `anchor/*.rs` is audited by `test/vault-specs.test.mjs` against the public `theorem` declarations in `VaultSpecs/*.lean`.
+Every `// @lean-theorem <FQN>` comment in `anchor/*.rs` is checked by `test/vault-specs.test.mjs` against the public `theorem` declarations in `VaultSpecs/*.lean`.
 
 | Contract / Module | Exact Lean Theorem | Anchor Reference | Proven Property |
 | --- | --- | --- | --- |
@@ -79,9 +81,10 @@ Every `// @lean-theorem <FQN>` comment in `anchor/*.rs` is audited by `test/vaul
 | `FeeSplitter` | `VaultSpecs.FeeSplitter.zero_pool_noop` | `anchor/fee_splitter.rs` (`split`) | Splitting an empty pool with valid basis points returns the same state. |
 | `FeeSplitter` | `VaultSpecs.FeeSplitter.split_empties_pool` | `anchor/fee_splitter.rs` (`split`) | A successful split sets `pool = 0` and never reduces `treasury` or `creator`. |
 | `FeeSplitter` | `VaultSpecs.FeeSplitter.split_multi_round_conserves_lamports` | `anchor/fee_splitter.rs` (`split`) | Induction over `batches : List Nat`: multi-round splits conserve `pool + treasury + creator + sumIncoming batches`. |
-| `Escrow` (`VaultSpecs/Escrow.lean`) | `VaultSpecs.Escrow.settle_conserves_value` | `anchor/escrow.rs` (`settle`) | Atomic settlement conserves `makerDeposit + takerDeposit`. |
-| `Escrow` | `VaultSpecs.Escrow.cancel_refunds_maker_only` | `anchor/escrow.rs` (`cancel`) | Cancellation requires the maker signature, refunds `makerDeposit` to `maker`, and pays `0` to `taker`. |
-| `Escrow` | `VaultSpecs.Escrow.cancel_conserves_value` | `anchor/escrow.rs` (`cancel`) | Cancellation conserves value across remaining deposits and maker refund. |
+| `Escrow` (`VaultSpecs/Escrow.lean`) | `VaultSpecs.Escrow.settle_requires_agreed_payment` | `anchor/escrow.rs` (`settle`) | Settlement needs the taker's signature and `takerDeposit + payment = takerAmount`; the maker receives `takerAmount` and the taker receives `makerDeposit`. |
+| `Escrow` | `VaultSpecs.Escrow.settle_conserves_value` | `anchor/escrow.rs` (`settle`) | Escrow balances plus the taker's `payment` equal the remaining balances plus both payouts. |
+| `Escrow` | `VaultSpecs.Escrow.cancel_refunds_both_parties` | `anchor/escrow.rs` (`cancel`) | Cancellation requires the maker signature, refunds `makerDeposit` to `maker` and `takerDeposit` to `taker`, and leaves both deposits at `0`. |
+| `Escrow` | `VaultSpecs.Escrow.cancel_conserves_value` | `anchor/escrow.rs` (`cancel`) | Cancellation conserves value across remaining deposits and both refunds. |
 | `Escrow` | `VaultSpecs.Escrow.no_double_settle` | `anchor/escrow.rs` (`settle`) | Once settled, every subsequent `settle` call returns `none`. |
 | `Escrow` | `VaultSpecs.Escrow.no_settle_after_cancel` | `anchor/escrow.rs` (`settle`, `cancel`) | Once cancelled, every subsequent `settle` call returns `none`. |
 | `Escrow` | `VaultSpecs.Escrow.no_cancel_after_settle` | `anchor/escrow.rs` (`settle`, `cancel`) | Once settled, every subsequent `cancel` call returns `none`. |
@@ -89,8 +92,10 @@ Every `// @lean-theorem <FQN>` comment in `anchor/*.rs` is audited by `test/vaul
 | `TimeLockVault` | `VaultSpecs.TimeLockVault.vested_bounded_by_total` | `anchor/timelock_vault.rs` (`claim`, `linear_vested`) | `vestedAt v currentSlot <= v.totalAllocation` for all slots. |
 | `TimeLockVault` | `VaultSpecs.TimeLockVault.claim_requires_beneficiary` | `anchor/timelock_vault.rs` (`claim`) | Every successful claim is signed by `vault.beneficiary`. |
 | `TimeLockVault` | `VaultSpecs.TimeLockVault.claimed_never_exceeds_vested` | `anchor/timelock_vault.rs` (`claim`) | `res.vault.claimed <= vestedAt v currentSlot` and `<= v.totalAllocation`. |
-| `TimeLockVault` | `VaultSpecs.TimeLockVault.full_vest_at_end_slot` | `anchor/timelock_vault.rs` (`initialize`, `claim`) | When `cliffSlot <= endSlot` and `endSlot <= currentSlot`, `vestedAt` equals `totalAllocation`. |
-| `TimeLockVault` | `VaultSpecs.TimeLockVault.claim_preserves_schedule` | `anchor/timelock_vault.rs` (`claim`) | Claiming leaves `beneficiary`, `authority`, `totalAllocation`, `cliffSlot`, and `endSlot` unchanged. |
+| `TimeLockVault` | `VaultSpecs.TimeLockVault.full_vest_at_end_slot` | `anchor/timelock_vault.rs` (`initialize`, `claim`) | When `startSlot < endSlot`, `cliffSlot <= endSlot` and `endSlot <= currentSlot`, `vestedAt` equals `totalAllocation`. |
+| `TimeLockVault` | `VaultSpecs.TimeLockVault.nothing_vests_before_start` | `anchor/timelock_vault.rs` (`claim`, `linear_vested`) | `vestedAt v currentSlot = 0` whenever `currentSlot <= startSlot`. |
+| `TimeLockVault` | `VaultSpecs.TimeLockVault.vested_never_ahead_of_schedule` | `anchor/timelock_vault.rs` (`claim`, `linear_vested`) | `vestedAt v currentSlot * (endSlot - startSlot) <= totalAllocation * (currentSlot - startSlot)`: vesting is linear from `startSlot`, never from slot 0. |
+| `TimeLockVault` | `VaultSpecs.TimeLockVault.claim_preserves_schedule` | `anchor/timelock_vault.rs` (`claim`) | Claiming leaves `beneficiary`, `authority`, `totalAllocation`, `startSlot`, `cliffSlot`, and `endSlot` unchanged. |
 
 ## Exploit Mutation Suite (`mutations/`)
 
@@ -104,10 +109,12 @@ Each file in `mutations/` is its production module from `VaultSpecs/` with one l
 | `escrow_double_claim` | `mutations/escrow_double_claim.lean` | `VaultSpecs.Escrow.no_double_settle` | Drops `!e.settled`, letting the taker replay settlement. |
 | `early_cliff_drain` | `mutations/early_cliff_drain.lean` | `VaultSpecs.TimeLockVault.no_claim_before_cliff` | Drops `currentSlot >= v.cliffSlot`, allowing pre-cliff claims against linear accrual. |
 | `fee_splitter_zero_share` | `mutations/fee_splitter_zero_share.lean` | `VaultSpecs.FeeSplitter.split_conserves_lamports` | Omits `+ creatorShare` from `creator`, zeroing creator payouts. |
+| `escrow_short_payment` | `mutations/escrow_short_payment.lean` | `VaultSpecs.Escrow.settle_requires_agreed_payment` | Drops `e.takerDeposit + payment == e.takerAmount`, so the taker takes the maker deposit for a short payment, even 0. |
+| `timelock_vest_from_zero` | `mutations/timelock_vest_from_zero.lean` | `VaultSpecs.TimeLockVault.vested_never_ahead_of_schedule` | Vests `totalAllocation * currentSlot / endSlot` from slot 0 instead of `startSlot`, releasing most of the allocation at the cliff at mainnet slot numbers. |
 
 ## Running Verification
 
-### 1. Build and check all 28 Lean 4 proofs
+### 1. Build and check all 31 Lean 4 proofs
 
 ```bash
 lake clean && lake build
@@ -115,7 +122,7 @@ lake clean && lake build
 
 ### 2. Run the mutation verification CLI
 
-Builds `VaultSpecs` (must exit 0, zero `sorry`, zero custom `axiom`) and runs `lean` against every file in `mutations/` (all 6 must exit non-zero):
+Builds `VaultSpecs` (must exit 0, zero `sorry`, zero custom `axiom`) and runs `lean` against every file in `mutations/` (all 8 must exit non-zero):
 
 ```bash
 node bin/verify-mutations.mjs
@@ -125,7 +132,7 @@ npm run verify:mutations
 
 ### 3. Run the full test suite
 
-Runs metadata checks, zero-`sorry`/zero-`axiom` scans, full `// @lean-theorem` cross-reference audits across all 4 Anchor contracts, `evaluateVaultConfig` tests, real `lean` rejection tests on all 6 mutations, and the `bin/verify-mutations.mjs` CLI end-to-end:
+Runs metadata checks, zero-`sorry`/zero-`axiom` scans, full `// @lean-theorem` cross-reference audits across all 4 Anchor contracts, `evaluateVaultConfig` tests, real `lean` rejection tests on all 8 mutations, and the `bin/verify-mutations.mjs` CLI end-to-end:
 
 ```bash
 node --test
@@ -145,13 +152,13 @@ import {
 
 const clean = evaluateVaultConfig([]);
 // clean.verified === true
-// clean.theoremCount === 28
-// clean.passedCount === 28
+// clean.theoremCount === 31
+// clean.passedCount === 31
 
 const broken = evaluateVaultConfig(["early_cliff_drain", "fee_splitter_zero_share"]);
 // broken.verified === false
 // broken.failedTheorems includes VaultSpecs.TimeLockVault.no_claim_before_cliff
-// and VaultSpecs.FeeSplitter.split_multi_round_conserves_lamports
+// and VaultSpecs.FeeSplitter.split_conserves_lamports
 ```
 
 ## Formal Model vs On-Chain Bytecode Scope
@@ -165,7 +172,7 @@ The Lean 4 kernel verifies the mathematical state-transition models in `VaultSpe
 - Every `// @lean-theorem` tag in `anchor/*.rs` resolves to a declared theorem in `VaultSpecs/*.lean`.
 
 **What remains outside the Lean 4 trust boundary:**
-- Translation equivalence between `VaultSpecs/*.lean` and the Rust code in `anchor/*.rs` is audited manually through `// @lean-theorem` annotations rather than a certified Lean-to-Rust compiler.
+- Translation equivalence between `VaultSpecs/*.lean` and the Rust code in `anchor/*.rs` is reviewed by hand through `// @lean-theorem` annotations rather than a certified Lean-to-Rust compiler.
 - `rustc`, LLVM, sBPF bytecode generation, and the Solana runtime (BPF loader, CPI dispatch, rent exemption, compute metering, sysvar `Clock` accuracy) are not formally verified here.
 - Fixed-width integer overflow (`u64`/`u128`), Anchor account discriminators, PDA seed derivation, owner checks, and account-reallocation rules must still be verified with Anchor integration tests and standard Solana security audits before mainnet deployment.
 

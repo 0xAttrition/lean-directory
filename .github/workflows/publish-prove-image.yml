@@ -42,8 +42,11 @@ jobs:
 
       - name: Push
         if: ${{ !inputs.dry_run }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
         run: |
-          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
           docker tag leansvm-prove:bdd300b "$REPO:bdd300b"
           docker tag leansvm-prove:bdd300b "$REPO:sha-${GITHUB_SHA::7}"
           docker push "$REPO:bdd300b"

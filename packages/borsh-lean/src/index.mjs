@@ -3,6 +3,7 @@
  *
  * Pure ESM (zero external dependencies) little-endian Borsh primitives,
  * SPL Token COption<Pubkey> codec, Anchor 8-byte discriminator checker,
+ * upgradeable-loader ProgramData header and ELF64 extent mirrors,
  * and theorem manifest backed by pure Lean 4 core proofs (`BorshLean`).
  */
 
@@ -12,6 +13,7 @@ const MAX_U64 = 0xffffffffffffffffn;
 const PUBKEY_BYTES = 32;
 const COPTION_PUBKEY_BYTES = 36;
 const DISCRIMINATOR_BYTES = 8;
+const PROGRAMDATA_HEADER_BYTES = 45;
 
 function assertUint8Array(value, label) {
   if (!(value instanceof Uint8Array)) {
@@ -219,6 +221,54 @@ export function checkAnchorDiscriminator(data, expected) {
 }
 
 /**
+ * Mirror of `BorshLean.Solana.ProgramData.decode`: the 45-byte header of an upgradeable-loader
+ * ProgramData account (u32 tag 3, u64 slot, Option<Pubkey> with tag 0 or 1). Returns `null`
+ * where the Lean decoder returns `none`: under 45 bytes, tag other than 3, option tag above 1.
+ * The 32 bytes after a 0 option tag are ignored (the loader leaves the old key there).
+ * @param {Uint8Array} bytes
+ * @returns {{ slot: bigint, authority: Uint8Array | null } | null}
+ */
+export function decodeProgramDataHeader(bytes) {
+  assertUint8Array(bytes, "decodeProgramDataHeader");
+  if (bytes.length < PROGRAMDATA_HEADER_BYTES || decodeU32LE(bytes, 0) !== 3 || bytes[12] > 1) return null;
+  return { slot: decodeU64LE(bytes, 4), authority: bytes[12] === 1 ? bytes.slice(13, 45) : null };
+}
+
+/**
+ * Mirror of `BorshLean.Elf64.extent`: the ELF64 little-endian file length implied by the headers
+ * (ELF header, both header tables, every PT_LOAD p_offset + p_filesz, every non-NOBITS section
+ * sh_offset + sh_size), or `null` where the Lean function returns `none`. BigInt arithmetic
+ * stands in for Lean's unbounded Nat, so huge u64 offsets compare exactly.
+ * @param {Uint8Array} bytes
+ * @returns {number | null}
+ */
+export function elfExtent(bytes) {
+  assertUint8Array(bytes, "elfExtent");
+  const size = BigInt(bytes.length);
+  if (bytes.length < 64 || bytes[0] !== 0x7f || bytes[1] !== 0x45 || bytes[2] !== 0x4c || bytes[3] !== 0x46 || bytes[4] !== 2 || bytes[5] !== 1) return null;
+  const u16 = (o) => BigInt(bytes[o] | (bytes[o + 1] << 8));
+  const u32 = (o) => BigInt(decodeU32LE(bytes, o));
+  const u64 = (o) => decodeU64LE(bytes, o);
+  const max = (...xs) => xs.reduce((a, b) => (a > b ? a : b));
+  const phoff = u64(32), shoff = u64(40), phent = u16(54), phnum = u16(56), shent = u16(58), shnum = u16(60);
+  const tableEnd = (off, num, ent) => (num === 0n ? 0n : off + num * ent);
+  const phEnd = tableEnd(phoff, phnum, phent);
+  const shEnd = tableEnd(shoff, shnum, shent);
+  if ((phnum !== 0n && phent < 56n) || (shnum !== 0n && shent < 64n) || phEnd > size || shEnd > size) return null;
+  let n = max(64n, phEnd, shEnd);
+  // The tables fit in the input, so every read below is in range (Number offsets are exact here).
+  for (let i = 0n; i < phnum; i++) {
+    const e = Number(phoff + i * phent);
+    if (u32(e) === 1n) n = max(n, u64(e + 8) + u64(e + 32));
+  }
+  for (let i = 0n; i < shnum; i++) {
+    const e = Number(shoff + i * shent);
+    if (u32(e + 4) !== 8n) n = max(n, u64(e + 24) + u64(e + 32));
+  }
+  return n <= size ? Number(n) : null;
+}
+
+/**
  * Complete catalog of public Lean 4 theorems proven in `BorshLean`.
  */
 export const BORSH_THEOREMS = Object.freeze([
@@ -396,5 +446,82 @@ export const BORSH_THEOREMS = Object.freeze([
     module: "BorshLean.Solana",
     file: "BorshLean/Solana.lean",
     summary: "decodeBorshVec returns none whenever the encoded u32 length prefix exceeds maxLen.",
+  }),
+  Object.freeze({
+    name: "encode_len",
+    qualifiedName: "BorshLean.Solana.ProgramData.encode_len",
+    module: "BorshLean.Solana.ProgramData",
+    file: "BorshLean/Solana/ProgramData.lean",
+    summary: "ProgramData.encode always produces the 45-byte header.",
+  }),
+  Object.freeze({
+    name: "roundtrip",
+    qualifiedName: "BorshLean.Solana.ProgramData.roundtrip",
+    module: "BorshLean.Solana.ProgramData",
+    file: "BorshLean/Solana/ProgramData.lean",
+    summary: "ProgramData.decode inverts encode while preserving the bytes after the header.",
+  }),
+  Object.freeze({
+    name: "rejects_short",
+    qualifiedName: "BorshLean.Solana.ProgramData.rejects_short",
+    module: "BorshLean.Solana.ProgramData",
+    file: "BorshLean/Solana/ProgramData.lean",
+    summary: "ProgramData.decode returns none on inputs shorter than 45 bytes.",
+  }),
+  Object.freeze({
+    name: "rejects_bad_tag",
+    qualifiedName: "BorshLean.Solana.ProgramData.rejects_bad_tag",
+    module: "BorshLean.Solana.ProgramData",
+    file: "BorshLean/Solana/ProgramData.lean",
+    summary: "ProgramData.decode returns none for every u32 tag other than 3.",
+  }),
+  Object.freeze({
+    name: "rejects_bad_option",
+    qualifiedName: "BorshLean.Solana.ProgramData.rejects_bad_option",
+    module: "BorshLean.Solana.ProgramData",
+    file: "BorshLean/Solana/ProgramData.lean",
+    summary: "ProgramData.decode returns none for every option tag above 1.",
+  }),
+  Object.freeze({
+    name: "extent_le_size",
+    qualifiedName: "BorshLean.Elf64.extent_le_size",
+    module: "BorshLean.Elf64",
+    file: "BorshLean/Elf64.lean",
+    summary: "Elf64.extent never returns a length larger than the input.",
+  }),
+  Object.freeze({
+    name: "extent_ge_header",
+    qualifiedName: "BorshLean.Elf64.extent_ge_header",
+    module: "BorshLean.Elf64",
+    file: "BorshLean/Elf64.lean",
+    summary: "Elf64.extent always covers at least the 64-byte ELF header.",
+  }),
+  Object.freeze({
+    name: "extent_rejects_non_elf",
+    qualifiedName: "BorshLean.Elf64.extent_rejects_non_elf",
+    module: "BorshLean.Elf64",
+    file: "BorshLean/Elf64.lean",
+    summary: "Elf64.extent returns none for anything that is not ELF64 little-endian.",
+  }),
+  Object.freeze({
+    name: "extent_rejects_short",
+    qualifiedName: "BorshLean.Elf64.extent_rejects_short",
+    module: "BorshLean.Elf64",
+    file: "BorshLean/Elf64.lean",
+    summary: "Elf64.extent returns none on inputs shorter than 64 bytes.",
+  }),
+  Object.freeze({
+    name: "extent_rejects_elf32",
+    qualifiedName: "BorshLean.Elf64.extent_rejects_elf32",
+    module: "BorshLean.Elf64",
+    file: "BorshLean/Elf64.lean",
+    summary: "Elf64.extent returns none when the class byte is not 2 (64-bit).",
+  }),
+  Object.freeze({
+    name: "extent_rejects_big_endian",
+    qualifiedName: "BorshLean.Elf64.extent_rejects_big_endian",
+    module: "BorshLean.Elf64",
+    file: "BorshLean/Elf64.lean",
+    summary: "Elf64.extent returns none when the data byte is not 1 (little-endian).",
   }),
 ]);

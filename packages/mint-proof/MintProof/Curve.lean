@@ -81,11 +81,13 @@ def canBondingTrade (c : BondingCurve) : Prop :=
 
 /--
 Abstract bonding-curve buy transition.
-Once `complete = true` (graduated to AMM) or reserves are insufficient,
-bonding-curve buys are rejected and leave `c` unchanged.
+Once `complete = true` (graduated to AMM), reserves are insufficient, or adding `solIn`
+would overflow a u64 SOL reserve, bonding-curve buys are rejected and leave `c` unchanged.
 -/
 def applyBondingBuy (c : BondingCurve) (solIn tokenOut : UInt64) : BondingCurve :=
-  if !c.complete && tokenOut ≤ c.realTokenReserves && tokenOut ≤ c.virtualTokenReserves then
+  if !c.complete && tokenOut ≤ c.realTokenReserves && tokenOut ≤ c.virtualTokenReserves
+      && decide (c.virtualSolReserves.toNat + solIn.toNat < UInt64.size)
+      && decide (c.realSolReserves.toNat + solIn.toNat < UInt64.size) then
     { c with
       virtualSolReserves := c.virtualSolReserves + solIn
       realSolReserves := c.realSolReserves + solIn

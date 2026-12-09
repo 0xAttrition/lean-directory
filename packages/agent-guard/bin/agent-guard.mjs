@@ -96,12 +96,14 @@ export function scanLeanFiles(filePaths) {
 
     for (let idx = 0; idx < lines.length; idx++) {
       const line = lines[idx];
-      if (/\bsorry\b/.test(line)) {
+      // sorry and its equivalents: admit, native_decide (trusts the compiler), skipping the kernel check.
+      const hole = line.match(/\b(sorry|admit|native_decide|debug\.skipKernelTC)\b/);
+      if (hole) {
         violations.push({
           file: filePath,
           line: idx + 1,
           rule: "no-sorry",
-          message: "Forbidden `sorry` placeholder found.",
+          message: `Forbidden \`${hole[1]}\` found.`,
         });
       }
       if (/^\s*(?:private\s+|protected\s+)?axiom\b/.test(line)) {
@@ -562,13 +564,13 @@ const MCP_TOOLS = [
   {
     name: "check_transaction_firewall",
     description:
-      "Decode a serialized legacy or v0 Solana transaction (base64, base58 or hex, max 2048 bytes) and check its top-level instructions against a pre-sign policy backed by AgentGuard.Firewall: durable nonce plus an authority operation or upgrade always blocks, unknown or malformed instructions on System/Stake/Loader/Token/Token-2022/ComputeBudget always block, lamport outflow from tracked accounts (transfers, account creation, payer rent, withdrawals, splits, merges, native-token transfers, closes and sweeps) is capped, debits whose amount depends on on-chain state block unless debitBounds supplies a bound, the signer keeps the rent floor, and by default only those six programs are allowed and authority changes, authority initialisation, closes, approvals and burns block. Trust limits: top-level instructions only, CPI inner instructions are not inspected; lookup table contents, debit bounds and signer balance are taken from the caller; fees and token amounts are not modelled. Best verdict is no_top_level_violation, never safe. Runs locally with no RPC.",
+      "Decode a serialized legacy or v0 Solana transaction (base64, base58 or hex, max 2048 bytes) and check its top-level instructions against a pre-sign policy backed by AgentGuard.Firewall: durable nonce plus an authority operation or upgrade always blocks, unknown or malformed instructions on System/Stake/Loader/Token/Token-2022/ComputeBudget always block, lamport outflow from tracked accounts (transfers, account creation, payer rent, withdrawals, splits, merges, native-token transfers, closes and sweeps) is capped, debits whose amount depends on on-chain state block unless debitBounds supplies a bound, the signer keeps the rent floor, and by default only those six programs are allowed and authority changes, authority initialisation, closes, approvals and burns block. JS-only checks, tested but not proved in Lean: token Transfer/TransferChecked/Approve/Burn from a protected account are capped per mint in token base units (policy.tokenOutflowCaps; an unlisted mint, or plain Transfer/Approve which name no mint, blocks), the fee (base plus priority) is capped by policy.maxFeeLamports (default 0.01 SOL), and Allocate/Assign on a protected account blocks. With no signer given every signer of the message is protected. Trust limits: top-level instructions only, CPI inner instructions are not inspected; lookup table contents, debit bounds and signer balance are taken from the caller. Best verdict is no_top_level_violation, never safe. Runs locally with no RPC.",
     inputSchema: {
       type: "object",
       properties: {
         transaction: { type: "string", description: "Serialized transaction (signed or with zeroed signatures)." },
         encoding: { type: "string", enum: ["base64", "base58", "hex"], description: "Default base64." },
-        signer: { type: "string", description: "Signer whose funds are protected; defaults to the fee payer." },
+        signer: { type: "string", description: "Signer whose funds are protected. Omitted: every signer of the message is protected." },
         signerBalanceLamports: { type: ["string", "integer"], description: "Signer balance; required for the rent-floor check when the signer pays lamports." },
         trackedAccounts: { type: "array", items: { type: "string" }, description: "Extra accounts whose debits count toward the cap (nonce, stake or token accounts, multisig authorities). Max 16." },
         debitBounds: {

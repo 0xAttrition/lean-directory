@@ -1,6 +1,31 @@
 # Changelog
 
-## 0.5.2 (6 Dec 2026)
+## Unreleased
+
+### verify any program
+
+- `lean-solana verify <programId>` (also `GET /v1/verify/:programId`, the MCP tool `verify_program`, and the `/programs` page, all from `registry/verify.mjs`): for any deployed program, the exact ELF bytes with two hashes (`elfSha256` of exactly the ELF, and `solanaVerifyHash`, the solana-verify and OtterSec value), who can change them (upgrade authority, loader, or a feature gate for core programs), whether an OtterSec verified build or a hash in our registry matches, what is machine-checked at which level, and what is not checked. `--json`, `--cluster mainnet-beta|devnet`; exit 2 when the deployed bytes do not match a published hash.
+- `borsh-lean`: `BorshLean.Solana.ProgramData` (the 45-byte ProgramData header) and `BorshLean.Elf64.extent` (the ELF length its headers imply), with roundtrip, rejection and bound theorems, JS mirrors (`decodeProgramDataHeader`, `elfExtent`) and a differential test against `lake exe borsh-diff` on real mainnet accounts.
+
+### site and API
+
+- `GET /v1/statements` and the `/statements` page: open statements about deployed programs, pinned to a program id and ELF hash.
+- `/programs` page, a page per tool at `/tools/<slug>`, `/studies/` pages.
+
+### registry
+
+- `qday-verdicts` is a core library. 29 ecosystem listings, each with a recorded kernel check where one has run.
+
+### fixes from the external audit of 9 Dec 2026 (CI, docs and wording)
+
+- CI: a pull request whose `registry/index.json` or `registry/index.mjs` is stale (`npm run check:registry` fails) now fails the verify check, with a message to run `npm run build:registry` and push the result to the PR branch. Before, the PR job rebuilt the index and discarded it, so each listing merge left main stale. README gains a verify status badge.
+- CI: `publish-prove-image.yml` passes the token through `env:` instead of expanding it inside `run:`. `verify.yml` and `prove.yml` set `permissions: contents: read`. `verify-listing.yml` already kept the untrusted build job at `contents: read` with no secrets and `persist-credentials: false`, and has no job that writes comments.
+- Docs: README and ECOSYSTEM-TOOLS ecosystem count (31, from `registry/ecosystem.json`), the `/programs` page against "0 attested", the `apps/workbench` sentence and the "CI checks every one" sentence now match the code. CONTRACTS lists the qday-verdicts theorems and what is not proved.
+- svm-model README, CONTRACTS, ARCHITECTURE and ECOSYSTEM-TOOLS: the CPI theorems are described as a filter whose theorems restate its condition, `cpiCheck` as a check that changes nothing, and the model's differences from Solana (signature required for owner debits, no PDA signing, conservation summed over list entries) are stated.
+- borsh-lean README: the discriminator theorems compare a prefix with a caller-supplied value and never hash.
+- share-math: the mutation test comment and README say the mutation files are hand-written copies, not the production module.
+
+## 0.5.2 (7 Dec 2026)
 
 ### prove
 

@@ -289,6 +289,8 @@ describe('program attestation schema', () => {
 
   it('seals a record only when build, deployment and every requested refinement line up', () => {
     assert.equal(validateProgramRecord(record()).ok, true);
+    assert.equal(validateProgramRecord({ ...record(), ciRunId: '124' }).ok, false, 'run URL must name ciRunId');
+    assert.equal(validateProgramRecord({ ...record(), ciRunUrl: 'https://github.com/someone/fork/actions/runs/123' }).ok, false, 'only lean-directory runs');
     assert.throws(() => record(input(), { prove: proveJson({ ok: false }) }), /did not pass/);
     assert.throws(() => record(input(), { prove: proveJson({}, { sorryCount: 1 }) }), /sorryCount/);
     assert.throws(() => record(input(), { prove: proveJson({}, { axioms: ['propext', 'Lean.ofReduceBool'] }) }), /axioms/);
@@ -338,7 +340,7 @@ describe('program attestation schema', () => {
 
   it('sameReproduction ignores run metadata but not build, deployment or proofs', () => {
     const a = record();
-    const b = buildProgramRecord(input(), { prove: proveJson(), build: buildOf(), deployment: deploymentOf(), logicFeatures: ['default'] }, { ...RUN, runId: 9, reproducedAt: '2026-12-10T00:00:00Z', verifierCommit: 'c'.repeat(40) });
+    const b = buildProgramRecord(input(), { prove: proveJson(), build: buildOf(), deployment: deploymentOf(), logicFeatures: ['default'] }, { ...RUN, runId: 9, runUrl: 'https://github.com/kaylum54/lean-directory/actions/runs/9', reproducedAt: '2026-12-10T00:00:00Z', verifierCommit: 'c'.repeat(40) });
     assert.equal(sameReproduction(a, b), true);
     assert.equal(sameReproduction(a, { ...a, deployment: { ...a.deployment, lastDeploySlot: 1 } }), false);
     assert.equal(sameReproduction(a, { ...a, build: { ...a.build, executableHash: 'd'.repeat(64) } }), false);

@@ -14,7 +14,11 @@ const src = JSON.parse(readFileSync(resolve(here, 'package.json'), 'utf8'));
 // Repo-relative paths, file or directory. Nothing from apps/workbench: the CLI never imports it.
 const BUNDLE = [
   'packages/cli/bin/leansvm.mjs',
-  ...['index', 'templates', 'schema', 'program-schema', 'programs.index', 'programs-client', 'solana-verify-images'].map((f) => `registry/${f}.mjs`),
+  'packages/cli/package.json', // the MCP server reads its version from it
+  ...['index', 'templates', 'schema', 'program-schema', 'programs.index', 'programs-client', 'solana-verify-images', 'verify'].map((f) => `registry/${f}.mjs`),
+  // Data verify.mjs reads, and the borsh-lean mirrors it and programs-client decode with.
+  ...['deployed-programs', 'statements', 'kernel-checks'].map((f) => `registry/${f}.json`),
+  'packages/borsh-lean/src',
   'packages/mint-proof/src',
   'packages/mint-proof/bin',
   'packages/agent-guard/src',

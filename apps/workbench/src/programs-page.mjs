@@ -1,0 +1,129 @@
+// /programs: for each deployed program with Lean work behind it, read mainnet and answer three questions:
+// can it be upgraded, is the deployed code the code that was checked, and what is machine-checked.
+// Data: registry/deployed-programs.json. Chain reads and the match come from registry/verify.mjs.
+import DEPLOYED from '../../../registry/deployed-programs.json' with { type: 'json' };
+import STATEMENTS from '../../../registry/statements.json' with { type: 'json' };
+import { verifyProgram } from '../../../registry/verify.mjs';
+import { DEFAULT_RPC_URL } from '../../../packages/mint-proof/src/index.mjs';
+import { esc, HTML_HEADERS, ARROW, MARK, CA_BAR, NAV_EXT } from './tool-page.mjs';
+
+export { DEPLOYED };
+
+const CACHE_KEY = 'https://programs-page.cache/v1';
+const TTL = 600;
+
+/**
+ * Live facts for one program: authority, deploy slot, read slot, and whether the deployed bytes are
+ * exactly the pinned ELF. The same verifyProgram report as lean-solana verify and /v1/verify, so the
+ * page and the CLI cannot disagree.
+ */
+export async function readProgram(p, { fetchImpl = fetch, rpcUrl = DEFAULT_RPC_URL } = {}) {
+  const r = await verifyProgram({ programId: p.id, fetchImpl, rpcUrl });
+  if (r.state !== 'program' || !r.bytes.programDataAddress) throw new Error('not a readable upgradeable-loader program');
+  return { live: true, slot: r.slot, upgradeAuthority: r.upgrade.authority, lastDeploySlot: r.upgrade.lastDeploySlot, match: r.builds.registry?.match === true };
+}
+
+async function readAll(env, fetchImpl, cache) {
+  const key = new Request(CACHE_KEY);
+  const hit = cache && (await cache.match(key));
+  if (hit) return hit.json();
+  const rpcUrl = env.SOLANA_RPC_URL || DEFAULT_RPC_URL;
+  const facts = await Promise.all(DEPLOYED.programs.map((p) => readProgram(p, { fetchImpl, rpcUrl }).catch((e) => { console.error('programs page: chain read failed', p.id, e?.message); return { ...p.snapshot, live: false }; })));
+  if (cache && facts.every((f) => f.live)) await cache.put(key, new Response(JSON.stringify(facts), { headers: { 'cache-control': `max-age=${TTL}` } }));
+  return facts;
+}
+
+const n = (x) => Number(x).toLocaleString('en-GB');
+const link = (href, text) => `<a href="${esc(href)}"${href.startsWith('http') ? ' rel="noopener"' : ''}>${esc(text)}</a>`;
+const row = (k, v) => `<li class="tp-row"><span class="tp-k">${k}</span><span class="tp-v">${v}</span></li>`;
+
+function stmtCounts(id) {
+  const list = STATEMENTS.statements.filter((s) => s.program === id);
+  const by = (lvl) => list.filter((s) => s.level === STATEMENTS.levels[lvl]).length;
+  return `${by('proved')} statements proved about the model and checked by the Lean kernel. ${by('tested')} more are tested against the deployed program and ${by('open')} are open.`;
+}
+
+function card(p, f) {
+  const when = f.live ? `Read from mainnet at slot ${n(f.slot)}.` : `Mainnet could not be read just now, so this shows the last read, at slot ${n(f.slot)} on ${esc(f.readAt)}.`;
+  const frozen = f.upgradeAuthority === null
+    ? (p.coreProgram
+      ? `<strong>Not by a key.</strong> It has no upgrade authority, but as a core program its bytes can be replaced by a feature-gate activation that validators adopt. Last deployed at slot ${n(f.lastDeploySlot)}. This page rechecks the hash every few minutes and shows the slot it read, so a replacement shows as a mismatch after a short delay.`
+      : `<strong>No.</strong> The upgrade authority is removed. Last deployed at slot ${n(f.lastDeploySlot)}.`)
+    : `<strong>Yes.</strong> Upgrade authority <span class="mono">${esc(f.upgradeAuthority)}</span> can replace the code.`;
+  const same = f.match
+    ? `<strong>Yes.</strong> The ${n(p.elfBytes)} deployed bytes hash to <span class="mono">${esc(p.sha256)}</span>, the hash in ${link(p.hashSource.href, p.hashSource.label)}.${p.weRebuilt === false ? ' We did not rebuild it from source.' : ''}`
+    : `<strong>No.</strong> The deployed bytes do not hash to <span class="mono">${esc(p.sha256)}</span> from ${link(p.hashSource.href, p.hashSource.label)}. The work below is about other code.`;
+  const checked = [
+    ...(p.statements ? [`${esc(stmtCounts(p.id))} ${link('/statements', 'Open statements')}`] : []),
+    ...p.checked.map((c) => (c.href === '/statements' ? '' : `${c.text ? `${esc(c.text)} ` : ''}${link(c.href, c.label ?? c.href.replace(/^https:\/\//, ''))}`)).filter(Boolean),
+    ...(p.listing ? [link(`/tools/${p.listing}`, 'Listing')] : []),
+  ].join('<br>');
+  return `<section class="sec" aria-labelledby="${esc(p.id)}-h">
+    <h2 class="sec-h" id="${esc(p.id)}-h">${esc(p.name)}</h2>
+    <p class="tp-note">${esc(p.what)} ${esc(p.owner)}.</p>
+    <ul class="tp-facts">
+      ${row('Program', `<a class="mono" href="https://solscan.io/account/${esc(p.id)}" rel="noopener">${esc(p.id)}</a>`)}
+      ${row('Can it be upgraded?', frozen)}
+      ${row('Do the deployed bytes match the published hash?', same)}
+      ${row('What is machine-checked', checked)}
+      ${row('What is not', esc(p.notChecked))}
+    </ul>
+    <p class="tp-note">${when}</p>
+  </section>`;
+}
+
+export async function renderProgramsPage(env = {}, { fetchImpl = fetch, cache = globalThis.caches?.default } = {}) {
+  const facts = await readAll(env, fetchImpl, cache);
+  const url = 'https://lean.directory/programs';
+  const title = 'Programs · Lean Directory';
+  const desc = 'Deployed Solana programs with Lean work behind them: can each still be upgraded, is the code on chain the code that was checked, and what is machine-checked. Read from mainnet.';
+  const html = `<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">
+<link rel="canonical" href="${url}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="https://lean.directory/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<script src="/theme.js"></script>
+<link rel="icon" type="image/svg+xml" href="/mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/tool.css">
+</head>
+<body>
+${CA_BAR}
+<header class="band">
+  <nav class="nav" aria-label="Main">
+    <a class="brand" href="/" aria-label="Lean Directory home">${MARK}</a>
+    <span class="nav-gap"></span>
+    <a class="nav-link" href="/#registry">Registry</a>
+    <a class="nav-link" href="/statements">Statements</a>
+    <a class="nav-link" href="/studies/">Studies</a>
+    ${NAV_EXT}
+  </nav>
+  <div class="tp-hero">
+    <h1 class="tp-h1">Programs</h1>
+    <p class="tp-lede">Deployed Solana programs with Lean work behind them. For each one, read from mainnet: can it still be upgraded, do the deployed bytes match the published hash, and what is machine-checked. This list is separate from the <a href="/v1/programs">/v1/programs</a> attestation API, which lists programs submitted for CI-checked attestations.</p>
+  </div>
+  <div class="band-rule" aria-hidden="true"></div>
+</header>
+<main class="main tp-main">
+  ${DEPLOYED.programs.map((p, i) => card(p, facts[i])).join('\n  ')}
+</main>
+<footer class="foot">
+  <p><a href="/">Lean Directory</a> is independent and not affiliated with the programs' authors, the Lean FRO or the Solana Foundation. A matching hash and a removed upgrade authority are facts about the bytes, not a safety claim.</p>
+</footer>
+</body>
+</html>`;
+  return new Response(html, { headers: { ...HTML_HEADERS, 'cache-control': facts.every((f) => f.live) ? `public, max-age=${TTL}` : 'no-store' } });
+}

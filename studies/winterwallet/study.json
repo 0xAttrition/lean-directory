@@ -2,7 +2,7 @@
   "slug": "winterwallet",
   "title": "Winterwallet's signature check: can it ever get stuck?",
   "program": "Winterwallet",
-  "summary": "Winterwallet checks your signature on chain. This study proves that check always finishes: no input can make it crash or loop forever.",
+  "summary": "For every signature size it supports, the Lean translation of Winterwallet's signature check always finishes, given stated contracts for the hash and two tested helper models. A deployed on-chain build is not covered.",
   "upstream": {
     "repository": "https://github.com/blueshift-gg/winterwallet",
     "commit": "672fc6789b1532ee680f24842d235e0be8737b61",
@@ -20,7 +20,7 @@
   "panics": {},
   "trusted": [
     "The translators (Charon and Aeneas) that turn the Rust into Lean, and their models of Rust numbers, arrays and results.",
-    "One stated assumption: the hash always returns. Nothing else about it is used. The stand-in hash in the proof is not SHA-256.",
+    "Both hash functions are assumed to terminate and to return the same value for the same arguments. Their cryptographic properties are not used. The stand-in hash in the proof is not SHA-256.",
     "The plain versions of the two raw-memory functions give the same answers as the originals. A test checks this on many random inputs before the proof runs. It is tested, not proven.",
     "Some functions the check never calls, such as the ones that print a signature, are left out of the translation.",
     "That our copy matches Winterwallet's code, apart from the changes listed in EXTRACTION.md."

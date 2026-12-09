@@ -135,13 +135,13 @@ function runLeanOnMutation(file) {
   return combinedOutput;
 }
 
-test("VAULT_SPECS matches all 5 Lean modules and 28 real theorem declarations", () => {
+test("VAULT_SPECS matches all 5 Lean modules and 31 real theorem declarations", () => {
   assert.equal(LEAN_TOOLCHAIN, "leanprover/lean4:v4.36.0");
   assert.deepEqual(
     VAULT_SPECS.map((s) => s.contract),
     ["TokenVault", "FeeSplitter", "Escrow", "TimeLockVault", "TokenVaultTraces"]
   );
-  assert.equal(THEOREM_COUNT, 28);
+  assert.equal(THEOREM_COUNT, 31);
 
   let sourceTheoremTotal = 0;
   for (const spec of VAULT_SPECS) {
@@ -257,7 +257,7 @@ test("Cross-reference coverage: every Lean theorem in VaultSpecs/*.lean is annot
   }
 });
 
-test("VAULT_MUTATIONS exposes all 6 exploits with complete metadata and valid theorem targets", () => {
+test("VAULT_MUTATIONS exposes all 8 exploits with complete metadata and valid theorem targets", () => {
   assert.deepEqual(
     VAULT_MUTATIONS.map((m) => m.id),
     [
@@ -267,6 +267,8 @@ test("VAULT_MUTATIONS exposes all 6 exploits with complete metadata and valid th
       "escrow_double_claim",
       "early_cliff_drain",
       "fee_splitter_zero_share",
+      "escrow_short_payment",
+      "timelock_vest_from_zero",
     ]
   );
 
@@ -378,20 +380,21 @@ test("evaluateVaultConfig deduplicates overlapping failedTheorems on combined Fe
   assert.equal(combined.passedCount, THEOREM_COUNT - 4);
 });
 
-test("evaluateVaultConfig activates all 6 mutations simultaneously via boolean toggle map", () => {
+test("evaluateVaultConfig activates all 8 mutations simultaneously via boolean toggle map", () => {
   const toggles = Object.fromEntries(VAULT_MUTATIONS.map((m) => [m.id, true]));
   const res = evaluateVaultConfig(toggles);
   assert.equal(res.verified, false);
-  assert.equal(res.activeBugs.length, 6);
+  assert.equal(res.activeBugs.length, 8);
   assert.deepEqual(res.unknownMutationIds, []);
-  // 1 (TokenVault) + 4 (FeeSplitter) + 1 (Escrow) + 3 (TimeLockVault) = 9 unique theorems the kernel rejects
+  // 1 (TokenVault) + 4 (FeeSplitter) + 2 (Escrow) + 4 (TimeLockVault) = 11 unique theorems the kernel rejects
   // (measured by bin/verify-mutations.mjs, which fails if affectedTheorems over- or under-claims)
-  assert.equal(res.failedTheorems.length, 9);
-  assert.equal(res.passedCount, THEOREM_COUNT - 9);
+  assert.equal(res.failedTheorems.length, 11);
+  assert.equal(res.passedCount, THEOREM_COUNT - 11);
   for (const m of VAULT_MUTATIONS) {
+    // Two settle-guard mutations merge into one line, so check each bug's marker rather than its exact line.
     assert.ok(
-      res.leanSource.includes(m.buggyLine),
-      `Combined leanSource missing buggyLine for ${m.id}`
+      res.leanSource.includes(`BUG [${m.id}]`),
+      `Combined leanSource missing BUG marker for ${m.id}`
     );
     assert.ok(res.kernelOutput.includes(m.id));
   }
@@ -442,7 +445,7 @@ test("Real Lean 4 kernel rejects all 4 original exploit mutations in mutations/"
   }
 });
 
-test("Real Lean 4 kernel rejects early_cliff_drain.lean and fee_splitter_zero_share.lean", () => {
+test("Real Lean 4 kernel rejects the cliff, zero-share, short-payment and vest-from-zero mutations", () => {
   const mutationsDir = path.join(PKG_ROOT, "mutations");
   const allMutationFiles = fs
     .readdirSync(mutationsDir)
@@ -453,9 +456,11 @@ test("Real Lean 4 kernel rejects early_cliff_drain.lean and fee_splitter_zero_sh
     "bps_exceeds_10000.lean",
     "early_cliff_drain.lean",
     "escrow_double_claim.lean",
+    "escrow_short_payment.lean",
     "fee_splitter_zero_share.lean",
     "leak_rounding_dust.lean",
     "skip_signer_check.lean",
+    "timelock_vest_from_zero.lean",
   ]);
 
   const cliffOut = runLeanOnMutation("early_cliff_drain.lean");
@@ -463,9 +468,12 @@ test("Real Lean 4 kernel rejects early_cliff_drain.lean and fee_splitter_zero_sh
 
   const zeroShareOut = runLeanOnMutation("fee_splitter_zero_share.lean");
   assert.match(zeroShareOut, /omega could not prove the goal/);
+
+  assert.match(runLeanOnMutation("escrow_short_payment.lean"), /e\.takerDeposit \+ payment = e\.takerAmount/);
+  assert.match(runLeanOnMutation("timelock_vest_from_zero.lean"), /v\.totalAllocation \* currentSlot \/ v\.endSlot/);
 });
 
-test("bin/verify-mutations.mjs CLI runs lake build and verifies all 6 mutations with exit 0", () => {
+test("bin/verify-mutations.mjs CLI runs lake build and verifies all 8 mutations with exit 0", () => {
   const cliPath = path.join(PKG_ROOT, "bin", "verify-mutations.mjs");
   const proc = spawnSync(process.execPath, [cliPath], {
     cwd: PKG_ROOT,
@@ -480,8 +488,8 @@ test("bin/verify-mutations.mjs CLI runs lake build and verifies all 6 mutations 
     `verify-mutations.mjs exited ${proc.status}:\n${proc.stdout}\n${proc.stderr}`
   );
   assert.match(proc.stdout, /Production Specs \(lake build: OK/);
-  assert.match(proc.stdout, /Exploit Mutations \(6\/6 rejected by Lean 4 kernel\)/);
-  assert.match(proc.stdout, /28 theorems, 0 sorry, 0 custom axioms/);
+  assert.match(proc.stdout, /Exploit Mutations \(8\/8 rejected by Lean 4 kernel\)/);
+  assert.match(proc.stdout, /31 theorems, 0 sorry, 0 custom axioms/);
   assert.match(proc.stdout, /ALL CHECKS PASSED/);
 });
 

@@ -72,7 +72,7 @@ Trusted:
 
 ## Mutations
 
-Each file is self-contained and differs from a compiling baseline only between `-- MUTATION BEGIN` and `-- MUTATION END`; the baseline text for that block is `safeBlock` in `SHARE_MATH_MUTATIONS`. For each file `npm test` first restores the baseline block and requires `lean` to exit 0 with the same invocation (a positive control that also catches a missing toolchain), then requires the mutated file to fail with every error located inside the named theorem.
+Each file is self-contained: it holds a hand-written copy of the definitions and proofs, not the production `ShareMath` module, so a rejection shows the theorem statements bite on the copy, and nothing checks that the copy matches production. Each file differs from a compiling baseline only between `-- MUTATION BEGIN` and `-- MUTATION END`; the baseline text for that block is `safeBlock` in `SHARE_MATH_MUTATIONS`. For each file `npm test` first restores the baseline block and requires `lean` to exit 0 with the same invocation (a positive control that also catches a missing toolchain), then requires the mutated file to fail with every error located inside the named theorem.
 
 | File | Bug | Rejected theorem |
 |---|---|---|

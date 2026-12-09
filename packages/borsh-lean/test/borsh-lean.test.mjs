@@ -26,6 +26,8 @@ const LEAN_FILES = [
   "BorshLean.lean",
   "BorshLean/Primitives.lean",
   "BorshLean/Solana.lean",
+  "BorshLean/Solana/ProgramData.lean",
+  "BorshLean/Elf64.lean",
 ];
 
 function stripLeanComments(src) {

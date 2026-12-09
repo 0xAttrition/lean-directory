@@ -1,6 +1,6 @@
 {
   "name": "@leansvm/vault-specs",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Lean 4 formal specifications, proofs, Anchor reference programs, and kernel-rejected exploit mutations for Solana vaults, fee splitters, and escrows.",
   "type": "module",
   "license": "MIT",

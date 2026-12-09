@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { ALLOWED_STANDARD_AXIOMS, assertStandardAxioms, buildProgramsIndex, parseAxiomOutput, staleOutputs } from '../build-registry.mjs';
+import { ALLOWED_STANDARD_AXIOMS, assertStandardAxioms, buildProgramsIndex, FORBIDDEN_TOKEN, kernelCheckError, parseAxiomOutput, staleOutputs, THEOREM_DECL } from '../build-registry.mjs';
 import { encodeBase58 } from '../../packages/mint-proof/src/index.mjs';
 import { REGISTRY } from '../../registry/index.mjs';
 import { PROGRAMS_INDEX } from '../../registry/programs.index.mjs';
@@ -40,6 +40,23 @@ function checkout(files) {
   return root;
 }
 
+describe('source scan', () => {
+  it('flags sorry and its equivalents', () => {
+    for (const [src, hit] of [['  admit', 'admit'], ['by native_decide', 'native_decide'], ['set_option debug.skipKernelTC true in', 'debug.skipKernelTC'], ['exact sorry', 'sorry']]) {
+      assert.equal(src.match(FORBIDDEN_TOKEN)?.[1], hit, src);
+    }
+    assert.equal('theorem admits_all : True := trivial'.match(FORBIDDEN_TOKEN), null);
+  });
+  it('counts theorems declared with attributes or modifiers, not private ones', () => {
+    const name = (l) => l.match(THEOREM_DECL)?.[1] ?? null;
+    assert.equal(name('@[simp] theorem a_eq : a = a := rfl'), 'a_eq');
+    assert.equal(name('protected theorem b_eq : b = b := rfl'), 'b_eq');
+    assert.equal(name('@[simp, grind] protected lemma c_eq : c = c := rfl'), 'c_eq');
+    assert.equal(name('theorem d_eq : d = d := rfl'), 'd_eq');
+    assert.equal(name('private theorem e_eq : e = e := rfl'), null);
+  });
+});
+
 describe('axiom allowlist', () => {
   it('allows exactly propext, Classical.choice and Quot.sound', () => {
     assert.deepEqual([...ALLOWED_STANDARD_AXIOMS].sort(), ['Classical.choice', 'Quot.sound', 'propext']);
@@ -70,6 +87,22 @@ describe('axiom allowlist', () => {
     for (const t of REGISTRY.tools.filter((x) => x.tier === 'core')) {
       for (const ax of t.verification.axioms) assert.ok(ALLOWED_STANDARD_AXIOMS.has(ax), `${t.slug}: ${ax}`);
     }
+  });
+});
+
+describe('kernel-check receipts', () => {
+  const kc = (over) => ({ commit: 'a'.repeat(40), theorems: 3, ok: true, run: 'https://github.com/kaylum54/lean-directory/actions/runs/48087303980', ...over });
+  it('accepts run null (checked locally) or a lean-directory Actions run', () => {
+    assert.equal(kernelCheckError(kc()), null);
+    assert.equal(kernelCheckError(kc({ run: null })), null);
+    assert.equal(kernelCheckError(kc({ runId: 48087303980 })), null);
+  });
+  it('rejects a missing, foreign or mismatched run', () => {
+    for (const run of [undefined, '', 'https://github.com/x/y/actions/runs/1', 'https://github.com/kaylum54/lean-directory/actions/runs/1/x']) {
+      assert.match(kernelCheckError(kc({ run })), /run must be/);
+    }
+    assert.match(kernelCheckError(kc({ runId: 123 })), /does not match runId/);
+    assert.match(kernelCheckError(kc({ commit: 'abc' })), /full commit/);
   });
 });
 

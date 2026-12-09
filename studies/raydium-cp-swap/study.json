@@ -3,7 +3,7 @@
   "page": "/case-studies/raydium-cp-swap/",
   "title": "Three functions from Raydium CP-Swap, checked against a Lean spec",
   "program": "Raydium CP-Swap",
-  "summary": "Three leaf functions of the constant-product pool checked against a Lean spec of what they compute, not only that they return.",
+  "summary": "Three functions of the constant-product pool that call no other pool code, checked against a Lean spec of what they compute, not only that they return.",
   "upstream": {
     "repository": "https://github.com/raydium-io/raydium-cp-swap",
     "commit": "3d69122790e97cd6aff24e8ba95940793773f58c",

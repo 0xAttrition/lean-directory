@@ -8,6 +8,8 @@ import { boundedReader, validateDataDir } from '../registry/program-ci.mjs';
 import { programEntry } from '../registry/program-schema.mjs';
 import { checkEcosystem } from '../registry/ecosystem-check.mjs';
 import { VALID_TEMPLATES } from '../registry/templates.mjs';
+import { builtModules } from './audit-listing.mjs';
+import { kernelReplay } from '../packages/prove/src/check-stage.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const MANIFESTS_DIR = join(ROOT, 'registry', 'manifests');
@@ -33,6 +35,14 @@ export function assertStandardAxioms(axioms, where) {
   const forbidden = [...axioms].filter((a) => !ALLOWED_STANDARD_AXIOMS.has(a));
   if (forbidden.length > 0) throw new Error(`FORBIDDEN axioms in ${where}: ${forbidden.join(', ')}`);
 }
+
+// sorry and its equivalents: admit, native_decide (trusts the compiler), and skipping the kernel check, which
+// #print axioms cannot see. Matched on comment-stripped source.
+export const FORBIDDEN_TOKEN = /\b(sorry|admit|native_decide|debug\.skipKernelTC)\b/;
+
+// A public theorem or lemma, attributes and modifiers included (`@[simp] protected theorem`). `private` ones are
+// skipped: #print axioms cannot name them from another file; leanchecker and FORBIDDEN_TOKEN still cover them.
+export const THEOREM_DECL = /^\s*(?:@\[[^\]]*\]\s*)?(?:(?:protected|noncomputable|nonrec)\s+)*(?:theorem|lemma)\s+([A-Za-z0-9_'.]+)/;
 
 /** Parse `#print axioms` output into { perTheorem, allAxioms }. */
 export function parseAxiomOutput(stdout) {
@@ -94,8 +104,7 @@ function extractTheoremsWithNamespaces(src) {
       }
       continue;
     }
-    // Only public top-level theorem/lemma declarations (skip `private theorem`)
-    const thMatch = rawLine.match(/^\s*(?:theorem|lemma)\s+([A-Za-z0-9_'.]+)/);
+    const thMatch = rawLine.match(THEOREM_DECL);
     if (thMatch) {
       const name = thMatch[1];
       const fqn = nsStack.length > 0 ? `${nsStack.join('.')}.${name}` : name;
@@ -151,8 +160,9 @@ function verifyPackage(manifest) {
     const src = raw.toString('utf8');
     const clean = stripLeanComments(src);
 
-    if (/\bsorry\b/.test(clean)) {
-      throw new Error(`FORBIDDEN 'sorry' found in ${absFile}`);
+    const forbidden = clean.match(FORBIDDEN_TOKEN);
+    if (forbidden) {
+      throw new Error(`FORBIDDEN '${forbidden[1]}' found in ${absFile}`);
     }
     if (/^\s*(?:private\s+|protected\s+)?axiom\b/m.test(clean)) {
       throw new Error(`FORBIDDEN custom 'axiom' found in ${absFile}`);
@@ -202,6 +212,13 @@ function verifyPackage(manifest) {
     allTheorems.map((t) => t.fqn)
   );
 
+  // #print axioms trusts what the elaborator added (debug.skipKernelTC fools it); leanchecker replays each module.
+  const replay = kernelReplay((cmd, args, cwd) => {
+    const r = spawnSync(cmd === 'lake' ? LAKE_BIN : cmd, args, { cwd, env: ENV, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    return { status: r.error ? 127 : r.status, out: `${r.stdout ?? ''}${r.stderr ?? ''}${r.error ? r.error.message : ''}` };
+  }, pkgDir, builtModules(pkgDir), { lakeStatus: 0, auditRan: true });
+  if (!replay.ok) throw new Error(`Kernel replay (leanchecker) failed for ${manifest.slug} on ${replay.failedModule} (exit ${replay.exitCode}):\n${replay.log}`);
+
   if (axiomAudit.checkedCount !== allTheorems.length) {
     throw new Error(
       `Axiom audit mismatch for ${manifest.slug}: extracted ${allTheorems.length} theorems, kernel checked ${axiomAudit.checkedCount}; unmatched: ${JSON.stringify(axiomAudit.unmatched)}`
@@ -250,6 +267,19 @@ export function buildProgramsIndex(root = ROOT) {
   return { apiVersion: 'v1', submittedPrograms: entries.length, attestedPrograms: entries.filter((e) => e.record).length, entries };
 }
 
+/**
+ * A kernel-check receipt's shape, or null when it is sound. run is null (checked locally, no public CI run)
+ * or a lean-directory Actions run URL; when the receipt names a runId, the URL must end with it.
+ */
+export function kernelCheckError(kc) {
+  if (!/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/.test(kc.commit) || !Number.isInteger(kc.theorems) || typeof kc.ok !== 'boolean') return 'needs a full commit, theorems and ok';
+  if (kc.run === null) return null;
+  const m = typeof kc.run === 'string' && kc.run.match(/^https:\/\/github\.com\/kaylum54\/lean-directory\/actions\/runs\/(\d+)$/);
+  if (!m) return 'run must be null or https://github.com/kaylum54/lean-directory/actions/runs/<id>';
+  if (kc.runId !== undefined && String(kc.runId) !== m[1]) return `run ${m[1]} does not match runId ${kc.runId}`;
+  return null;
+}
+
 // Fields that change on every run; --check ignores them.
 const VOLATILE = new Set(['generatedAt', 'verifiedAt', 'lakeBuildMs', 'axiomAuditMs']);
 const stable = (value) => JSON.stringify(value, (k, v) => (VOLATILE.has(k) ? undefined : v));
@@ -278,7 +308,8 @@ function buildRegistry() {
   const kernelChecks = existsSync(kcPath) ? JSON.parse(readFileSync(kcPath, 'utf8')) : {};
   for (const [slug, kc] of Object.entries(kernelChecks)) {
     if (!ecosystemTools.some((t) => t.slug === slug)) throw new Error(`registry/kernel-checks.json: "${slug}" is not an ecosystem listing`);
-    if (!/^[0-9a-f]{40}$/.test(kc.commit) || !Number.isInteger(kc.theorems) || typeof kc.ok !== 'boolean') throw new Error(`registry/kernel-checks.json: "${slug}" needs a full commit, theorems and ok`);
+    const bad = kernelCheckError(kc);
+    if (bad) throw new Error(`registry/kernel-checks.json: "${slug}" ${bad}`);
   }
   for (const t of ecosystemTools) if (kernelChecks[t.slug]) t.kernelCheck = kernelChecks[t.slug];
   const tools = [...coreTools, ...ecosystemTools];
@@ -286,7 +317,11 @@ function buildRegistry() {
 
   const totalTheorems = coreTools.reduce((acc, t) => acc + t.verification.theoremCount, 0);
   const totalLeanFiles = coreTools.reduce((acc, t) => acc + t.verification.leanFileCount, 0);
-  const registrySha256 = sha256(coreTools.map((t) => `${t.slug}@${t.version}:${t.verification.sourceSha256}`).join('\n'));
+  // Ecosystem listings and their kernel-check receipts are hashed too, so any change to the served tool set moves the digest.
+  const registrySha256 = sha256([
+    ...coreTools.map((t) => `${t.slug}@${t.version}:${t.verification.sourceSha256}`),
+    ...ecosystemTools.map((t) => stable(t)),
+  ].join('\n'));
 
   const registry = {
     apiVersion: 'v1',
@@ -320,6 +355,8 @@ function buildRegistry() {
       programs: '/v1/programs',
       programDetail: '/v1/programs/:programId',
       programBadge: '/v1/programs/:programId/badge.svg',
+      verifyProgram: '/v1/verify/:programId?cluster=mainnet-beta|devnet',
+      statements: '/v1/statements',
       firewall: 'POST /v1/firewall/check',
       mcp: 'POST /mcp',
       status: '/v1/status',
