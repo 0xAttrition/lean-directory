@@ -41,7 +41,7 @@
         }
       }
     },
-    "lakeRequire": "[[require]]\nname = \"agent-guard\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/agent-guard\"\nrev = \"v0.3.0\""
+    "lakeRequire": "[[require]]\nname = \"agent-guard\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/agent-guard\"\nrev = \"v0.6.0\""
   },
   "changelog": [
     {

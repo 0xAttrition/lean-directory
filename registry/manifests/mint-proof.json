@@ -28,7 +28,7 @@
   },
   "install": {
     "cli": "npx lean-solana mint <MINT_ADDRESS> --verify",
-    "lakeRequire": "[[require]]\nname = \"mint-proof\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/mint-proof\"\nrev = \"v0.3.0\""
+    "lakeRequire": "[[require]]\nname = \"mint-proof\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/mint-proof\"\nrev = \"v0.6.0\""
   },
   "changelog": [
     {

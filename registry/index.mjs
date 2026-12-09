@@ -5,7 +5,7 @@ export const REGISTRY = {
   "origin": "https://lean.directory",
   "tagline": "Every Lean tool for Solana, one API.",
   "altTagline": "The permissionless API for Lean on Solana.",
-  "generatedAt": "2026-12-09T15:51:58.179Z",
+  "generatedAt": "2026-12-09T16:06:05.430Z",
   "toolchain": "leanprover/lean4:v4.36.0",
   "registrySha256": "5c6a6aa8fb4cba2dfba9b98dafef5558875cad11b3d771aef0134af9a621cd2d",
   "stats": {
@@ -81,7 +81,7 @@ export const REGISTRY = {
             }
           }
         },
-        "lakeRequire": "[[require]]\nname = \"agent-guard\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/agent-guard\"\nrev = \"v0.3.0\""
+        "lakeRequire": "[[require]]\nname = \"agent-guard\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/agent-guard\"\nrev = \"v0.6.0\""
       },
       "changelog": [
         {
@@ -121,11 +121,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-09T15:50:28.639Z",
+        "verifiedAt": "2026-12-09T16:04:17.139Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 532,
-        "axiomAuditMs": 3195,
+        "lakeBuildMs": 229,
+        "axiomAuditMs": 783,
         "leanFileCount": 8,
         "theoremCount": 46,
         "checkedTheoremCount": 46,
@@ -271,7 +271,7 @@ export const REGISTRY = {
       },
       "install": {
         "cli": "npx lean-solana init amm-math",
-        "lakeRequire": "[[require]]\nname = \"amm-math\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/amm-math\"\nrev = \"v0.3.0\""
+        "lakeRequire": "[[require]]\nname = \"amm-math\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/amm-math\"\nrev = \"v0.6.0\""
       },
       "changelog": [
         {
@@ -288,11 +288,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-09T15:50:42.155Z",
+        "verifiedAt": "2026-12-09T16:04:34.762Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 244,
-        "axiomAuditMs": 1281,
+        "lakeBuildMs": 232,
+        "axiomAuditMs": 2347,
         "leanFileCount": 5,
         "theoremCount": 25,
         "checkedTheoremCount": 25,
@@ -396,7 +396,7 @@ export const REGISTRY = {
       },
       "install": {
         "cli": "npx lean-solana init borsh-lean",
-        "lakeRequire": "[[require]]\nname = \"borsh-lean\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/borsh-lean\"\nrev = \"v0.3.0\""
+        "lakeRequire": "[[require]]\nname = \"borsh-lean\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/borsh-lean\"\nrev = \"v0.6.0\""
       },
       "changelog": [
         {
@@ -412,11 +412,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-09T15:50:55.140Z",
+        "verifiedAt": "2026-12-09T16:04:49.688Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 202,
-        "axiomAuditMs": 655,
+        "lakeBuildMs": 218,
+        "axiomAuditMs": 881,
         "leanFileCount": 6,
         "theoremCount": 36,
         "checkedTheoremCount": 36,
@@ -539,7 +539,7 @@ export const REGISTRY = {
       },
       "install": {
         "cli": "npx lean-solana mint <MINT_ADDRESS> --verify",
-        "lakeRequire": "[[require]]\nname = \"mint-proof\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/mint-proof\"\nrev = \"v0.3.0\""
+        "lakeRequire": "[[require]]\nname = \"mint-proof\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/mint-proof\"\nrev = \"v0.6.0\""
       },
       "changelog": [
         {
@@ -581,11 +581,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-09T15:51:10.543Z",
+        "verifiedAt": "2026-12-09T16:05:06.810Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 209,
-        "axiomAuditMs": 805,
+        "lakeBuildMs": 214,
+        "axiomAuditMs": 974,
         "leanFileCount": 6,
         "theoremCount": 37,
         "checkedTheoremCount": 37,
@@ -710,7 +710,7 @@ export const REGISTRY = {
       },
       "install": {
         "cli": "git clone https://github.com/kaylum54/lean-directory && cd lean-directory/packages/qday-verdicts && lake build",
-        "lakeRequire": "[[require]]\nname = \"qday-verdicts\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/qday-verdicts\"\nrev = \"v0.5.2\""
+        "lakeRequire": "[[require]]\nname = \"qday-verdicts\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/qday-verdicts\"\nrev = \"v0.6.0\""
       },
       "changelog": [
         {
@@ -725,11 +725,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-09T15:51:18.271Z",
+        "verifiedAt": "2026-12-09T16:05:17.283Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 205,
-        "axiomAuditMs": 683,
+        "lakeBuildMs": 277,
+        "axiomAuditMs": 850,
         "leanFileCount": 3,
         "theoremCount": 11,
         "checkedTheoremCount": 11,
@@ -803,7 +803,7 @@ export const REGISTRY = {
       },
       "install": {
         "cli": "npx lean-solana init share-math",
-        "lakeRequire": "[[require]]\nname = \"share-math\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/share-math\"\nrev = \"v0.3.0\""
+        "lakeRequire": "[[require]]\nname = \"share-math\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/share-math\"\nrev = \"v0.6.0\""
       },
       "changelog": [
         {
@@ -821,11 +821,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-09T15:51:34.316Z",
+        "verifiedAt": "2026-12-09T16:05:38.313Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 194,
-        "axiomAuditMs": 631,
+        "lakeBuildMs": 207,
+        "axiomAuditMs": 723,
         "leanFileCount": 6,
         "theoremCount": 17,
         "checkedTheoremCount": 17,
@@ -927,7 +927,7 @@ export const REGISTRY = {
       },
       "install": {
         "cli": "npx lean-solana init svm-model",
-        "lakeRequire": "[[require]]\nname = \"svm-model\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/svm-model\"\nrev = \"v0.3.0\""
+        "lakeRequire": "[[require]]\nname = \"svm-model\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/svm-model\"\nrev = \"v0.6.0\""
       },
       "changelog": [
         {
@@ -942,11 +942,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-09T15:51:44.026Z",
+        "verifiedAt": "2026-12-09T16:05:50.569Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 199,
-        "axiomAuditMs": 616,
+        "lakeBuildMs": 265,
+        "axiomAuditMs": 1441,
         "leanFileCount": 4,
         "theoremCount": 24,
         "checkedTheoremCount": 24,
@@ -1042,7 +1042,7 @@ export const REGISTRY = {
       },
       "install": {
         "cli": "npx lean-solana init vault-specs",
-        "lakeRequire": "[[require]]\nname = \"vault-specs\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/vault-specs\"\nrev = \"v0.3.0\""
+        "lakeRequire": "[[require]]\nname = \"vault-specs\"\ngit = \"https://github.com/kaylum54/lean-directory\"\nsubDir = \"packages/vault-specs\"\nrev = \"v0.6.0\""
       },
       "changelog": [
         {
@@ -1069,11 +1069,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-09T15:51:58.173Z",
+        "verifiedAt": "2026-12-09T16:06:05.424Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 193,
-        "axiomAuditMs": 624,
+        "lakeBuildMs": 191,
+        "axiomAuditMs": 705,
         "leanFileCount": 6,
         "theoremCount": 31,
         "checkedTheoremCount": 31,
