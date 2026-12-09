@@ -869,6 +869,46 @@
     }
   },
   {
+    "slug": "foundra-aura",
+    "packageName": "Foundra-Labs/Aura",
+    "version": "v0.1.0",
+    "tier": "ecosystem",
+    "category": "defi",
+    "summary": "Peer-to-peer predictions on Solana devnet with two-wallet signed terms, matching publisher evidence, and Lean-compiled payout and refund checks.",
+    "license": "MIT",
+    "repository": {
+      "url": "https://github.com/Foundra-Labs/Aura",
+      "owner": "Foundra-Labs",
+      "repo": "Aura",
+      "defaultBranch": "main"
+    },
+    "github": {
+      "stars": 0,
+      "language": "JavaScript",
+      "pushedAt": "2026-12-08T03:51:05Z",
+      "indexedAt": "2026-12-08T03:50:01Z"
+    },
+    "lean": {
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "rootModule": "Foundra",
+      "requiresMathlib": false
+    },
+    "solana": {
+      "programs": [
+        "System"
+      ],
+      "useCase": "Reproduce a finalized devnet payout and test alternate payout and refund paths in LiteSVM."
+    },
+    "install": {
+      "cli": "git clone https://github.com/Foundra-Labs/Aura.git && cd Aura && git checkout v0.1.0 && lake build",
+      "lakeRequire": "[[require]]\nname = \"foundra-aura\"\ngit = \"https://github.com/Foundra-Labs/Aura\"\nrev = \"v0.1.0\""
+    },
+    "verification": {
+      "status": "indexed-external",
+      "note": "The repository checks the certified LeanSVM build against the devnet program, replays one finalized payout, and tests payout and refund paths in LiteSVM. For Lake 4.36 dependencies, first clone the SHA-256 repository at v0.1.0 into .lake/packages/foundra-aura, then run lake update."
+    }
+  },
+  {
     "slug": "geppetto",
     "packageName": "lean4kim/geppetto",
     "version": "41d90fec54d28ec3459ac7b71daa7643e7d48082",
@@ -1034,6 +1074,48 @@
     "verification": {
       "status": "indexed-external",
       "note": "Metadata and lean-toolchain read from the GitHub repository."
+    }
+  },
+  {
+    "slug": "foundra-faucet",
+    "packageName": "Foundra-Labs/foundra-faucet",
+    "version": "v0.2.0",
+    "tier": "ecosystem",
+    "category": "token",
+    "summary": "A Lean 4 faucet for Solana devnet with a typed Lean client, command-line claims, and replayable confirmation receipts.",
+    "license": "MIT",
+    "repository": {
+      "url": "https://github.com/Foundra-Labs/foundra-faucet",
+      "owner": "Foundra-Labs",
+      "repo": "foundra-faucet",
+      "defaultBranch": "main"
+    },
+    "github": {
+      "language": "Lean",
+      "pushedAt": "2026-12-08T12:03:57Z",
+      "stars": 0,
+      "indexedAt": "2026-12-08T12:04:46.734Z"
+    },
+    "lean": {
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "rootModule": "FoundraFaucet.Client",
+      "requiresMathlib": false
+    },
+    "solana": {
+      "programs": [
+        "System",
+        "SPL-Token",
+        "Associated Token Account"
+      ],
+      "useCase": "Request Solana devnet funding from Lean workflows or run a bounded treasury-backed faucet."
+    },
+    "install": {
+      "cli": "git clone --branch v0.2.0 --depth 1 https://github.com/Foundra-Labs/foundra-faucet.git && cd foundra-faucet && lake build",
+      "lakeRequire": "[[require]]\nname = \"FoundraFaucet\"\ngit = \"https://github.com/Foundra-Labs/foundra-faucet.git\"\nrev = \"v0.2.0\""
+    },
+    "verification": {
+      "status": "indexed-external",
+      "note": "Public MIT source at v0.2.0. The release builds a Lean 4 client, compiles its example, and runs offline integration tests."
     }
   },
   {
