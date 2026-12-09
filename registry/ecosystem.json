@@ -2,7 +2,7 @@
   {
     "slug": "solanalib",
     "packageName": "solana-foundation/leanprover-solanalib",
-    "version": "main",
+    "version": "06f9e500a973055139810516bd23f39697799794",
     "tier": "ecosystem",
     "category": "svm-model",
     "summary": "Lean 4 toolbox from the solana-foundation GitHub org, modeling Solana runtime concepts, accounts, and SDK primitives.",
@@ -22,7 +22,7 @@
     "lean": {
       "toolchain": "leanprover/lean4:v4.34.0",
       "rootModule": "SolanaLib",
-      "requiresMathlib": false
+      "requiresMathlib": true
     },
     "solana": {
       "programs": [
@@ -34,7 +34,7 @@
     },
     "install": {
       "cli": "git clone https://github.com/solana-foundation/leanprover-solanalib.git && cd leanprover-solanalib && lake build",
-      "lakeRequire": "[[require]]\nname = \"solanalib\"\ngit = \"https://github.com/solana-foundation/leanprover-solanalib\"\nrev = \"main\""
+      "lakeRequire": "[[require]]\nname = \"solanalib\"\ngit = \"https://github.com/solana-foundation/leanprover-solanalib\"\nrev = \"06f9e500a973055139810516bd23f39697799794\""
     },
     "verification": {
       "status": "indexed-external",
@@ -72,7 +72,7 @@
         "Pinocchio",
         "Native Rust"
       ],
-      "useCase": "Translates production Rust Solana program code directly into Lean 4 so invariants prove properties of the real Rust source."
+      "useCase": "Translates safe Rust (for example a Solana program's pure logic functions, not its instruction handlers) into a Lean 4 model, so properties can be proved about that model."
     },
     "install": {
       "cli": "git clone https://github.com/AeneasVerif/aeneas.git",
@@ -154,11 +154,11 @@
         "Anchor",
         "Native Rust"
       ],
-      "useCase": "Automates translating Rust functions to Lean 4 and checking safety theorems with kernel counterexamples."
+      "useCase": "Translates Rust functions to Lean 4 with an AI agent and proves each property or refutes it with a counterexample; instruction handlers that take AccountInfo or an Anchor Context are not yet supported."
     },
     "install": {
       "cli": "git clone https://github.com/Certora/lusterna.git",
-      "lakeRequire": "# Python orchestrator wrapping Charon -> Aeneas -> Lean 4"
+      "lakeRequire": "# Rust CLI driving Charon, Aeneas and a coding agent; install with cargo per the README"
     },
     "verification": {
       "status": "indexed-external",
@@ -168,7 +168,7 @@
   {
     "slug": "qedsvm",
     "packageName": "QEDGen/qedsvm",
-    "version": "main",
+    "version": "898859599c83c436365c10ae1b0802ede014ca5b",
     "tier": "ecosystem",
     "category": "svm-model",
     "summary": "Lean 4 reference model of the Solana Virtual Machine for executing and verifying compiled sBPF programs.",
@@ -195,11 +195,11 @@
         "sBPF ELF",
         "SVM Runtime"
       ],
-      "useCase": "Bytecode-level sBPF execution semantics in Lean 4 for proving compiled Solana `.so` binaries."
+      "useCase": "Bytecode-level sBPF execution semantics in Lean 4 for proving properties of selected paths through compiled Solana `.so` binaries."
     },
     "install": {
       "cli": "git clone https://github.com/QEDGen/qedsvm.git && cd qedsvm && lake build",
-      "lakeRequire": "[[require]]\nname = \"qedsvm\"\ngit = \"https://github.com/QEDGen/qedsvm\"\nrev = \"main\""
+      "lakeRequire": "[[require]]\nname = \"qedsvm\"\ngit = \"https://github.com/QEDGen/qedsvm\"\nrev = \"898859599c83c436365c10ae1b0802ede014ca5b\""
     },
     "verification": {
       "status": "indexed-external",
@@ -251,7 +251,7 @@
   {
     "slug": "lean-solana-client",
     "packageName": "MidTermDev/lean-Solana-client",
-    "version": "main",
+    "version": "769adbfd2b9e777618b256ccabbd7ff663815a3f",
     "tier": "ecosystem",
     "category": "svm-model",
     "summary": "Open-source Solana validator client and gossip node written in Lean 4 with kernel-checked bounds safety.",
@@ -279,11 +279,11 @@
         "Gossip",
         "SVM Replay"
       ],
-      "useCase": "Reference Lean 4.36.0 Solana validator architecture demonstrating verified state replay and packet parsing."
+      "useCase": "Solana validator in Lean 4 that replays mainnet blocks to matching bank hashes, with every array access proven in bounds by Lean's kernel."
     },
     "install": {
       "cli": "git clone https://github.com/MidTermDev/lean-Solana-client.git && cd lean-Solana-client && lake build",
-      "lakeRequire": "[[require]]\nname = \"lean-Solana-client\"\ngit = \"https://github.com/MidTermDev/lean-Solana-client\"\nrev = \"main\""
+      "lakeRequire": "[[require]]\nname = \"lean-solana-client\"\ngit = \"https://github.com/MidTermDev/lean-Solana-client\"\nrev = \"769adbfd2b9e777618b256ccabbd7ff663815a3f\""
     },
     "verification": {
       "status": "indexed-external",
@@ -375,10 +375,10 @@
   {
     "slug": "curve25519-dalek-verify",
     "packageName": "Beneficial-AI-Foundation/curve25519-dalek-lean-verify",
-    "version": "master",
+    "version": "52cad87d054943c96c984d99d9ea9e5d043b0d65",
     "tier": "ecosystem",
     "category": "cryptography",
-    "summary": "Formal verification of Rust's curve25519-dalek (Solana's Ed25519 signature curve) using Aeneas and Lean 4.",
+    "summary": "Formal verification of Rust's curve25519-dalek (Solana's Ed25519 signature curve) using Aeneas and Lean 4. Development has moved to github.com/Beneficial-AI-Foundation/curve25519-dalek-fork; this repository is to be archived.",
     "license": "Apache-2.0",
     "repository": {
       "url": "https://github.com/Beneficial-AI-Foundation/curve25519-dalek-lean-verify",
@@ -405,7 +405,7 @@
     },
     "install": {
       "cli": "git clone https://github.com/Beneficial-AI-Foundation/curve25519-dalek-lean-verify.git",
-      "lakeRequire": "[[require]]\nname = \"curve25519-dalek-lean-verify\"\ngit = \"https://github.com/Beneficial-AI-Foundation/curve25519-dalek-lean-verify\"\nrev = \"master\""
+      "lakeRequire": "[[require]]\nname = \"Curve25519Dalek\"\ngit = \"https://github.com/Beneficial-AI-Foundation/curve25519-dalek-lean-verify\"\nrev = \"52cad87d054943c96c984d99d9ea9e5d043b0d65\""
     },
     "verification": {
       "status": "indexed-external",
@@ -485,11 +485,11 @@
         "Groth16 Verifiers",
         "Merkle Trees"
       ],
-      "useCase": "Verifying Merkle inclusion and ZK circuits paired with Solana Light Protocol / Groth16 verifiers."
+      "useCase": "Verifying gnark ZK circuits (Merkle inclusion, field arithmetic) in Lean 4, the kind of circuit Solana Groth16 verifiers check."
     },
     "install": {
       "cli": "git clone https://github.com/reilabs/proven-zk.git && cd proven-zk && lake build",
-      "lakeRequire": "[[require]]\nname = \"ProvenZK\"\ngit = \"https://github.com/reilabs/proven-zk\"\nrev = \"main\""
+      "lakeRequire": "[[require]]\nname = \"proven-zk\"\ngit = \"https://github.com/reilabs/proven-zk\"\nrev = \"main\""
     },
     "verification": {
       "status": "indexed-external",
@@ -499,7 +499,7 @@
   {
     "slug": "lean-svm",
     "packageName": "aeyakovenko/lean-svm",
-    "version": "main",
+    "version": "f9d273734ea44841b317e5e6ab724ab0d59399f1",
     "tier": "ecosystem",
     "category": "svm-model",
     "summary": "Compiler from Lean 4 to Solana sBPF v3: write a program in Lean, prove its invariants, and compile it to a .so with no LLVM or C runtime. Research use, not audited.",
@@ -532,7 +532,7 @@
     },
     "install": {
       "cli": "git clone https://github.com/aeyakovenko/lean-svm.git && cd lean-svm && lake build",
-      "lakeRequire": "[[require]]\nname = \"lean-svm\"\ngit = \"https://github.com/aeyakovenko/lean-svm\"\nrev = \"main\""
+      "lakeRequire": "[[require]]\nname = \"lean-svm\"\ngit = \"https://github.com/aeyakovenko/lean-svm\"\nrev = \"f9d273734ea44841b317e5e6ab724ab0d59399f1\""
     },
     "verification": {
       "status": "indexed-external",
@@ -542,7 +542,7 @@
   {
     "slug": "solanaos-lean",
     "packageName": "Solizardking/solanaOS-lean",
-    "version": "main",
+    "version": "c1b353d2d17c5d3d9a5282966379f5f4d04033ee",
     "tier": "ecosystem",
     "category": "svm-model",
     "summary": "Executable sBPF semantics in Lean 4: ALU64 proved, memory regions modelled, differential oracle vs solana-sbpf; ALU32, shifts, jumps, calls, loads undefined.",
@@ -574,7 +574,7 @@
     },
     "install": {
       "cli": "git clone https://github.com/Solizardking/solanaOS-lean.git && cd solanaOS-lean && lake build",
-      "lakeRequire": "[[require]]\nname = \"solana-os-lean\"\ngit = \"https://github.com/Solizardking/solanaOS-lean\"\nrev = \"main\""
+      "lakeRequire": "[[require]]\nname = \"solana-os-lean\"\ngit = \"https://github.com/Solizardking/solanaOS-lean\"\nrev = \"c1b353d2d17c5d3d9a5282966379f5f4d04033ee\""
     },
     "verification": {
       "status": "indexed-external",
@@ -584,7 +584,7 @@
   {
     "slug": "foundra-receipt-anchor",
     "packageName": "Foundra-Labs/receipt_anchor",
-    "version": "main",
+    "version": "4628222d7f3437674c3de146892f25decf0d521b",
     "tier": "ecosystem",
     "category": "cryptography",
     "summary": "Lean 4 Solana program that seals the SHA-256 digest of a receipt and the publisher address in a write-once account.",
@@ -613,8 +613,8 @@
       "useCase": "Publish and verify a commitment to exact receipt bytes using a Solana account."
     },
     "install": {
-      "cli": "git clone https://github.com/Foundra-Labs/receipt_anchor.git && cd receipt_anchor && lake build",
-      "lakeRequire": "[[require]]\nname = \"foundra-receipt-anchor\"\ngit = \"https://github.com/Foundra-Labs/receipt_anchor\"\nrev = \"main\""
+      "cli": "git clone https://github.com/Foundra-Labs/receipt_anchor.git && cd receipt_anchor && git checkout 4628222d7f3437674c3de146892f25decf0d521b && lake build",
+      "lakeRequire": "[[require]]\nname = \"foundra-receipt-anchor\"\ngit = \"https://github.com/Foundra-Labs/receipt_anchor\"\nrev = \"4628222d7f3437674c3de146892f25decf0d521b\""
     },
     "verification": {
       "status": "indexed-external",
@@ -624,7 +624,7 @@
   {
     "slug": "foundra-spend-quota",
     "packageName": "Foundra-Labs/spend_quota",
-    "version": "main",
+    "version": "c71ec1b902d789930ebfd41221297d105c2e3f6b",
     "tier": "ecosystem",
     "category": "agent",
     "summary": "Lean 4 Solana program that enforces per-request and lifetime agent reservation limits with replay-protected sequencing.",
@@ -654,7 +654,7 @@
     },
     "install": {
       "cli": "git clone https://github.com/Foundra-Labs/spend_quota.git && cd spend_quota && lake build",
-      "lakeRequire": "[[require]]\nname = \"foundra-spend-quota\"\ngit = \"https://github.com/Foundra-Labs/spend_quota\"\nrev = \"main\""
+      "lakeRequire": "[[require]]\nname = \"foundra-spend-quota\"\ngit = \"https://github.com/Foundra-Labs/spend_quota\"\nrev = \"c71ec1b902d789930ebfd41221297d105c2e3f6b\""
     },
     "verification": {
       "status": "indexed-external",
@@ -664,7 +664,7 @@
   {
     "slug": "solana-os-pq",
     "packageName": "Solizardking/solana-os-pq",
-    "version": "main",
+    "version": "649673eef4882b1c7207639f93fae3d935f0207a",
     "tier": "ecosystem",
     "category": "cryptography",
     "summary": "Experimental, unaudited post-quantum key registry for Solana: records key commitments, not verified signatures; Lean model proves 29 of 35 statements.",
@@ -697,7 +697,7 @@
     },
     "install": {
       "cli": "git clone https://github.com/Solizardking/solana-os-pq.git && cd solana-os-pq/formal && lake build",
-      "lakeRequire": "[[require]]\nname = \"PqRegistry\"\ngit = \"https://github.com/Solizardking/solana-os-pq\"\nsubDir = \"formal\"\nrev = \"main\""
+      "lakeRequire": "[[require]]\nname = \"PqRegistry\"\ngit = \"https://github.com/Solizardking/solana-os-pq\"\nsubDir = \"formal\"\nrev = \"649673eef4882b1c7207639f93fae3d935f0207a\""
     },
     "verification": {
       "status": "indexed-external",
@@ -707,10 +707,10 @@
   {
     "slug": "clawd-lean-solana-client",
     "packageName": "Solizardking/lean-solana-client",
-    "version": "master",
+    "version": "75bca19412a8c783975b284cc9006599ff7ac135",
     "tier": "ecosystem",
     "category": "svm-model",
-    "summary": "Lean 4 Solana client library: RPC, gossip and vote tooling with proof-of-concept apps. In development; mainnet voting is not yet supported.",
+    "summary": "Lean 4 Solana client built with its own Lean to x86-64 compiler: QUIC/TPU transaction sending, a gossip client and a vote-transaction encoder, with proof-of-concept apps. In development; mainnet voting is not yet supported.",
     "license": "MIT",
     "repository": {
       "url": "https://github.com/Solizardking/lean-solana-client",
@@ -733,13 +733,13 @@
       "programs": [
         "Gossip",
         "Voting",
-        "RPC"
+        "TPU"
       ],
-      "useCase": "Build Solana client tooling — RPC, gossip and vote-account handling — in Lean 4, with the client's protocol logic open to kernel-checked proofs."
+      "useCase": "Build Solana client tooling in Lean 4 (TPU sending, gossip, vote transactions), with the client's protocol logic open to kernel-checked proofs."
     },
     "install": {
-      "cli": "git clone https://github.com/Solizardking/lean-solana-client.git && cd lean-solana-client && lake build",
-      "lakeRequire": "[[require]]\nname = \"lsc\"\ngit = \"https://github.com/Solizardking/lean-solana-client\"\nrev = \"master\""
+      "cli": "git clone https://github.com/Solizardking/lean-solana-client.git && cd lean-solana-client && git checkout 75bca19412a8c783975b284cc9006599ff7ac135 && lake build",
+      "lakeRequire": "[[require]]\nname = \"lsc\"\ngit = \"https://github.com/Solizardking/lean-solana-client\"\nrev = \"75bca19412a8c783975b284cc9006599ff7ac135\""
     },
     "verification": {
       "status": "indexed-external",
@@ -752,7 +752,7 @@
     "version": "9d0989480c7612c4184bbba1245c9373a3b37548",
     "tier": "ecosystem",
     "category": "defi",
-    "summary": "Hedgehog's liquidation and settlement math (leveraged prediction markets), ported from Rust to Lean 4 with 18 theorems and compiled to sBPF. Agreement with the Rust and the compiled bytes are tested, not proven.",
+    "summary": "Hedgehog's liquidation and settlement math (leveraged prediction markets), ported from Rust to Lean 4, proved and compiled to sBPF. Agreement with the Rust and the compiled bytes are tested, not proven.",
     "license": "Apache-2.0",
     "repository": {
       "url": "https://github.com/augustesirois/hedgehog-lean",
@@ -866,46 +866,6 @@
     "verification": {
       "status": "indexed-external",
       "note": "The listed tag contains the standalone MIT proof package. Lean proves exact changes to the supplied balances when the check returns zero findings. The caller supplies the expected amount and balance evidence."
-    }
-  },
-  {
-    "slug": "foundra-aura",
-    "packageName": "Foundra-Labs/Aura",
-    "version": "v0.1.0",
-    "tier": "ecosystem",
-    "category": "defi",
-    "summary": "Peer-to-peer predictions on Solana devnet with two-wallet signed terms, matching publisher evidence, and Lean-compiled payout and refund checks.",
-    "license": "MIT",
-    "repository": {
-      "url": "https://github.com/Foundra-Labs/Aura",
-      "owner": "Foundra-Labs",
-      "repo": "Aura",
-      "defaultBranch": "main"
-    },
-    "github": {
-      "stars": 0,
-      "language": "JavaScript",
-      "pushedAt": "2026-12-08T03:51:05Z",
-      "indexedAt": "2026-12-08T03:50:01Z"
-    },
-    "lean": {
-      "toolchain": "leanprover/lean4:v4.36.0",
-      "rootModule": "Foundra",
-      "requiresMathlib": false
-    },
-    "solana": {
-      "programs": [
-        "System"
-      ],
-      "useCase": "Reproduce a finalized devnet payout and test alternate payout and refund paths in LiteSVM."
-    },
-    "install": {
-      "cli": "git clone https://github.com/Foundra-Labs/Aura.git && cd Aura && git checkout v0.1.0 && lake build",
-      "lakeRequire": "[[require]]\nname = \"foundra-aura\"\ngit = \"https://github.com/Foundra-Labs/Aura\"\nrev = \"v0.1.0\""
-    },
-    "verification": {
-      "status": "indexed-external",
-      "note": "The repository checks the certified LeanSVM build against the devnet program, replays one finalized payout, and tests payout and refund paths in LiteSVM. For Lake 4.36 dependencies, first clone the SHA-256 repository at v0.1.0 into .lake/packages/foundra-aura, then run lake update."
     }
   },
   {
@@ -1039,7 +999,7 @@
     "version": "f3c2c341ea7fbb0d828462ddba584b7a213ebbba",
     "tier": "ecosystem",
     "category": "vault",
-    "summary": "Formally verified, zero-heap Solana multisig in Lean 4, compiled to sBPF v3 via lean-svm and wire-compatible with Squads Protocol v4.",
+    "summary": "Zero-heap Solana multisig in Lean 4, compiled to sBPF v3 via lean-svm, with kernel-checked theorems about its state-machine model. The program and its Squads Protocol v4 wire compatibility are tested against the model, not proven.",
     "license": "MIT",
     "repository": {
       "url": "https://github.com/lean4kim/lean-multisig",
@@ -1074,6 +1034,46 @@
     "verification": {
       "status": "indexed-external",
       "note": "Metadata and lean-toolchain read from the GitHub repository."
+    }
+  },
+  {
+    "slug": "foundra-aura",
+    "packageName": "Foundra-Labs/Aura",
+    "version": "v0.1.0",
+    "tier": "ecosystem",
+    "category": "defi",
+    "summary": "Peer-to-peer predictions on Solana devnet with two-wallet signed terms, matching publisher evidence, and Lean-compiled payout and refund checks.",
+    "license": "MIT",
+    "repository": {
+      "url": "https://github.com/Foundra-Labs/Aura",
+      "owner": "Foundra-Labs",
+      "repo": "Aura",
+      "defaultBranch": "main"
+    },
+    "github": {
+      "stars": 0,
+      "language": "JavaScript",
+      "pushedAt": "2026-12-08T03:51:05Z",
+      "indexedAt": "2026-12-08T03:50:01Z"
+    },
+    "lean": {
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "rootModule": "Foundra",
+      "requiresMathlib": false
+    },
+    "solana": {
+      "programs": [
+        "System"
+      ],
+      "useCase": "Reproduce a finalized devnet payout and test alternate payout and refund paths in LiteSVM."
+    },
+    "install": {
+      "cli": "git clone https://github.com/Foundra-Labs/Aura.git && cd Aura && git checkout v0.1.0 && lake build",
+      "lakeRequire": "[[require]]\nname = \"foundra-aura\"\ngit = \"https://github.com/Foundra-Labs/Aura\"\nrev = \"v0.1.0\""
+    },
+    "verification": {
+      "status": "indexed-external",
+      "note": "The repository checks the certified LeanSVM build against the devnet program, replays one finalized payout, and tests payout and refund paths in LiteSVM. For Lake 4.36 dependencies, first clone the SHA-256 repository at v0.1.0 into .lake/packages/foundra-aura, then run lake update."
     }
   },
   {
@@ -1195,6 +1195,89 @@
     "verification": {
       "status": "indexed-external",
       "note": "Metadata and lean-toolchain read from the GitHub repository. The root package builds the hook (Examples/TransferHook.lean); the 1,542 Solanalib proof declarations are in verification/solanalib, a separate Lake project with path dependencies that this listing's build does not cover. Compiled bytes against source are tested, not proven. Fork of aeyakovenko/lean-svm, rebased onto its main at d27a8bf; no third-party audit."
+    }
+  },
+  {
+    "slug": "quantum-passport",
+    "packageName": "QuantumPassport/quantum-passport",
+    "version": "4835e05aabaa9e28988d96905c7fe9f70ed6c082",
+    "tier": "ecosystem",
+    "category": "cryptography",
+    "summary": "Lean 4 proofs about a model of Quantum Passport's TypeScript indexer for a memo-based post-quantum key registry (no on-chain program): stable passport numbers, latest commit current, injective commitment encoding.",
+    "license": "Apache-2.0",
+    "repository": {
+      "url": "https://github.com/QuantumPassport/quantum-passport",
+      "owner": "QuantumPassport",
+      "repo": "quantum-passport",
+      "defaultBranch": "main"
+    },
+    "github": {
+      "stars": 0,
+      "language": "TypeScript",
+      "pushedAt": "2026-12-09T06:40:23Z",
+      "indexedAt": "2026-12-09T00:00:00Z"
+    },
+    "lean": {
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "rootModule": "QuantumPassport",
+      "requiresMathlib": false
+    },
+    "solana": {
+      "programs": [
+        "SPL Memo",
+        "Merkle Trees",
+        "ML-DSA-44",
+        "SLH-DSA"
+      ],
+      "useCase": "Check the rules a memo-based post-quantum key registry on Solana follows, or reuse its numbering and commitment proofs for a registry of your own."
+    },
+    "install": {
+      "cli": "git clone https://github.com/QuantumPassport/quantum-passport.git && cd quantum-passport && git checkout 4835e05aabaa9e28988d96905c7fe9f70ed6c082 && cd lean && lake build",
+      "lakeRequire": "[[require]]\nname = \"QuantumPassport\"\ngit = \"https://github.com/QuantumPassport/quantum-passport\"\nrev = \"4835e05aabaa9e28988d96905c7fe9f70ed6c082\"\nsubDir = \"lean\""
+    },
+    "verification": {
+      "status": "indexed-external",
+      "note": "Metadata and lean-toolchain read from the GitHub repository. The Lean package is in lean/ (Lean 4 core, no Mathlib); the repository's CI builds it and fails on sorry, native_decide or any axiom beyond propext, Quot.sound and Classical.choice. The proofs cover a Lean model of the TypeScript registry fold, commitment encoding and signature normalization, checked against the code by constant and example tests. Reading chain data is not modelled. root_binding concludes \"same keys or the hash has a collision\", which any 32-byte hash satisfies, so it does not by itself state collision resistance."
+    }
+  },
+  {
+    "slug": "token-swap-lean",
+    "packageName": "augustesirois/token-swap-lean",
+    "version": "7249bfd344e532e4c4bca34b172120218733837c",
+    "tier": "ecosystem",
+    "category": "defi",
+    "summary": "Hand-written Lean 4 model of QuickNode's token-swap AMM (Anchor, 93d6bda), proved for every u64: pool invariant, k never decreasing, swap errors unreachable. Model only; transfer-fee and permanent-delegate mints excluded.",
+    "license": "MIT",
+    "repository": {
+      "url": "https://github.com/augustesirois/token-swap-lean",
+      "owner": "augustesirois",
+      "repo": "token-swap-lean",
+      "defaultBranch": "main"
+    },
+    "github": {
+      "stars": 0,
+      "language": "Lean",
+      "pushedAt": "2026-12-08T21:00:34Z",
+      "indexedAt": "2026-12-09T00:00:00Z"
+    },
+    "lean": {
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "rootModule": "TokenSwap",
+      "requiresMathlib": false
+    },
+    "solana": {
+      "programs": [
+        "SPL-Token"
+      ],
+      "useCase": "Check what a constant-product AMM's handlers guarantee for every amount, or use it as a worked example of modelling an Anchor program in Lean and proving its invariants."
+    },
+    "install": {
+      "cli": "git clone https://github.com/augustesirois/token-swap-lean.git && cd token-swap-lean && git checkout 7249bfd344e532e4c4bca34b172120218733837c && lake build",
+      "lakeRequire": "[[require]]\nname = \"TokenSwap\"\ngit = \"https://github.com/augustesirois/token-swap-lean\"\nrev = \"7249bfd344e532e4c4bca34b172120218733837c\""
+    },
+    "verification": {
+      "status": "indexed-external",
+      "note": "Metadata and lean-toolchain read from the GitHub repository. Proofs are about a hand-written model of quicknode/solana-program-examples finance/token-swap/anchor at 93d6bda, not the compiled program. Account validation is not modelled and every transfer is assumed to move the exact amount. The invariant covers balance changes made by the program's five handlers; a Token-2022 mint whose permanent delegate moves vault tokens can break it. Not affiliated with QuickNode."
     }
   }
 ]
