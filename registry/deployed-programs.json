@@ -100,6 +100,34 @@
         "readAt": "9 Dec 2026"
       },
       "weRebuilt": false
+    },
+    {
+      "id": "3guTJTuSfGZAVHvUKMwNm2N6PGL9niqmgiQndtDeTvHo",
+      "name": "Liquidity burn program",
+      "owner": "0xAttrition/void-contract",
+      "what": "Anchor program that owns one Meteora DAMM v2 position. On a timer it removes 1% of the position's liquidity, burns the token side and splits the SOL side 90/10 between two fixed wallets. The timer steps from 6 to 24 hours as more is burned.",
+      "elfBytes": 256400,
+      "sha256": "83c2afa10b46c6a57f4159daaf70034d988c3b81939e3a87a0f06455ad74360c",
+      "hashSource": {
+        "label": "void-contract proofs README",
+        "href": "https://github.com/0xAttrition/void-contract/tree/main/proofs"
+      },
+      "checked": [
+        {
+          "text": "Five functions copied from the verified source (commit faf8ea6) are proved in Lean with lean-solana prove against author specs: the burn interval schedule, the burned share in bps, when a burn is due, the 1% liquidity step and the 90/10 split, each also never panicking. 5 of 5 proven, kernel replay passed, standard axioms only. The copies are checked by reading, not proved to be the deployed code.",
+          "href": "https://github.com/0xAttrition/void-contract/tree/main/proofs",
+          "level": "proved about a model"
+        }
+      ],
+      "notChecked": "No proof that the deployed bytes match the proved functions. Anchor account checks, the CPIs to Meteora DAMM v2 and the token program, and Borsh decoding are outside the theorems. Its README says so.",
+      "snapshot": {
+        "slot": 479621939,
+        "upgradeAuthority": null,
+        "lastDeploySlot": 457273810,
+        "match": true,
+        "readAt": "10 Dec 2026"
+      },
+      "weRebuilt": false
     }
   ]
 }
