@@ -61,10 +61,15 @@ Usage:
   lean-solana list [--tier core|ecosystem] [--category <cat>] [--json]
   lean-solana verify <slug> [--json]
   lean-solana verify <programId> [--cluster mainnet-beta|devnet] [--json]
-      (SOLANA_RPC_URL overrides the public RPC endpoint) Any deployed program: its bytes and both
-      hashes, who can change it, whether a published build matches, what is machine-checked, and
-      what is not. Exit 0 report, 2 deployed bytes do not match a published hash, 1 usage or
-      upstream error. A registry slug wins over a program ID with the same spelling.
+      Reads one deployed program over RPC (its account, and its ProgramData or code bytes, hashed
+      here), OtterSec's verified-build status and Lean Directory's registry. Reports who can change
+      the bytes, whether a published hash matches, and each recorded fact at its level:
+        proved about deployed bytes, proved about a model, tested against the deployed program, open.
+      It does not check that the program is safe or that the RPC node answered honestly.
+      SOLANA_RPC_URL and OTTERSEC_VERIFY_API_URL serve the SOLANA_CLUSTER cluster (default
+      mainnet-beta); another --cluster uses the public endpoints. Exit 0 report, 2 deployed bytes do
+      not match a published hash, 1 usage or upstream error. A registry slug wins over a program ID
+      with the same spelling. Example: lean-solana verify Stake11111111111111111111111111111111111111
   lean-solana diff <slug> [--from <ver>] [--to <ver>] [--json]
   lean-solana doctor
       Checks Node, elan, lean and lake, and prints how to install what's missing
@@ -76,7 +81,7 @@ Usage:
   lean-solana mint <address|USDC|BONK|JUP|WIF> [--json] [--rpc <url>] [--fee-config <addr>] [--emit-lean <path>] [--verify]
       Live SPL Token / Token-2022 mint facts and flags over RPC (default public mainnet)
   lean-solana program <programId> [--cluster mainnet-beta|devnet]
-      (SOLANA_RPC_URL overrides the public RPC endpoint) Program status: CI-reproduced proof attestation, live bytecode hash, upgrade authority, OtterSec build
+      (SOLANA_RPC_URL and OTTERSEC_VERIFY_API_URL serve the SOLANA_CLUSTER cluster) Program status: CI-reproduced proof attestation, live bytecode hash, upgrade authority, OtterSec build
   lean-solana firewall <base64-tx> [--json] [--request <file>] [--balance <lamports>] [--max-outflow <lamports>]
       Pre-sign check of top-level instructions only; runs locally, no RPC
   lean-solana mcp
@@ -86,6 +91,10 @@ Usage:
 }
 
 const here = (rel) => new URL(rel, import.meta.url);
+
+/** Same rule as the API and MCP: SOLANA_RPC_URL and OTTERSEC_VERIFY_API_URL serve SOLANA_CLUSTER only; another cluster gets {} (its public endpoints). */
+const configuredEndpoints = (cluster) => (cluster === (process.env.SOLANA_CLUSTER || 'mainnet-beta')
+  ? { rpcUrl: process.env.SOLANA_RPC_URL || undefined, providerUrl: process.env.OTTERSEC_VERIFY_API_URL || undefined } : {});
 
 /** Subcommands that live in other packages; argv is everything after the subcommand name. */
 const DELEGATED = {
@@ -126,8 +135,9 @@ const DELEGATED = {
       cluster,
       entries: PROGRAMS_INDEX.entries,
       fetchImpl: fetch,
+      ...configuredEndpoints(cluster),
       // getProgramStatus reports provider-unavailable without an RPC URL, so default to the public endpoint
-      rpcUrl: process.env.SOLANA_RPC_URL || `https://api.${cluster === 'devnet' ? 'devnet' : 'mainnet-beta'}.solana.com`,
+      rpcUrl: configuredEndpoints(cluster).rpcUrl || `https://api.${cluster === 'devnet' ? 'devnet' : 'mainnet-beta'}.solana.com`,
     });
     console.log(JSON.stringify(body, null, 2));
     return httpStatus === 200 ? 0 : 1;
@@ -155,7 +165,7 @@ async function verifyProgramCommand(argv) {
   }
   let report;
   try {
-    report = await verifyProgram({ programId: pos[0], cluster, fetchImpl: fetch, rpcUrl: process.env.SOLANA_RPC_URL, providerUrl: process.env.OTTERSEC_VERIFY_API_URL });
+    report = await verifyProgram({ programId: pos[0], cluster, fetchImpl: fetch, ...configuredEndpoints(cluster) });
   } catch (err) {
     // Fixed upstream messages only: the RPC URL can hold an API key.
     console.error(`Could not read the program: ${err instanceof UpstreamError ? err.message : 'upstream request failed'}.`);
@@ -264,7 +274,7 @@ ${elanInstallHelp()}`); process.exitCode = 1; }
       return;
     }
     console.log(
-      `Lean Directory registry (${REGISTRY.stats.coreTools} core kernel-audited + ${REGISTRY.stats.ecosystemTools || 0} ecosystem indexed = ${REGISTRY.stats.totalTools} tools, ${REGISTRY.stats.totalTheorems} proven theorems, 0 sorry)\n`
+      `Lean Directory registry (${REGISTRY.stats.coreTools} core kernel-checked +${REGISTRY.stats.ecosystemTools || 0} ecosystem indexed = ${REGISTRY.stats.totalTools} tools, ${REGISTRY.stats.totalTheorems} proven theorems, 0 sorry)\n`
     );
     for (const t of tools) {
       const badge =

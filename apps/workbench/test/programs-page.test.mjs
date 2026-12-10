@@ -47,3 +47,46 @@ describe('programs page chain read', () => {
     assert.ok(!/official|endorsed|audited/i.test(html));
   });
 });
+
+// Round 2 (ops/strategy/2026-12-09-verify-r2): Sol 3 / Astra 6 and Astra 2.
+describe('programs page cache and budget', () => {
+  it('Sol r2 3 / Astra r2 6: a cache hit keeps the remaining freshness of its facts', async () => {
+    const cached = Response.json(DEPLOYED.programs.map((p) => ({ ...p.snapshot, live: true })), { headers: { 'cache-control': 'max-age=600', age: '590' } });
+    const response = await renderProgramsPage({}, {
+      cache: { match: async () => cached.clone() },
+      fetchImpl: async () => { throw new Error('A cache hit must not fetch'); },
+    });
+    const maxAge = Number(/max-age=(\d+)/.exec(response.headers.get('cache-control'))?.[1]);
+    const age = Number(response.headers.get('age') || 0);
+    assert.ok(maxAge - age <= 10, 'Cached facts received a fresh downstream lifetime');
+  });
+  it('Sol r2 3: a stored date counts as age when the cache gives none', async () => {
+    const stored = new Date('2026-12-09T00:00:00Z');
+    const cached = Response.json(DEPLOYED.programs.map((p) => ({ ...p.snapshot, live: true })), { headers: { date: stored.toUTCString() } });
+    const response = await renderProgramsPage({}, {
+      cache: { match: async () => cached.clone() },
+      fetchImpl: async () => { throw new Error('A cache hit must not fetch'); },
+      now: () => new Date(stored.getTime() + 595_000),
+    });
+    assert.equal(response.headers.get('age'), '595');
+  });
+  it('Astra r2 2: concurrent renders on a cache miss share one set of chain reads', async () => {
+    let calls = 0;
+    const chain = rpc();
+    const fetchImpl = async (url, init) => { calls++; return chain(url, init); };
+    const cache = { match: async () => undefined, put: async () => {} };
+    await renderProgramsPage({}, { fetchImpl, cache });
+    const one = calls;
+    calls = 0;
+    await Promise.all([1, 2, 3].map(() => renderProgramsPage({}, { fetchImpl, cache })));
+    assert.equal(calls, one);
+  });
+  it('Astra r2 2: the worker renders /programs through the shared upstream budget', async () => {
+    const { default: worker, upstreamBudget } = await import('../src/worker.mjs');
+    const before = upstreamBudget().stats.upstreamCalls;
+    const saved = globalThis.fetch;
+    globalThis.fetch = rpc();
+    try { await worker.fetch(new Request('https://lean.directory/programs'), {}); } finally { globalThis.fetch = saved; }
+    assert.ok(upstreamBudget().stats.upstreamCalls > before);
+  });
+});

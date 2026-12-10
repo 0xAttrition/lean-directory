@@ -10,7 +10,7 @@ import STATEMENTS from './statements.json' with { type: 'json' };
 import KERNEL_CHECKS from './kernel-checks.json' with { type: 'json' };
 import {
   b64, contextFor, fetchBuildRecord, getAccount, getJson, hashProgramElf, IMMUTABLE_LOADERS, isValidProgramId,
-  parseOtterSecStatus, PROGRAMDATA_METADATA_LEN, PROVIDER_URLS, readAccountBytes, readProgramData, UPGRADEABLE_LOADER,
+  parseOtterSecStatus, PROGRAMDATA_METADATA_LEN, PROVIDER_URLS, readAccountBytes, readProgramData, slotNumber, UPGRADEABLE_LOADER,
 } from './programs-client.mjs';
 import { decodeProgramDataHeader, elfExtent } from '../packages/borsh-lean/src/index.mjs';
 import { encodeBase58 } from '../packages/mint-proof/src/index.mjs';
@@ -133,6 +133,8 @@ export async function checkedFacts(programId, region) {
       level: STATEMENT_LEVEL[s.level] ?? LEVELS.open,
       text: s.statement,
       ...(s.lean ? { theorem: s.lean.name } : {}),
+      instructions: s.instructions,
+      notes: s.notes,
       evidence: s.evidence.map((e) => (e.startsWith('lean-stake/') ? STATEMENT_REPO + e.slice('lean-stake/'.length) : e)),
       pinnedSha256: pin?.elfSha256 ?? null,
       stale: statementStale ?? null,
@@ -152,8 +154,9 @@ async function ottersecBuild(ctx, providerBase, programId, liveHash, authority, 
   const out = {
     available: true, endpoint, isVerified: p.isVerified, onChainHash: p.onChainHash, executableHash: p.executableHash,
     repoUrl: p.repoUrl, commit: p.commit, lastVerifiedAt: p.lastVerifiedAt, isFrozen: p.isFrozen, isClosed: p.isClosed,
-    hashMatch: p.executableHash && liveHash ? p.executableHash === liveHash : null,
     onChainHashAgrees: p.onChainHash && liveHash ? p.onChainHash === liveHash : null,
+    // A record whose own chain hash is not these bytes was made for an earlier deploy: it says nothing about them.
+    hashMatch: p.executableHash && liveHash && !(p.onChainHash && p.onChainHash !== liveHash) ? p.executableHash === liveHash : null,
     matchedOn: 'solanaVerifyHash',
   };
   if (wantRecord) {
@@ -202,13 +205,13 @@ export async function verifyProgram(cfg) {
   if (!acct) {
     report.state = 'not-found';
     report.upgrade.route = `No account exists at this address on ${cluster}.`;
+  } else if (!acct.executable) {
+    report.state = 'not-executable';
+    report.upgrade.route = 'This account is not executable, so it is not a program.';
   } else if (acct.owner === NATIVE_LOADER) {
     report.state = 'native';
     Object.assign(report.upgrade, { canUpgrade: 'feature-gate', route: 'Native builtin, part of the validator; not sBPF bytes. It changes when validators run new software, usually behind a feature gate.' });
     notes.push('A native builtin has no deployed bytes to hash; its code is part of each validator release.');
-  } else if (!acct.executable) {
-    report.state = 'not-executable';
-    report.upgrade.route = 'This account is not executable, so it is not a program.';
   } else if (IMMUTABLE_LOADERS.includes(acct.owner)) {
     Object.assign(report.upgrade, keyless('No. Deployed with a loader that has no upgrade path.'));
     report.bytes.accountDataLength = acct.space;
@@ -228,7 +231,7 @@ export async function verifyProgram(cfg) {
       const v = new DataView(head.buffer, head.byteOffset, head.byteLength);
       const key = encodeBase58(head.subarray(8, 40));
       const status = v.getBigUint64(40, true);
-      report.upgrade.lastDeploySlot = Number(v.getBigUint64(0, true));
+      report.upgrade.lastDeploySlot = slotNumber(v.getBigUint64(0, true));
       if (status === 2n) Object.assign(report.upgrade, keyless(`No. Finalized under loader v4; the address field ${key} names the next version, not an authority.`));
       else if (status === 0n || status === 1n) Object.assign(report.upgrade, { canUpgrade: 'yes', authority: key, route: `Yes. Loader v4 authority ${key} can replace the code (status ${status === 0n ? 'retracted' : 'deployed'}).` });
       else {
@@ -272,7 +275,7 @@ export async function verifyProgram(cfg) {
         notes.push('The ProgramData header did not decode, so no bytes were hashed.');
       } else {
         const authority = header.authority ? encodeBase58(header.authority) : null;
-        report.upgrade.lastDeploySlot = Number(header.slot);
+        report.upgrade.lastDeploySlot = slotNumber(header.slot);
         report.upgrade.authority = authority;
         Object.assign(report.upgrade, authority
           ? { canUpgrade: 'yes', route: `Yes. Upgrade authority ${authority} can replace the code.` }
@@ -303,7 +306,7 @@ export async function verifyProgram(cfg) {
     sources.add(pin.source);
   }
   const providerBase = (cfg.providerUrl || PROVIDER_URLS[cluster] || '').replace(/\/+$/, '');
-  if (providerBase && acct) {
+  if (providerBase && acct?.executable) { // nothing to ask OtterSec about an account that is not a program
     report.builds.ottersec = await ottersecBuild(ctx, providerBase, programId, verifyHash, report.upgrade.authority, acct.owner === UPGRADEABLE_LOADER && !!region);
     sources.add(report.builds.ottersec.endpoint);
   }
@@ -339,7 +342,8 @@ const WIDTH = 100;
 function wrap(text, indent, hang = indent) {
   const lines = [];
   let line = indent;
-  const words = String(text).split(/\s+/).filter(Boolean)
+  // Upstream strings never steer the terminal: control characters become spaces.
+  const words = String(text).replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').split(/\s+/).filter(Boolean)
     // A word (a long URL) that cannot fit on any line is cut at the width.
     .flatMap((w) => (w.length > WIDTH - hang.length ? w.match(new RegExp(`.{1,${WIDTH - hang.length}}`, 'g')) : [w]));
   for (const word of words) {
@@ -392,7 +396,7 @@ export function formatReport(r, { color = false } = {}) {
   if (!o) push('  OtterSec: not asked (no provider for this cluster or no account).');
   else if (!o.available) push(wrap(`OtterSec: unavailable (${o.reason}).`, '  '));
   else {
-    const verdict = o.hashMatch === true ? 'Yes' : o.hashMatch === false ? 'NO' : 'No verified build hash to compare';
+    const verdict = o.hashMatch === true ? 'Yes' : o.hashMatch === false ? 'NO' : o.executableHash && o.onChainHashAgrees === false ? "OtterSec's record is for an earlier deploy; not compared" : o.executableHash ? 'Not compared: no deployed bytes were hashed' : 'No verified build hash to compare';
     push(wrap(`OtterSec verified build: ${verdict}${o.isVerified ? ' (verified)' : ' (not verified)'}${o.executableHash ? `, build hash ${o.executableHash}` : ''}${o.repoUrl ? `, ${o.repoUrl}${o.commit ? ` at ${o.commit.slice(0, 12)}` : ''}` : ''}${o.hashMatch === null ? '' : ' (compared on solanaVerifyHash)'}.`, '  '));
     if (o.onChainHashAgrees === false) push(wrap(`OtterSec's own hash of the chain, ${o.onChainHash}, differs from ours.`, '  '));
   }
@@ -404,7 +408,7 @@ export function formatReport(r, { color = false } = {}) {
     if (!group.length) continue;
     push(wrap(`${level[0].toUpperCase()}${level.slice(1)} (${group.length}):`, '  '));
     for (const c of group) {
-      push(wrap(`- ${c.stale ? '[stale: pinned to other bytes] ' : c.stale === null ? '[binding unknown: deployed bytes not read] ' : ''}${c.text}${c.theorem ? ` Theorem: ${c.theorem}.` : ''}`, '    ', '      '));
+      push(wrap(`- ${c.stale ? '[stale: pinned to other bytes] ' : c.stale === null ? '[binding unknown: deployed bytes not read] ' : ''}${c.text}${c.theorem ? ` Theorem: ${c.theorem}.` : ''}${c.instructions ? ` Instructions: ${c.instructions.join(', ')}.` : ''}`, '    ', '      '));
       for (const e of c.evidence) push(wrap(e, '      '));
     }
   }

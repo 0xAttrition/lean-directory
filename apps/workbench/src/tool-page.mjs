@@ -53,8 +53,12 @@ export function checkOf(tool) {
         ['Commit', k.commit],
         ['Toolchain', k.toolchain],
         ['Checked', day(k.checkedAt)],
+        ...(k.exempt ? [['Trusted', ['Lean toolchain', ...k.exempt.map((e) => `${e.name} ${e.rev.slice(0, 12)}`)].join(', ')]] : []),
+        ...(k.reaudit ? [['Re-audit', `Pending: ${k.reaudit.join('; ')}`]] : []),
         ...(k.scope ? [['Scope', k.scope]] : []),
       ],
+      // records from audit policy 2 on audit and replay the packages a listing imports, except the trusted ones
+      depsChecked: Boolean(k.exempt),
       run: k.run,
       local: !k.run,
       empty: k.theorems === 0,
@@ -93,7 +97,7 @@ export function renderToolPage(slug) {
 
   const checkSec = check
     ? `<ul class="tp-facts">${rows(check.rows)}</ul>${check.run ? `<p class="tp-note"><a class="ep" href="${esc(check.run)}" rel="noopener">The CI run that checked it${ARROW}</a></p>` : check.local ? '<p class="tp-note">Checked locally; no public CI run.</p>' : ''}
-      <p class="tp-note">A kernel check means every theorem in the package builds and depends only on the axioms listed. Packages it imports are trusted as built and not checked again. It says nothing about whether the theorems state what the authors intend, and it is not an audit.</p>`
+      <p class="tp-note">A kernel check means every theorem in the package builds and depends only on the axioms listed. ${check.depsChecked ? 'Packages it imports are checked the same way, except the ones listed as trusted, which are used as built.' : 'Packages it imports are trusted as built and not checked again.'} It says nothing about whether the theorems state what the authors intend, and it is not an audit.</p>`
     : notLean
       ? `<p class="tp-note">Lean Directory lists this tool from its GitHub repository and has not built it. Follow its README to build it.</p>`
       : `<p class="tp-note">Lean Directory lists this package from its GitHub repository and has not built it. Clone it and run <code>lake build</code> to check it yourself.</p>`;

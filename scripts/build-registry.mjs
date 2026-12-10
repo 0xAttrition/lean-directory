@@ -8,8 +8,7 @@ import { boundedReader, validateDataDir } from '../registry/program-ci.mjs';
 import { programEntry } from '../registry/program-schema.mjs';
 import { checkEcosystem } from '../registry/ecosystem-check.mjs';
 import { VALID_TEMPLATES } from '../registry/templates.mjs';
-import { builtModules } from './audit-listing.mjs';
-import { kernelReplay } from '../packages/prove/src/check-stage.mjs';
+import { audit, AUDIT_POLICY, subjectError, TOOLCHAIN, TRUSTED_DEPS } from './audit-listing.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const MANIFESTS_DIR = join(ROOT, 'registry', 'manifests');
@@ -145,7 +144,7 @@ function inspectKernelAxioms(pkgDir, rootModule, fqns) {
   };
 }
 
-function verifyPackage(manifest) {
+export function verifyPackage(manifest) {
   const pkgDir = resolve(ROOT, manifest.repository.path);
   const leanFiles = walkLean(pkgDir);
   if (leanFiles.length === 0) {
@@ -205,19 +204,23 @@ function verifyPackage(manifest) {
     throw new Error(`lake build failed for ${manifest.slug}:\n${buildRes.stderr || buildRes.stdout}`);
   }
 
+  // The declaration policy listings get (audit-listing.mjs): every declaration's axioms, [init] code refused except
+  // attribute setup, then leanchecker replays each module, since #print axioms trusts what the elaborator added
+  // (debug.skipKernelTC fools it). The source scan above stays as a second check, not as the declaration inventory.
+  // It imports with initializers off, so it runs before the plain import below, which would run them.
+  const decl = audit(pkgDir);
+  if (!decl.replay.ok) throw new Error(`Kernel replay (leanchecker) failed for ${manifest.slug} on ${decl.replay.failedModule} (exit ${decl.replay.exitCode}):\n${decl.replay.log}`);
+  if (!decl.ok) {
+    const why = [...decl.bad.map((b) => `${b.theorem} uses ${b.axiom}`), ...decl.init.map((d) => `${d} is [init] code`), ...decl.dup.map((d) => `${d} is in two folders`), ...decl.unresolved.map((d) => `${d} is not from this build`)];
+    throw new Error(`Declaration audit failed for ${manifest.slug}:\n${why.join('\n')}`);
+  }
+
   // Run real `#print axioms` audit across every public theorem in this package
   const axiomAudit = inspectKernelAxioms(
     pkgDir,
     manifest.lean.rootModule,
     allTheorems.map((t) => t.fqn)
   );
-
-  // #print axioms trusts what the elaborator added (debug.skipKernelTC fools it); leanchecker replays each module.
-  const replay = kernelReplay((cmd, args, cwd) => {
-    const r = spawnSync(cmd === 'lake' ? LAKE_BIN : cmd, args, { cwd, env: ENV, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-    return { status: r.error ? 127 : r.status, out: `${r.stdout ?? ''}${r.stderr ?? ''}${r.error ? r.error.message : ''}` };
-  }, pkgDir, builtModules(pkgDir), { lakeStatus: 0, auditRan: true });
-  if (!replay.ok) throw new Error(`Kernel replay (leanchecker) failed for ${manifest.slug} on ${replay.failedModule} (exit ${replay.exitCode}):\n${replay.log}`);
 
   if (axiomAudit.checkedCount !== allTheorems.length) {
     throw new Error(
@@ -245,6 +248,7 @@ function verifyPackage(manifest) {
       leanFileCount: fileRecords.length,
       theoremCount: allTheorems.length,
       checkedTheoremCount: axiomAudit.checkedCount,
+      auditPolicy: AUDIT_POLICY,
       sorryCount: 0,
       customAxiomCount: 0,
       axioms: axiomAudit.axioms,
@@ -269,15 +273,36 @@ export function buildProgramsIndex(root = ROOT) {
 
 /**
  * A kernel-check receipt's shape, or null when it is sound. run is null (checked locally, no public CI run)
- * or a lean-directory Actions run URL; when the receipt names a runId, the URL must end with it.
+ * or a lean-directory Actions run URL; when the receipt names a runId, the URL must end with it. A record made
+ * under an audit policy (2 on) also names the ref it checked, the digest of the checked .olean files and the
+ * trusted packages with their revs, and must be for `listing`'s repository and folder. CI checks that such a
+ * record matches its run (audit-listing.mjs verify-receipts); this check is offline.
  */
-export function kernelCheckError(kc) {
+export function kernelCheckError(kc, listing) {
   if (!/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/.test(kc.commit) || !Number.isInteger(kc.theorems) || typeof kc.ok !== 'boolean') return 'needs a full commit, theorems and ok';
+  if (kc.policy !== undefined) {
+    if (!Number.isInteger(kc.policy) || kc.policy < 2 || kc.policy > AUDIT_POLICY) return `policy must be 2 to ${AUDIT_POLICY}`;
+    if (!/^[0-9a-f]{64}$/.test(kc.digest ?? '')) return 'needs the digest of the checked artifacts';
+    if (!Array.isArray(kc.exempt) || !kc.exempt.every((e) => Object.hasOwn(TRUSTED_DEPS, e?.name) && /^[0-9a-f]{40}$/.test(e.rev ?? ''))) return 'exempt must list allowlisted packages with exact revs';
+    if (!TOOLCHAIN.test(kc.toolchain ?? '')) return 'needs the toolchain it checked with (leanprover/lean4:v...)';
+    if (typeof kc.ref !== 'string') return 'needs the ref it checked';
+    const wrong = listing ? subjectError(kc, listing) : 'needs its listing';
+    if (wrong) return wrong;
+  }
   if (kc.run === null) return null;
   const m = typeof kc.run === 'string' && kc.run.match(/^https:\/\/github\.com\/kaylum54\/lean-directory\/actions\/runs\/(\d+)$/);
   if (!m) return 'run must be null or https://github.com/kaylum54/lean-directory/actions/runs/<id>';
   if (kc.runId !== undefined && String(kc.runId) !== m[1]) return `run ${m[1]} does not match runId ${kc.runId}`;
   return null;
+}
+
+/** What the site shows next to a record: reaudit reasons (an older audit policy, or a version the listing has moved
+ *  off) and assertion 'maintainer' for a record with no CI run. */
+export function kernelCheckFlags(kc, listing) {
+  const reaudit = [];
+  if ((kc.policy ?? 1) < AUDIT_POLICY) reaudit.push(`audit policy ${kc.policy ?? 1}, current ${AUDIT_POLICY}`);
+  if (kc.ref !== undefined && kc.ref !== listing.version && kc.commit !== listing.version) reaudit.push(`checked ${kc.ref}, listing is at ${listing.version}`);
+  return { ...(reaudit.length ? { reaudit } : {}), ...(kc.run === null ? { assertion: 'maintainer' } : {}) };
 }
 
 // Fields that change on every run; --check ignores them.
@@ -307,11 +332,12 @@ function buildRegistry() {
   const kcPath = join(ROOT, 'registry', 'kernel-checks.json');
   const kernelChecks = existsSync(kcPath) ? JSON.parse(readFileSync(kcPath, 'utf8')) : {};
   for (const [slug, kc] of Object.entries(kernelChecks)) {
-    if (!ecosystemTools.some((t) => t.slug === slug)) throw new Error(`registry/kernel-checks.json: "${slug}" is not an ecosystem listing`);
-    const bad = kernelCheckError(kc);
+    const listing = ecosystemTools.find((t) => t.slug === slug);
+    if (!listing) throw new Error(`registry/kernel-checks.json: "${slug}" is not an ecosystem listing`);
+    const bad = kernelCheckError(kc, listing);
     if (bad) throw new Error(`registry/kernel-checks.json: "${slug}" ${bad}`);
   }
-  for (const t of ecosystemTools) if (kernelChecks[t.slug]) t.kernelCheck = kernelChecks[t.slug];
+  for (const t of ecosystemTools) if (kernelChecks[t.slug]) t.kernelCheck = { ...kernelChecks[t.slug], ...kernelCheckFlags(kernelChecks[t.slug], t) };
   const tools = [...coreTools, ...ecosystemTools];
   const programs = buildProgramsIndex();
 

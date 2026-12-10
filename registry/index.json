@@ -4,16 +4,16 @@
   "origin": "https://lean.directory",
   "tagline": "Every Lean tool for Solana, one API.",
   "altTagline": "The permissionless API for Lean on Solana.",
-  "generatedAt": "2026-12-09T16:06:05.430Z",
+  "generatedAt": "2026-12-09T23:59:07.638Z",
   "toolchain": "leanprover/lean4:v4.36.0",
-  "registrySha256": "5c6a6aa8fb4cba2dfba9b98dafef5558875cad11b3d771aef0134af9a621cd2d",
+  "registrySha256": "87877cb7ae931f40033c820411686e8ce7f719b0beca299275c94941ae8c32b2",
   "stats": {
     "totalTools": 39,
     "coreTools": 8,
     "ecosystemTools": 31,
     "communityTools": 0,
     "totalLeanFiles": 44,
-    "totalTheorems": 227,
+    "totalTheorems": 241,
     "totalSorrys": 0,
     "totalCustomAxioms": 0,
     "attestedPrograms": 0
@@ -120,14 +120,15 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-09T16:04:17.139Z",
+        "verifiedAt": "2026-12-09T23:57:45.228Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 229,
-        "axiomAuditMs": 783,
+        "lakeBuildMs": 217,
+        "axiomAuditMs": 733,
         "leanFileCount": 8,
         "theoremCount": 46,
         "checkedTheoremCount": 46,
+        "auditPolicy": 2,
         "sorryCount": 0,
         "customAxiomCount": 0,
         "axioms": [
@@ -287,14 +288,15 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-09T16:04:34.762Z",
+        "verifiedAt": "2026-12-09T23:57:57.644Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 232,
-        "axiomAuditMs": 2347,
+        "lakeBuildMs": 210,
+        "axiomAuditMs": 800,
         "leanFileCount": 5,
         "theoremCount": 25,
         "checkedTheoremCount": 25,
+        "auditPolicy": 2,
         "sorryCount": 0,
         "customAxiomCount": 0,
         "axioms": [
@@ -411,14 +413,15 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-09T16:04:49.688Z",
+        "verifiedAt": "2026-12-09T23:58:10.786Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 218,
-        "axiomAuditMs": 881,
+        "lakeBuildMs": 212,
+        "axiomAuditMs": 713,
         "leanFileCount": 6,
-        "theoremCount": 36,
-        "checkedTheoremCount": 36,
+        "theoremCount": 50,
+        "checkedTheoremCount": 50,
+        "auditPolicy": 2,
         "sorryCount": 0,
         "customAxiomCount": 0,
         "axioms": [
@@ -426,21 +429,31 @@
           "Quot.sound",
           "propext"
         ],
-        "sourceSha256": "30d7992d9b3a6c7584086df917429982b1d87a3845df54d526cfa96224da4094",
+        "sourceSha256": "74029e428d284db0a2c0175c0caba8a1a0427514d6328ce209e1b43840ce5cf6",
         "files": [
           {
             "path": "BorshDiff.lean",
-            "bytes": 1043,
-            "sha256": "adc7355665bb72eba41fa83b7cf53228e9c14c1d0c3924fbfc31635e531de0da",
+            "bytes": 1484,
+            "sha256": "02894710248a85f1ba83e60a5991c04276da51b207ec529e93b5045522f880b4",
             "theorems": []
           },
           {
             "path": "BorshLean/Elf64.lean",
-            "bytes": 4255,
-            "sha256": "8b651eac53c496ab0c03e403b7e047cbf5ce1f2e24efcb9d929a104930c184f6",
+            "bytes": 10673,
+            "sha256": "6de9e3428eb4edb14eca2cc5c527bce1ec0ff639b1621dcde611a6c59c96e73a",
             "theorems": [
+              "BorshLean.Elf64.impliedEnd_covers",
+              "BorshLean.Elf64.impliedEnd_least",
+              "BorshLean.Elf64.extent_eq_some_iff",
+              "BorshLean.Elf64.extent_spec",
+              "BorshLean.Elf64.extent_eq_none_iff",
               "BorshLean.Elf64.extent_le_size",
               "BorshLean.Elf64.extent_ge_header",
+              "BorshLean.Elf64.extent_rejects_table_past_input",
+              "BorshLean.Elf64.extent_rejects_segment_past_input",
+              "BorshLean.Elf64.extent_rejects_section_past_input",
+              "BorshLean.Elf64.extent_rejects_wrapping_segment",
+              "BorshLean.Elf64.extent_rejects_wrapping_section",
               "BorshLean.Elf64.extent_rejects_non_elf",
               "BorshLean.Elf64.extent_rejects_short",
               "BorshLean.Elf64.extent_rejects_elf32",
@@ -470,14 +483,18 @@
           },
           {
             "path": "BorshLean/Solana/ProgramData.lean",
-            "bytes": 4797,
-            "sha256": "65fa43fa480babdc9fdd883f40054f12688b7c85ed3e7f575648db26f5f46b36",
+            "bytes": 7690,
+            "sha256": "57181bd99b136416442a2422d305dfb36b65a7727a42e16954592b486148ef23",
             "theorems": [
               "BorshLean.Solana.ProgramData.encode_len",
               "BorshLean.Solana.ProgramData.roundtrip",
               "BorshLean.Solana.ProgramData.rejects_short",
               "BorshLean.Solana.ProgramData.rejects_bad_tag",
-              "BorshLean.Solana.ProgramData.rejects_bad_option"
+              "BorshLean.Solana.ProgramData.rejects_bad_option",
+              "BorshLean.Solana.ProgramData.decode_frozen_ignores_key",
+              "BorshLean.Solana.ProgramData.decode_eq_take",
+              "BorshLean.Solana.ProgramData.decode_rest_eq_drop",
+              "BorshLean.Solana.ProgramData.decode_header_only"
             ]
           },
           {
@@ -580,14 +597,15 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-09T16:05:06.810Z",
+        "verifiedAt": "2026-12-09T23:58:22.545Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 214,
-        "axiomAuditMs": 974,
+        "lakeBuildMs": 197,
+        "axiomAuditMs": 643,
         "leanFileCount": 6,
         "theoremCount": 37,
         "checkedTheoremCount": 37,
+        "auditPolicy": 2,
         "sorryCount": 0,
         "customAxiomCount": 0,
         "axioms": [
@@ -724,14 +742,15 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-09T16:05:17.283Z",
+        "verifiedAt": "2026-12-09T23:58:29.935Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 277,
-        "axiomAuditMs": 850,
+        "lakeBuildMs": 195,
+        "axiomAuditMs": 613,
         "leanFileCount": 3,
         "theoremCount": 11,
         "checkedTheoremCount": 11,
+        "auditPolicy": 2,
         "sorryCount": 0,
         "customAxiomCount": 0,
         "axioms": [
@@ -820,14 +839,15 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-09T16:05:38.313Z",
+        "verifiedAt": "2026-12-09T23:58:44.592Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 207,
-        "axiomAuditMs": 723,
+        "lakeBuildMs": 197,
+        "axiomAuditMs": 767,
         "leanFileCount": 6,
         "theoremCount": 17,
         "checkedTheoremCount": 17,
+        "auditPolicy": 2,
         "sorryCount": 0,
         "customAxiomCount": 0,
         "axioms": [
@@ -941,14 +961,15 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-09T16:05:50.569Z",
+        "verifiedAt": "2026-12-09T23:58:54.461Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 265,
-        "axiomAuditMs": 1441,
+        "lakeBuildMs": 199,
+        "axiomAuditMs": 806,
         "leanFileCount": 4,
         "theoremCount": 24,
         "checkedTheoremCount": 24,
+        "auditPolicy": 2,
         "sorryCount": 0,
         "customAxiomCount": 0,
         "axioms": [
@@ -1068,14 +1089,15 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-09T16:06:05.424Z",
+        "verifiedAt": "2026-12-09T23:59:07.611Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 191,
-        "axiomAuditMs": 705,
+        "lakeBuildMs": 236,
+        "axiomAuditMs": 736,
         "leanFileCount": 6,
         "theoremCount": 31,
         "checkedTheoremCount": 31,
+        "auditPolicy": 2,
         "sorryCount": 0,
         "customAxiomCount": 0,
         "axioms": [
@@ -1795,7 +1817,10 @@
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": "https://github.com/kaylum54/lean-directory/actions/runs/47763438862"
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/47763438862",
+        "reaudit": [
+          "audit policy 1, current 2"
+        ]
       }
     },
     {
@@ -1935,7 +1960,10 @@
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": "https://github.com/kaylum54/lean-directory/actions/runs/47763443363"
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/47763443363",
+        "reaudit": [
+          "audit policy 1, current 2"
+        ]
       }
     },
     {
@@ -1992,7 +2020,10 @@
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": "https://github.com/kaylum54/lean-directory/actions/runs/47631465280"
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/47631465280",
+        "reaudit": [
+          "audit policy 1, current 2"
+        ]
       }
     },
     {
@@ -2049,7 +2080,10 @@
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": "https://github.com/kaylum54/lean-directory/actions/runs/47647574975"
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/47647574975",
+        "reaudit": [
+          "audit policy 1, current 2"
+        ]
       }
     },
     {
@@ -2102,7 +2136,10 @@
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": "https://github.com/kaylum54/lean-directory/actions/runs/47720215833"
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/47720215833",
+        "reaudit": [
+          "audit policy 1, current 2"
+        ]
       }
     },
     {
@@ -2160,7 +2197,10 @@
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": "https://github.com/kaylum54/lean-directory/actions/runs/47637697451"
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/47637697451",
+        "reaudit": [
+          "audit policy 1, current 2"
+        ]
       }
     },
     {
@@ -2215,7 +2255,11 @@
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": null
+        "run": null,
+        "reaudit": [
+          "audit policy 1, current 2"
+        ],
+        "assertion": "maintainer"
       }
     },
     {
@@ -2272,7 +2316,10 @@
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": "https://github.com/kaylum54/lean-directory/actions/runs/47913377070"
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/47913377070",
+        "reaudit": [
+          "audit policy 1, current 2"
+        ]
       }
     },
     {
@@ -2330,7 +2377,10 @@
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": "https://github.com/kaylum54/lean-directory/actions/runs/47807249316"
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/47807249316",
+        "reaudit": [
+          "audit policy 1, current 2"
+        ]
       }
     },
     {
@@ -2385,7 +2435,10 @@
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": "https://github.com/kaylum54/lean-directory/actions/runs/47987631053"
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/47987631053",
+        "reaudit": [
+          "audit policy 1, current 2"
+        ]
       }
     },
     {
@@ -2442,7 +2495,10 @@
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": "https://github.com/kaylum54/lean-directory/actions/runs/48059230382"
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/48059230382",
+        "reaudit": [
+          "audit policy 1, current 2"
+        ]
       }
     },
     {
@@ -2495,7 +2551,10 @@
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": "https://github.com/kaylum54/lean-directory/actions/runs/48087303980"
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/48087303980",
+        "reaudit": [
+          "audit policy 1, current 2"
+        ]
       }
     },
     {
@@ -2552,7 +2611,10 @@
           "Classical.choice"
         ],
         "run": "https://github.com/kaylum54/lean-directory/actions/runs/48178331391",
-        "scope": "These counts are for the fork's root package, which is mostly upstream lean-svm. The transfer-hook proofs in verification/ are a separate Lake project and were not built in this check."
+        "scope": "These counts are for the fork's root package, which is mostly upstream lean-svm. The transfer-hook proofs in verification/ are a separate Lake project and were not built in this check.",
+        "reaudit": [
+          "audit policy 1, current 2"
+        ]
       }
     },
     {
@@ -2610,7 +2672,10 @@
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": "https://github.com/kaylum54/lean-directory/actions/runs/48247316220"
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/48247316220",
+        "reaudit": [
+          "audit policy 1, current 2"
+        ]
       }
     },
     {
@@ -2665,7 +2730,10 @@
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": "https://github.com/kaylum54/lean-directory/actions/runs/48250199407"
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/48250199407",
+        "reaudit": [
+          "audit policy 1, current 2"
+        ]
       }
     }
   ]

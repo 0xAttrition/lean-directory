@@ -21,11 +21,12 @@ import { getStatus } from './status.mjs';
 import { renderToolPage } from './tool-page.mjs';
 import { renderStatementsPage, STATEMENTS } from './statements-page.mjs';
 import { renderProgramsPage } from './programs-page.mjs';
-import { createUpstreamBudget } from './upstream-budget.mjs';
-import { verifyProgram, verifyInputError, isComplete, UpstreamError } from '../../../registry/verify.mjs';
+import { createUpstreamBudget, RETRY_AFTER_SECONDS } from './upstream-budget.mjs';
+import { verifyProgram, verifyInputError, isComplete, formatReport, UpstreamError } from '../../../registry/verify.mjs';
 
-// One upstream budget per isolate, shared by /v1/mint, /api/inspect, /v1/programs, /v1/verify and /mcp.
+// One upstream budget per isolate, shared by /v1/mint, /api/inspect, /v1/programs, /v1/verify, /mcp and /programs.
 let isolateBudget = null;
+export const upstreamBudget = () => (isolateBudget ??= createUpstreamBudget());
 
 const JSON_HEADERS = {
   'content-type': 'application/json; charset=utf-8',
@@ -111,8 +112,11 @@ export function buildPackagesPayload() {
 
 const VERIFY_TTL = 600;
 
-/** GET /v1/verify/:programId: the shared verifyProgram report, edge-cached only when every read answered. */
-async function handleVerify(rawId, cluster, env, upstream, now) {
+/**
+ * GET /v1/verify/:programId: the shared verifyProgram report, edge-cached only when every read answered.
+ * ?format=text gives formatReport's text (what lean-solana verify prints) as text/plain; errors stay JSON.
+ */
+async function handleVerify(rawId, cluster, env, upstream, now, format) {
   let programId;
   try { programId = decodeURIComponent(rawId); } catch { programId = ''; }
   const bad = verifyInputError({ programId, cluster });
@@ -120,8 +124,12 @@ async function handleVerify(rawId, cluster, env, upstream, now) {
   const key = new Request(`https://verify.cache/v1/${cluster}/${encodeURIComponent(programId)}`);
   const hit = upstream.cache && (await upstream.cache.match(key));
   const nowMs = () => (now ? now() : new Date()).getTime();
+  const send = (report) => {
+    if (format !== 'text') return json(report);
+    return new Response(formatReport(report), { headers: { ...JSON_HEADERS, 'content-type': 'text/plain; charset=utf-8' } });
+  };
   const cached = (body, age = 0) => {
-    const res = json(body);
+    const res = send(body);
     res.headers.set('cache-control', `public, max-age=${VERIFY_TTL}`);
     res.headers.set('age', String(Math.min(VERIFY_TTL, age)));
     return res;
@@ -142,9 +150,11 @@ async function handleVerify(rawId, cluster, env, upstream, now) {
     });
   } catch (err) {
     // Fixed strings only: upstream messages never carry the RPC URL, but an unexpected error might.
-    return json({ ok: false, errorCode: 'UPSTREAM_UNAVAILABLE', error: 'The chain could not be read just now. Retry in a minute.', reason: err instanceof UpstreamError ? err.message : 'upstream request failed' }, 503);
+    const res = json({ ok: false, errorCode: 'UPSTREAM_UNAVAILABLE', error: `The chain could not be read just now. Retry in ${RETRY_AFTER_SECONDS} seconds.`, reason: err instanceof UpstreamError ? err.message : 'upstream request failed' }, 503);
+    res.headers.set('retry-after', String(RETRY_AFTER_SECONDS)); // json() is already no-store
+    return res;
   }
-  if (!isComplete(report)) return json(report);
+  if (!isComplete(report)) return send(report);
   if (upstream.cache) await upstream.cache.put(key, new Response(JSON.stringify(report), { headers: { 'cache-control': `max-age=${VERIFY_TTL}`, date: new Date(nowMs()).toUTCString() } }));
   return cached(report);
 }
@@ -153,10 +163,13 @@ export async function handleApiRequest(request, env = {}, opts = {}) {
   const url = new URL(request.url);
   const path = url.pathname;
   const upstream = {
-    fetchImpl: opts.fetchImpl ?? (isolateBudget ??= createUpstreamBudget()),
+    fetchImpl: opts.fetchImpl ?? upstreamBudget(),
     cache: opts.cache ?? globalThis.caches?.default ?? null,
     entries: PROGRAMS_INDEX.entries,
   };
+
+  // One check for every route: a path whose percent-encoding does not decode is the client's error.
+  try { decodeURIComponent(path); } catch { return json({ ok: false, error: 'The path has malformed percent-encoding.' }, 400); }
 
   // Before the generic OPTIONS answer: the MCP preflight must allow the protocol header.
   if (path === '/mcp') {
@@ -177,7 +190,7 @@ export async function handleApiRequest(request, env = {}, opts = {}) {
   const verifyMatch = path.match(/^\/v1\/verify\/([^/]+)\/?$/);
   if (verifyMatch) {
     if (request.method !== 'GET' && request.method !== 'HEAD') return json({ ok: false, error: 'Method not allowed' }, 405);
-    return handleVerify(verifyMatch[1], url.searchParams.get('cluster') || 'mainnet-beta', env, upstream, opts.now);
+    return handleVerify(verifyMatch[1], url.searchParams.get('cluster') || 'mainnet-beta', env, upstream, opts.now, url.searchParams.get('format'));
   }
 
   // Not rate limited: at most one source read per RAW_CACHE_MS per cache, the rest is arithmetic.
@@ -330,7 +343,7 @@ export default {
 
 async function dispatch(request, env, url) {
   if (/^\/statements\/?$/.test(url.pathname) && request.method === 'GET') return renderStatementsPage();
-  if (/^\/programs\/?$/.test(url.pathname) && request.method === 'GET') return renderProgramsPage(env);
+  if (/^\/programs\/?$/.test(url.pathname) && request.method === 'GET') return renderProgramsPage(env, { fetchImpl: upstreamBudget() });
   const page = url.pathname.match(/^\/tools\/([a-z0-9-]+)\/?$/);
   if (page && request.method === 'GET') {
     const res = renderToolPage(page[1]);

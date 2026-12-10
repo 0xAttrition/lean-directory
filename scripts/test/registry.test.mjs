@@ -5,7 +5,8 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { ALLOWED_STANDARD_AXIOMS, assertStandardAxioms, buildProgramsIndex, FORBIDDEN_TOKEN, kernelCheckError, parseAxiomOutput, staleOutputs, THEOREM_DECL } from '../build-registry.mjs';
+import { ALLOWED_STANDARD_AXIOMS, assertStandardAxioms, buildProgramsIndex, FORBIDDEN_TOKEN, kernelCheckError, kernelCheckFlags, parseAxiomOutput, staleOutputs, THEOREM_DECL } from '../build-registry.mjs';
+import { AUDIT_POLICY } from '../audit-listing.mjs';
 import { encodeBase58 } from '../../packages/mint-proof/src/index.mjs';
 import { REGISTRY } from '../../registry/index.mjs';
 import { PROGRAMS_INDEX } from '../../registry/programs.index.mjs';
@@ -88,6 +89,12 @@ describe('axiom allowlist', () => {
       for (const ax of t.verification.axioms) assert.ok(ALLOWED_STANDARD_AXIOMS.has(ax), `${t.slug}: ${ax}`);
     }
   });
+
+  it('every core library passed the declaration audit listings get, under the current policy', () => {
+    const core = REGISTRY.tools.filter((x) => x.tier === 'core');
+    assert.ok(core.length > 0);
+    for (const t of core) assert.equal(t.verification.auditPolicy, AUDIT_POLICY, t.slug);
+  });
 });
 
 describe('kernel-check receipts', () => {
@@ -103,6 +110,33 @@ describe('kernel-check receipts', () => {
     }
     assert.match(kernelCheckError(kc({ runId: 123 })), /does not match runId/);
     assert.match(kernelCheckError(kc({ commit: 'abc' })), /full commit/);
+  });
+
+  // Open item 2: a record names what it checked, under which policy, and is bound to the listing it sits on.
+  const listing = { slug: 'x', repository: { owner: 'o', repo: 'r' }, version: 'main', install: { lakeRequire: 'name = "x"\nsubDir = "formal"' } };
+  const cur = (over) => kc({ repo: 'o/r', ref: 'main', subdir: 'formal', toolchain: 'leanprover/lean4:v4.36.0', policy: AUDIT_POLICY, digest: 'd'.repeat(64), exempt: [{ name: 'mathlib', rev: 'e'.repeat(40) }], ...over });
+  it('a record under the current policy carries its subject, toolchain, digest and trusted packages, and must match its listing', () => {
+    assert.equal(kernelCheckError(cur(), listing), null);
+    assert.match(kernelCheckError(cur({ digest: undefined }), listing), /digest/);
+    for (const toolchain of [undefined, null, '', 'v4.36.0']) assert.match(kernelCheckError(cur({ toolchain }), listing), /toolchain/);
+    assert.match(kernelCheckError(cur({ toolchain: undefined, run: null }), listing), /toolchain/);
+    assert.match(kernelCheckError(cur({ exempt: [{ name: 'mathlib', rev: 'master' }] }), listing), /exempt/);
+    assert.match(kernelCheckError(cur({ policy: AUDIT_POLICY + 1 }), listing), /policy/);
+    assert.match(kernelCheckError(cur({ repo: 'o/other' }), listing), /o\/other.*o\/r/);
+    assert.match(kernelCheckError(cur({ subdir: '' }), listing), /subdir/);
+  });
+  it('flags records from an older policy or an older version for re-audit, and marks local ones as maintainer assertions', () => {
+    assert.deepEqual(kernelCheckFlags(cur(), listing), {});
+    assert.deepEqual(kernelCheckFlags(kc(), listing), { reaudit: [`audit policy 1, current ${AUDIT_POLICY}`] });
+    assert.deepEqual(kernelCheckFlags(cur({ ref: 'v1' }), listing), { reaudit: ['checked v1, listing is at main'] });
+    assert.deepEqual(kernelCheckFlags(cur({ ref: 'v1', commit: 'f'.repeat(40) }), { ...listing, version: 'f'.repeat(40) }), {});
+    assert.deepEqual(kernelCheckFlags(cur({ run: null }), listing), { assertion: 'maintainer' });
+  });
+  it('the generated registry flags every receipt recorded before the current policy', () => {
+    for (const t of REGISTRY.tools.filter((x) => x.kernelCheck)) {
+      if ((t.kernelCheck.policy ?? 1) < AUDIT_POLICY) assert.ok(t.kernelCheck.reaudit?.length, t.slug);
+      if (t.kernelCheck.run === null) assert.equal(t.kernelCheck.assertion, 'maintainer', t.slug);
+    }
   });
 });
 

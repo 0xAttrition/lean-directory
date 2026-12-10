@@ -74,6 +74,7 @@ The CLI for [Lean Directory](https://lean.directory), the permissionless API for
 npx lean-solana init full          # a Lean 4 project pinned to the ${core.length} core libraries
 npx lean-solana list               # every tool in the registry
 npx lean-solana verify svm-model   # the kernel receipt for one library
+npx lean-solana verify <programId> # any deployed program: its bytes, who can change them, recorded facts
 npx lean-solana mint USDC          # live mint facts and flags over RPC
 npx lean-solana program <programId>
 npx lean-solana firewall <base64-tx>
@@ -86,6 +87,7 @@ Templates: ${VALID_TEMPLATES.join(', ')}. Pass \`--api https://lean.directory\` 
 What each check covers:
 - \`mint\`: facts from the RPC node at the reported slot, computed by a JS mirror of MintProof. The Lean theorems hold on the modeled layouts; \`--verify\` compiles a certificate for this account with your local \`lean\`.
 - \`firewall\`: top-level instructions only. CPI inner instructions are not inspected, and lookup tables, debit bounds and the signer balance are taken from the caller.
+- \`verify <programId>\`: reads the program account and its ProgramData or code bytes over RPC and hashes them here, asks OtterSec's verified-build API for its status, and lists Lean Directory's recorded facts at four levels: \`proved about deployed bytes\`; \`proved about a model\` (a model of the program, which says nothing directly about its bytes); \`tested against the deployed program\` (same results on the listed cases); \`open\` (still to be proved). It does not check that the program is safe or that the RPC node answered honestly. On mainnet Stake (9 Dec 2026, public RPC) it printed \`Our registry: Yes. Pinned 212,056-byte ELF sha256 3d2d39c5...\` and \`Not by a key. Can be replaced by a feature-gate activation that validators adopt.\`, then 1, 9, 2 and 16 facts at those four levels. The full example is in the repository README under "verify <programId>".
 - \`program\`: only a CI-reproduced attestation that matches the live deployment raises the status. The source-to-proof link is checked, not proven.
 - \`prove\`: checks that plain-Rust logic functions refine a Lean Directory spec. Anchor glue, Charon, Aeneas and the Lean kernel are trusted.
 

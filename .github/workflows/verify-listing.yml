@@ -11,14 +11,19 @@ run-name: ${{ inputs.slug && format('Re-check {0} at {1}', inputs.slug, inputs.r
 # - Job "build" runs the listed repository's own code (its lakefile and build) with no token
 #   permissions, no secrets and credentials not persisted. Inputs reach the shell only as
 #   environment variables, after audit-listing.mjs has checked them against strict patterns.
-# - Job "audit" runs on a fresh machine and never runs the repository's lakefile or build, but it does
-#   run repository code: the toolchain's own `lean` imports the built .olean files, and importing a
-#   module runs its [init] code before the audit can see and refuse it. That job has no secrets and
-#   only a read token (not persisted), but code run there shares the job with the audit and its
-#   receipt, so a receipt is evidence for review, not proof on its own.
-# - Limits: leanchecker replays only the listed package's own modules; its dependencies' modules are
-#   trusted as built, neither replayed nor audited for [init] code or axioms.
-#   No listing carries a "built" badge from this yet.
+# - Job "audit" runs on a fresh machine and does not run repository code: the toolchain's own `lean`
+#   runs the audit program, which loads the built .olean files with importModules (loadExts := false),
+#   so no [init] code runs, and `leanchecker` replays without loading extensions either. The .olean
+#   files themselves were written in job "build", where the repository's code did run.
+# - Coverage: every module the listing imports is audited for [init] code and axioms and replayed by
+#   leanchecker, dependencies included, except the Lean toolchain and the allowlisted packages
+#   (TRUSTED_DEPS in scripts/audit-listing.mjs) that lake-manifest.json pins to an exact rev from
+#   their own repository. The receipt names each of those with its rev.
+# - Limits: the trusted packages' .olean files and lake-manifest.json come from job "build", where the
+#   listing's lakefile ran, so a hostile lakefile could alter them; the audit does not rebuild them.
+# - Receipt: names the repository, ref, subdir, commit, toolchain, audit policy, a digest of the
+#   checked .olean files, the trusted packages and this run. `audit-listing.mjs record` and the
+#   verify-receipts step in verify.yml accept it only from a passing run of this workflow.
 
 on:
   pull_request_target:
@@ -54,6 +59,7 @@ jobs:
       slug: ${{ steps.pick.outputs.slug }}
       repo: ${{ steps.pick.outputs.repo }}
       ref: ${{ steps.pick.outputs.ref }}
+      subdir: ${{ steps.pick.outputs.subdir }}
       commit: ${{ steps.build.outputs.commit }}
       toolchain: ${{ steps.build.outputs.toolchain }}
     steps:
@@ -107,6 +113,8 @@ jobs:
           (cd "$w" && env -i PATH="$PATH" HOME="$HOME" timeout 45m lake build)
           mkdir -p "$RUNNER_TEMP/out/.lake"
           cp "$w/lean-toolchain" "$RUNNER_TEMP/out/"
+          # The audit trusts only allowlisted packages this manifest pins to an exact rev.
+          if [ -f "$w/lake-manifest.json" ]; then cp "$w/lake-manifest.json" "$RUNNER_TEMP/out/"; fi
           cp -r "$w/.lake/build" "$RUNNER_TEMP/out/.lake/"
           rm -rf "$RUNNER_TEMP/out/.lake/build/ir" "$RUNNER_TEMP/out/.lake/build/bin"
           if [ -d "$w/.lake/packages" ]; then
@@ -149,6 +157,8 @@ jobs:
           SLUG: ${{ needs.build.outputs.slug }}
           REPO: ${{ needs.build.outputs.repo }}
           COMMIT: ${{ needs.build.outputs.commit }}
+          REF: ${{ needs.build.outputs.ref }}
+          SUBDIR: ${{ needs.build.outputs.subdir }}
         run: |
           set -euo pipefail
           [[ "$TC" =~ ^leanprover/lean4:v[0-9A-Za-z.+-]+$ ]]

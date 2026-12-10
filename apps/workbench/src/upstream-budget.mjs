@@ -43,6 +43,23 @@ export function requestKey(input, init = {}) {
   return JSON.stringify([method, url, headers, body]);
 }
 
+/** The body as an ArrayBuffer, read as a stream; past maxBytes the read is cancelled and this throws. */
+async function readCapped(res, maxBytes) {
+  if (!res.body) return new ArrayBuffer(0);
+  const reader = res.body.getReader();
+  const chunks = [];
+  let size = 0;
+  for (let r = await reader.read(); !r.done; r = await reader.read()) {
+    size += r.value.byteLength;
+    if (size > maxBytes) {
+      reader.cancel().catch(() => {});
+      throw new Error('upstream body too large');
+    }
+    chunks.push(r.value);
+  }
+  return new Blob(chunks).arrayBuffer();
+}
+
 export function createUpstreamBudget({
   fetchImpl = (...args) => globalThis.fetch(...args),
   maxConcurrent = 8,
@@ -51,6 +68,7 @@ export function createUpstreamBudget({
   negativeTtlMs = RETRY_AFTER_SECONDS * 1000,
   maxNegativeEntries = 512,
   maxNegativeBytes = 256 * 1024,
+  maxBodyBytes = 8 * 1024 * 1024, // a 1 MiB account slice is about 1.4 MB of base64 JSON
   now = Date.now,
 } = {}) {
   const inflight = new Map(); // key -> Promise<snapshot>; bounded by maxConcurrent
@@ -112,7 +130,7 @@ export function createUpstreamBudget({
     let snapshot;
     try {
       const res = await fetchImpl(input, init);
-      snapshot = { status: res.status, headers: [...res.headers], body: await res.arrayBuffer() };
+      snapshot = { status: res.status, headers: [...res.headers], body: await readCapped(res, maxBodyBytes) };
     } catch (err) {
       // Keep only the error class; the message may embed the URL.
       snapshot = { error: err?.name === 'AbortError' ? 'AbortError' : 'NetworkError' };

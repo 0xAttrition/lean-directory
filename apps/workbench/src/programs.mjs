@@ -2,6 +2,7 @@
 // Pure apart from what is injected: opts.fetchImpl (wrap it with the upstream budget), opts.cache
 // (caches.default or a test double), opts.entries (the generated programs index).
 import { getProgramStatus, listPrograms, renderBadgeSvg, revalidateStatus, isProofBearing, STATUS } from '../../../registry/programs-client.mjs';
+import { RETRY_AFTER_SECONDS } from './upstream-budget.mjs';
 
 const EDGE_TTL = 300;
 const CACHEABLE = `public, max-age=${EDGE_TTL}, stale-while-revalidate=600`;
@@ -17,7 +18,9 @@ function respond(body, status, cacheControl, svg) {
   const headers = svg
     ? { ...BASE_HEADERS, 'content-type': 'image/svg+xml; charset=utf-8', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'" }
     : { ...BASE_HEADERS, 'content-type': 'application/json; charset=utf-8' };
-  return new Response(svg ? body : JSON.stringify(body), { status, headers: { ...headers, 'cache-control': cacheControl } });
+  // An upstream failure says when to try again (the budget replays failures for that long).
+  const retry = status === 503 ? { 'retry-after': String(RETRY_AFTER_SECONDS) } : {};
+  return new Response(svg ? body : JSON.stringify(body), { status, headers: { ...headers, 'cache-control': cacheControl, ...retry } });
 }
 
 /** Edge-cache key for a program status body; /mcp check_program uses the same builder. */

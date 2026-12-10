@@ -23,14 +23,24 @@ export async function readProgram(p, { fetchImpl = fetch, rpcUrl = DEFAULT_RPC_U
   return { live: true, slot: r.slot, upgradeAuthority: r.upgrade.authority, lastDeploySlot: r.upgrade.lastDeploySlot, match: r.builds.registry?.match === true };
 }
 
-async function readAll(env, fetchImpl, cache) {
+// One refresh at a time per isolate: concurrent misses share its chain reads.
+let refreshing = null;
+
+/** { facts, age }: age is how old cached facts are, from the cache's Age or the Date stored with them. */
+async function readAll(env, fetchImpl, cache, nowMs) {
   const key = new Request(CACHE_KEY);
   const hit = cache && (await cache.match(key));
-  if (hit) return hit.json();
-  const rpcUrl = env.SOLANA_RPC_URL || DEFAULT_RPC_URL;
-  const facts = await Promise.all(DEPLOYED.programs.map((p) => readProgram(p, { fetchImpl, rpcUrl }).catch((e) => { console.error('programs page: chain read failed', p.id, e?.message); return { ...p.snapshot, live: false }; })));
-  if (cache && facts.every((f) => f.live)) await cache.put(key, new Response(JSON.stringify(facts), { headers: { 'cache-control': `max-age=${TTL}` } }));
-  return facts;
+  if (hit) {
+    const age = Math.max(Number(hit.headers.get('age')) || 0, Math.floor((nowMs - Date.parse(hit.headers.get('date'))) / 1000) || 0);
+    return { facts: await hit.json(), age: Math.min(TTL, age) };
+  }
+  refreshing ??= (async () => {
+    const rpcUrl = env.SOLANA_RPC_URL || DEFAULT_RPC_URL;
+    const facts = await Promise.all(DEPLOYED.programs.map((p) => readProgram(p, { fetchImpl, rpcUrl }).catch((e) => { console.error('programs page: chain read failed', p.id, e?.message); return { ...p.snapshot, live: false }; })));
+    if (cache && facts.every((f) => f.live)) await cache.put(key, new Response(JSON.stringify(facts), { headers: { 'cache-control': `max-age=${TTL}`, date: new Date(nowMs).toUTCString() } }));
+    return { facts, age: 0 };
+  })().finally(() => { refreshing = null; });
+  return refreshing;
 }
 
 const n = (x) => Number(x).toLocaleString('en-GB');
@@ -40,14 +50,14 @@ const row = (k, v) => `<li class="tp-row"><span class="tp-k">${k}</span><span cl
 function stmtCounts(id) {
   const list = STATEMENTS.statements.filter((s) => s.program === id);
   const by = (lvl) => list.filter((s) => s.level === STATEMENTS.levels[lvl]).length;
-  return `${by('proved')} statements proved about the model and checked by the Lean kernel. ${by('tested')} more are tested against the deployed program and ${by('open')} are open.`;
+  return `${by('proved')} statements are proved about a model and checked by the Lean kernel. ${by('tested')} more are tested against the deployed program and ${by('open')} are open.`;
 }
 
 function card(p, f) {
   const when = f.live ? `Read from mainnet at slot ${n(f.slot)}.` : `Mainnet could not be read just now, so this shows the last read, at slot ${n(f.slot)} on ${esc(f.readAt)}.`;
   const frozen = f.upgradeAuthority === null
     ? (p.coreProgram
-      ? `<strong>Not by a key.</strong> It has no upgrade authority, but as a core program its bytes can be replaced by a feature-gate activation that validators adopt. Last deployed at slot ${n(f.lastDeploySlot)}. This page rechecks the hash every few minutes and shows the slot it read, so a replacement shows as a mismatch after a short delay.`
+      ? `<strong>Not by a key.</strong> It has no upgrade authority, but as a core program its bytes can be replaced by a feature-gate activation that validators adopt. Last deployed at slot ${n(f.lastDeploySlot)}. This page reads mainnet again at most 10 minutes after its last read and shows the slot it read, so a replacement shows as a mismatch within about 10 minutes.`
       : `<strong>No.</strong> The upgrade authority is removed. Last deployed at slot ${n(f.lastDeploySlot)}.`)
     : `<strong>Yes.</strong> Upgrade authority <span class="mono">${esc(f.upgradeAuthority)}</span> can replace the code.`;
   const same = f.match
@@ -72,8 +82,8 @@ function card(p, f) {
   </section>`;
 }
 
-export async function renderProgramsPage(env = {}, { fetchImpl = fetch, cache = globalThis.caches?.default } = {}) {
-  const facts = await readAll(env, fetchImpl, cache);
+export async function renderProgramsPage(env = {}, { fetchImpl = fetch, cache = globalThis.caches?.default, now = () => new Date() } = {}) {
+  const { facts, age } = await readAll(env, fetchImpl, cache, now().getTime());
   const url = 'https://lean.directory/programs';
   const title = 'Programs · Lean Directory';
   const desc = 'Deployed Solana programs with Lean work behind them: can each still be upgraded, is the code on chain the code that was checked, and what is machine-checked. Read from mainnet.';
@@ -113,7 +123,7 @@ ${CA_BAR}
   </nav>
   <div class="tp-hero">
     <h1 class="tp-h1">Programs</h1>
-    <p class="tp-lede">Deployed Solana programs with Lean work behind them. For each one, read from mainnet: can it still be upgraded, do the deployed bytes match the published hash, and what is machine-checked. This list is separate from the <a href="/v1/programs">/v1/programs</a> attestation API, which lists programs submitted for CI-checked attestations.</p>
+    <p class="tp-lede">Deployed Solana programs with Lean work behind them. For each one, read from mainnet: can it still be upgraded, do the deployed bytes match the published hash, and what is machine-checked. This list is separate from the <a href="/v1/programs">/v1/programs</a> attestation API, which lists programs submitted for CI-checked attestations. Each card comes from the same report as <code>lean-solana verify &lt;programId&gt;</code> and <a href="/v1/verify/Stake11111111111111111111111111111111111111">/v1/verify</a>, which give the full version for any program. The report does not check that a program is safe or that the RPC node answered honestly.</p>
   </div>
   <div class="band-rule" aria-hidden="true"></div>
 </header>
@@ -125,5 +135,7 @@ ${CA_BAR}
 </footer>
 </body>
 </html>`;
-  return new Response(html, { headers: { ...HTML_HEADERS, 'cache-control': facts.every((f) => f.live) ? `public, max-age=${TTL}` : 'no-store' } });
+  // A cached copy keeps its age, so downstream caches never get a fresh 600 s for old reads.
+  const live = facts.every((f) => f.live);
+  return new Response(html, { headers: { ...HTML_HEADERS, 'cache-control': live ? `public, max-age=${TTL}` : 'no-store', ...(live && { age: String(age) }) } });
 }

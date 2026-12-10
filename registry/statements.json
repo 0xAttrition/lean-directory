@@ -163,7 +163,7 @@
       "instructions": [
         "16 of 18: all except split and merge"
       ],
-      "statement": "After a successful instruction, a stake account that loses lamports or changes withdrawer was authorized by its stored withdrawer (and by its custodian while the lockup is in force by time), or it kept its withdrawer and every account that gained lamports is a stake account with the same withdrawer.",
+      "statement": "After any successful instruction except Split and Merge, a stake account that loses lamports or changes withdrawer was authorized by its stored withdrawer (and by its custodian while the lockup is in force by time), or it kept its withdrawer and every account that gained lamports is a stake account with the same withdrawer.",
       "lean": {
         "name": "withdrawal_control",
         "file": "model/StakeModel/Theorems2.lean"
@@ -340,7 +340,7 @@
       "instructions": [
         "16 of 18: all except split and merge"
       ],
-      "statement": "Prove on the deployed bytes that a stake account loses lamports or changes withdrawer only with its stored withdrawer's authorization, or by moving lamports to stake accounts with the same withdrawer.",
+      "statement": "Prove on the deployed bytes that, for every instruction except Split and Merge, a stake account loses lamports or changes withdrawer only with its stored withdrawer's authorization, or by moving lamports to stake accounts with the same withdrawer.",
       "lean": {
         "name": "withdrawal_control",
         "file": "model/StakeModel/Theorems2.lean"

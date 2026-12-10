@@ -1,12 +1,12 @@
 # MCP directory listings
 
-How Lean Directory's MCP server gets listed. The server runs at `https://lean.directory/mcp` (Streamable HTTP, stateless, `GET` answers 405) and over stdio with `npx -y lean-solana mcp`. It has 8 tools. Every listing below is self-submitted; none of these directories has reviewed or endorsed the server.
+How Lean Directory's MCP server gets listed. The server runs at `https://lean.directory/mcp` (Streamable HTTP, stateless, `GET` answers 405) and over stdio with `npx -y lean-solana mcp`. It has 9 tools (`TOOLS` in `packages/mcp/src/tools.mjs`); `verify_program`, added after the 4 Dec check below, is described in its own section. Every listing below is self-submitted; none of these directories has reviewed or endorsed the server.
 
 Sources were read on 4 Dec 2026. A row marked UNVERIFIED means the directory's own docs did not confirm the method on that date.
 
 | Directory | Method | Repo file | Status |
 |---|---|---|---|
-| Official MCP Registry | `mcp-publisher publish` | `server.json`, `mcpName` in the npm package | Published 4 Dec 2026 at 0.4.1; republish 0.5.2 with `mcp-publisher publish` |
+| Official MCP Registry | `mcp-publisher publish` | `server.json`, `mcpName` in the npm package | Published 4 Dec 2026 at 0.4.1; republish 0.6.0 with `mcp-publisher publish` |
 | Glama | Add the GitHub repo, then claim ownership | `glama.json` | Listed at `https://glama.ai/mcp/servers/kaylum54/lean-directory` (200 on 9 Dec 2026) |
 | PulseMCP | Ingests from the Official MCP Registry | none | Ready (no action while submissions are paused) |
 | punkpeye/awesome-mcp-servers | Pull request with a Glama backlink | Glama badge in `README.md` | Waits for the Glama listing |
@@ -72,6 +72,10 @@ Source: `https://github.com/cline/mcp-marketplace`. Open an issue at `https://gi
 ## Smithery
 
 UNVERIFIED. Smithery's docs pages under `https://smithery.ai/docs/build/` returned 404 on 4 Dec 2026 and the site says Smithery is now part of Arcade. Search results describe a URL form at `https://smithery.ai/new` (namespace, server ID, MCP URL) for servers hosted elsewhere. If the maintainer wants it: open that page, sign in with GitHub and give `https://lean.directory/mcp`. No `smithery.yaml` was written.
+
+## What `verify_program` says
+
+Listings that quote tool descriptions show this one, so it has to stay accurate. `verify_program` reads a program's account and its ProgramData or code bytes over RPC and hashes them, asks OtterSec's verified-build API for the program's status, and adds what Lean Directory's registry records about it. Each fact has one of four levels: `proved about deployed bytes` (a Lean proof about the bytes deployed at that address), `proved about a model` (a Lean proof about a model of the program), `tested against the deployed program` (the model and the program agreed on the listed cases) and `open` (still to be proved). It does not check that a program is safe or that the RPC node answered honestly. On 9 Dec 2026, called for `Stake11111111111111111111111111111111111111` with the public mainnet RPC, its summary ended `12 machine-checked fact(s) (1 proved about deployed bytes, 2 tested against the deployed program, 9 proved about a model), 16 open`. The full example is in `packages/mcp/README.md`.
 
 ## Checks after publishing
 

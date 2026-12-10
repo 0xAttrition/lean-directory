@@ -5,7 +5,11 @@
 /** Collapse a path to its route template plus the one variable part worth counting. */
 export function routeOf(path) {
   const m = path.match(/^\/v1\/(tools|mint|programs|verify)\/([^/]+)(\/[^/]+)?$/);
-  if (m) return { route: `/v1/${m[1]}/:id${m[3] ?? ''}`, detail: decodeURIComponent(m[2]).slice(0, 64) };
+  if (m) {
+    let detail;
+    try { detail = decodeURIComponent(m[2]); } catch { detail = m[2]; } // malformed encoding is counted raw; the router answers 400
+    return { route: `/v1/${m[1]}/:id${m[3] ?? ''}`, detail: detail.slice(0, 64) };
+  }
   const study = path.match(/^\/(studies|case-studies)\/([a-z0-9-]+)\/?$/);
   if (study) return { route: `/${study[1]}/:slug`, detail: study[2] };
   return { route: path.length > 64 ? path.slice(0, 64) : path, detail: '' };

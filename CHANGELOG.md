@@ -1,11 +1,18 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 (10 Dec 2026)
 
 ### verify any program
 
 - `lean-solana verify <programId>` (also `GET /v1/verify/:programId`, the MCP tool `verify_program`, and the `/programs` page, all from `registry/verify.mjs`): for any deployed program, the exact ELF bytes with two hashes (`elfSha256` of exactly the ELF, and `solanaVerifyHash`, the solana-verify and OtterSec value), who can change them (upgrade authority, loader, or a feature gate for core programs), whether an OtterSec verified build or a hash in our registry matches, what is machine-checked at which level, and what is not checked. `--json`, `--cluster mainnet-beta|devnet`; exit 2 when the deployed bytes do not match a published hash.
 - `borsh-lean`: `BorshLean.Solana.ProgramData` (the 45-byte ProgramData header) and `BorshLean.Elf64.extent` (the ELF length its headers imply), with roundtrip, rejection and bound theorems, JS mirrors (`decodeProgramDataHeader`, `elfExtent`) and a differential test against `lake exe borsh-diff` on real mainnet accounts.
+
+- verify hardening: two independent reviews (10 findings, each fixed with a regression test) and a stress run over 188 mainnet programs, where separate code recomputed authority, deploy slot, ELF length and both hashes for 178 of them with 0 disagreements. RPC and OtterSec bodies are size-capped, one -32016 retry, a malformed path gets a 400, 503s carry Retry-After, `?format=text` returns the CLI text, non-programs skip OtterSec, and an OtterSec record for an earlier deploy reads "not compared" instead of a mismatch.
+- `borsh-lean`: `Elf64.extent_spec` proves the extent is exactly the least length covering every header, segment and section, and `ProgramData` decode theorems; JS checked against Lean on 128 mainnet programs and 12,000 fuzz inputs.
+
+### kernel checks (audit policy 2)
+
+- Listing and core audits load .olean files with initializers off, refuse `[init]` code except attribute registration, walk axioms on every declaration, audit and replay every imported module outside pinned leanprover-community packages, and bind receipts to their repository, commit, toolchain and CI run. A leanchecker crash during import (lean4#17082) gets one `--fresh` retry.
 
 ### site and API
 

@@ -54,7 +54,7 @@ Base URL `https://lean.directory`. Routes are in `apps/workbench/src/worker.mjs`
 | `GET /v1/programs` | Submitted program attestations, each with `ciReproduced` true or false |
 | `GET /v1/programs/:programId` | Program status, verified-build evidence, upgrade authority and attestation binding |
 | `GET /v1/programs/:programId/badge.svg` | Status badge naming the proven scope and whether the program is upgradeable |
-| `GET /v1/verify/:programId?cluster=` | The `lean-solana verify` report for any deployed program (`cluster` is `mainnet-beta`, the default, or `devnet`): deployed bytes with `elfSha256` and `solanaVerifyHash`, who can change them, OtterSec and registry build matches, machine-checked facts by level, and what is not checked. Cached 600 s only when every read answered; `400` for a bad id or cluster, `503` when the chain cannot be read |
+| `GET /v1/verify/:programId?cluster=` | The `lean-solana verify` report for any deployed program (`cluster` is `mainnet-beta`, the default, or `devnet`): deployed bytes with `elfSha256` and `solanaVerifyHash`, who can change them, OtterSec and registry build matches, machine-checked facts by level, and what is not checked. `?format=text` returns the same text the CLI prints, as `text/plain`. Cached 600 s only when every read answered; `400` for a bad id, cluster or percent-encoding, `503` with `Retry-After: 5` when the chain cannot be read (never cached) |
 | `GET /v1/statements` | Open statements about deployed programs, each pinned to a program id and the sha256 of its ELF, with its level (tested against deployed bytes, proved about the model, or open) |
 | `GET /v1/status` | Whether each live dependency passed the external monitor's last check, and when. A check that has not run recently is `stale`, never up |
 | `POST /v1/firewall/check` | Firewall verdict `no_top_level_violation` or `block`, per-instruction flags and violations. No RPC |
@@ -77,13 +77,79 @@ npx lean-solana verify borsh-lean                     # a tool's kernel check
 npx lean-solana verify <programId>                    # any deployed program: bytes, upgrade route, builds, what is checked
 npx lean-solana diff vault-specs --from 0.1.0 --to 0.2.0
 npx lean-solana mint <mint-address>                   # live mint facts over RPC (--rpc <url> overrides the public endpoint)
-npx lean-solana program <programId>                   # program status (SOLANA_RPC_URL overrides the public endpoint)
+npx lean-solana program <programId>                   # program status (SOLANA_RPC_URL serves the SOLANA_CLUSTER cluster)
 npx lean-solana firewall <base64-tx>                  # top-level instruction check, no network
 npx lean-solana prove ./crate --spec share-math       # refinement check (needs the prove toolchain: prove doctor, prove setup)
 npx -y lean-solana mcp                                # MCP over stdio
 ```
 
-`verify <programId>` takes `--cluster mainnet-beta|devnet` and `--json`, and reads `SOLANA_RPC_URL` (point it at the chosen cluster) and `OTTERSEC_VERIFY_API_URL`. It exits 0 with a report, 2 when the deployed bytes do not match a hash our registry or OtterSec publishes for the program (so CI can fail on it), and 1 on bad input or an RPC error. A closed or missing program is still a report. If an argument is both a registry slug and a valid program ID, the slug wins.
+### `verify <programId>`
+
+What it reads. Over RPC, from one cluster: the program account, then its ProgramData account (upgradeable loader) or its own account data (loaders v1, v2 and v4), downloaded in slices and hashed locally. Every read after the first must come from the same slot or a newer one. It asks OtterSec's verified-build API (`verify.osec.io`) for the program's status and reads the Otter Verify build record written by the upgrade authority or an OtterSec signer. From Lean Directory's own registry it takes the pinned ELF hash for the program, if there is one, and every fact recorded about it.
+
+Each fact has one of four levels, the same words the report prints:
+
+- `proved about deployed bytes`: a Lean proof about the bytes deployed at this address.
+- `proved about a model`: a Lean proof about a model of the program. It says nothing directly about the deployed bytes.
+- `tested against the deployed program`: the model and the deployed program gave the same results on the cases listed.
+- `open`: a statement still to be proved.
+
+A fact pinned to other bytes than the ones deployed now is marked stale. When no deployed bytes were read, its binding is marked unknown. Each statement keeps the instructions it covers.
+
+What it does not check: whether the program is safe or does what its authors say, and whether the RPC node answered honestly. It does not hash a native builtin or an account above the 10 MiB read limit. A matching hash and a removed upgrade authority are facts about the bytes.
+
+Flags and exit codes: `--cluster mainnet-beta|devnet` (default mainnet-beta) and `--json`. `SOLANA_RPC_URL` and `OTTERSEC_VERIFY_API_URL` are used for the cluster named by `SOLANA_CLUSTER` (default mainnet-beta); any other `--cluster` uses the public endpoints, the same rule as the API and MCP. It exits 0 with a report, 2 when the deployed bytes do not match a hash our registry or OtterSec publishes for the program (so CI can fail on it), and 1 on bad input or an RPC error. A closed or missing program is still a report. If an argument is both a registry slug and a valid program ID, the slug wins.
+
+Example, mainnet Stake with the public RPC on 9 Dec 2026 (trimmed; `...` marks cut lines):
+
+```text
+$ npx lean-solana verify Stake11111111111111111111111111111111111111
+Stake11111111111111111111111111111111111111 on mainnet-beta
+  Loader: BPFLoaderUpgradeab1e11111111111111111111111
+
+Who can change it
+  Not by a key. Can be replaced by a feature-gate activation that validators adopt. Migrated from a
+  builtin to Core BPF (agave CORE_BPF_PROGRAMS).
+  Last deployed at slot 443,232,000.
+
+Deployed bytes
+  ProgramData account: 6WU8Nxarf9fudRK5atWwjLY4vFaw5UrrWhL88qz7iCMJ
+  Account data: 212,101 bytes. ELF length from its headers: 212,056 bytes.
+  elfSha256 (exactly the ELF): 3d2d39c596ce8be2d47816b4ee5db9fc759d80fde54b08c930ad0b6daed64c2c
+  ...
+
+Matches a published build?
+  Our registry: Yes. Pinned 212,056-byte ELF sha256
+  3d2d39c596ce8be2d47816b4ee5db9fc759d80fde54b08c930ad0b6daed64c2c from lean-stake-model CONTRACT.md
+  (compared on elfSha256).
+  OtterSec verified build: No verified build hash to compare (not verified),
+  https://github.com/solana-program/stake at ff89b6b4dcac.
+
+Machine-checked
+  Proved about deployed bytes (1):
+    ...
+  Proved about a model (9):
+    ...
+    - After any successful instruction except Split and Merge, a stake account that loses lamports
+      or changes withdrawer was authorized by its stored withdrawer (and by its custodian while the
+      lockup is in force by time), or it kept its withdrawer and every account that gained lamports
+      is a stake account with the same withdrawer. Theorem: withdrawal_control. Instructions: 16 of
+      18: all except split and merge.
+    ...
+  Tested against the deployed program (2):
+    ...
+  Open (16):
+    ...
+
+Not checked
+  - Whether the program is safe or does what its authors say. A matching hash and a removed upgrade
+    authority are facts about the bytes, not a safety claim.
+  - That the RPC node answered honestly: every chain fact here is what it returned in reads from
+    slot 479,480,979 to 479,480,982, each no older than the one before.
+  ...
+
+Read at slot 479,480,979 to 479,480,982 (2026-12-09T17:29:28.054Z).
+```
 
 `init` also takes `--name`, `--force`, `--json` and `--api https://lean.directory` (fetch the starter from the live API instead of the bundled registry).
 

@@ -87,6 +87,52 @@ function malformed() {
   return cases;
 }
 
+/**
+ * A small synthetic ELF64 header image for the fuzz set: random table counts (zero included),
+ * entry sizes (some too small), offsets (some at or near 2^64 so sums pass 64 bits), PT_LOAD and
+ * NOBITS entries, then sometimes wrong magic, class or data, or a truncated tail. Half get a
+ * ProgramData header in front with a random tag and option byte.
+ */
+function fuzzInput(rand) {
+  const pick = (xs) => xs[rand(xs.length)];
+  const len = 64 + rand(1500);
+  const b = new Uint8Array(len);
+  const v = new DataView(b.buffer);
+  const u64 = (o, x) => { if (o + 8 <= len) v.setBigUint64(o, BigInt.asUintN(64, BigInt(x)), true); };
+  const u32 = (o, x) => { if (o + 4 <= len) v.setUint32(o, x, true); };
+  const big = () => pick([0xffffffffffffffffn, 0xfffffffffffffff0n, 1n << 63n, (1n << 64n) - BigInt(len), BigInt(rand(2 ** 31)) << 32n]);
+  const off = () => (rand(12) === 0 ? big() : rand(len + 200));
+  b.set([0x7f, 0x45, 0x4c, 0x46, 2, 1, 1], 0);
+  const phnum = pick([0, 0, 1, 2, 3, 4]), shnum = pick([0, 0, 1, 3, 5, 6]);
+  const phent = pick([56, 56, 56, 55, 64, 0, rand(100)]), shent = pick([64, 64, 64, 63, 80, 0, rand(120)]);
+  const phoff = rand(10) === 0 ? big() : 64 + rand(Math.max(1, len - 64));
+  const shoff = rand(10) === 0 ? big() : 64 + rand(Math.max(1, len - 64));
+  u64(32, phoff); u64(40, shoff);
+  v.setUint16(54, phent, true); v.setUint16(56, phnum, true); v.setUint16(58, shent, true); v.setUint16(60, shnum, true);
+  for (let i = 0; i < phnum && typeof phoff === "number"; i++) {
+    const e = phoff + i * phent;
+    u32(e, pick([1, 1, 1, 2, 0])); u64(e + 8, off()); u64(e + 32, rand(8) === 0 ? big() : rand(600));
+  }
+  for (let i = 0; i < shnum && typeof shoff === "number"; i++) {
+    const e = shoff + i * shent;
+    u32(e + 4, pick([1, 3, 8, 0])); u64(e + 24, off()); u64(e + 32, rand(8) === 0 ? big() : rand(600));
+  }
+  const m = rand(20);
+  if (m === 0) b[rand(4)] ^= 1 + rand(255);
+  else if (m === 1) b[4] = pick([0, 1, 3]);
+  else if (m === 2) b[5] = pick([0, 2]);
+  let elf = rand(6) === 0 ? b.subarray(0, rand(len)) : b;
+  if (rand(2)) return elf;
+  const pd = new Uint8Array(45 + elf.length);
+  const pv = new DataView(pd.buffer);
+  pv.setUint32(0, pick([3, 3, 3, 3, 2, 0x03000000]), true);
+  pv.setBigUint64(4, BigInt(rand(2 ** 31)) * BigInt(rand(2 ** 31) + 1), true);
+  pd[12] = pick([0, 0, 1, 1, 2, 255]);
+  for (let i = 13; i < 45; i++) pd[i] = rand(256);
+  pd.set(elf, 45);
+  return rand(15) === 0 ? pd.subarray(0, rand(45)) : pd;
+}
+
 const hex = (b) => Buffer.from(b).toString("hex");
 
 /** The JS side of the differential line, in the exact format BorshDiff.lean prints. */
@@ -206,6 +252,32 @@ test("differential: lake exe borsh-diff and the JS mirror agree byte for byte on
     // The corpus exercises both answers of each function.
     assert.ok(js.some((l) => l.split("\t")[1] === "none") && js.some((l) => l.split("\t")[1] !== "none"));
     assert.ok(js.some((l) => l.split("\t")[3] === "none") && js.some((l) => l.split("\t")[3] !== "none"));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("differential fuzz: 12,000 seeded synthetic headers give identical lines from borsh-diff and the JS mirror", () => {
+  const build = lake(["build", "borsh-diff"]);
+  assert.equal(build.status, 0, build.stdout + build.stderr);
+  const rand = prng(0x5eed2026);
+  const inputs = Array.from({ length: 12000 }, () => fuzzInput(rand));
+  const packed = Buffer.concat(inputs.flatMap((b) => { const n = Buffer.alloc(4); n.writeUInt32LE(b.length); return [n, Buffer.from(b)]; }));
+  const dir = mkdtempSync(join(tmpdir(), "borsh-fuzz-"));
+  try {
+    const file = join(dir, "fuzz.bin");
+    writeFileSync(file, packed);
+    const r = lake(["exe", "borsh-diff", "--packed", file]);
+    assert.equal(r.status, 0, r.stderr);
+    const lean = r.stdout.trim().split(/\r?\n/);
+    assert.equal(lean.length, inputs.length);
+    const col = (i) => lean.map((l) => l.split("\t")[i]);
+    for (let i = 0; i < inputs.length; i++) assert.equal(lean[i], jsLine(`#${i}`, inputs[i]), `fuzz input ${i}: ${hex(inputs[i].subarray(0, 128))}`);
+    // The set reaches both answers of each column, not only rejections.
+    for (const c of [1, 2, 3]) {
+      const some = col(c).filter((x) => x !== "none").length;
+      assert.ok(some > 500 && some < inputs.length - 500, `column ${c}: ${some} accepted`);
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

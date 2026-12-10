@@ -52,6 +52,23 @@ test('a kernel check with no CI run says it was checked locally', async () => {
   assert.ok(withRun.includes('The CI run that checked it'));
 });
 
+test('a kernel check shows what it trusted and when it needs a re-audit', async () => {
+  const { checkOf } = await import('../src/tool-page.mjs');
+  const base = { commit: 'c'.repeat(40), theorems: 3, named: 2, modules: 1, ok: true, axioms: [], run: null };
+  const rows = (k) => Object.fromEntries(checkOf({ kernelCheck: k }).rows);
+  const now = checkOf({ kernelCheck: { ...base, policy: 2, exempt: [{ name: 'mathlib', rev: 'e'.repeat(40) }] } });
+  assert.equal(now.depsChecked, true);
+  assert.equal(Object.fromEntries(now.rows).Trusted, `Lean toolchain, mathlib ${'e'.repeat(12)}`);
+  assert.equal(rows({ ...base, policy: 2, exempt: [] }).Trusted, 'Lean toolchain');
+  const old = checkOf({ kernelCheck: { ...base, reaudit: ['audit policy 1, current 2'] } });
+  assert.equal(old.depsChecked, false);
+  assert.equal(Object.fromEntries(old.rows)['Re-audit'], 'Pending: audit policy 1, current 2');
+  // a receipt from before the dependency audit keeps the old sentence; a current one says dependencies were checked
+  const legacy = await (await get('/tools/hedgehog-lean')).text();
+  assert.ok(legacy.includes('Packages it imports are trusted as built and not checked again.'));
+  assert.ok(legacy.includes('Re-audit'));
+});
+
 test('a third-party kernel check is labelled apart from Core: builds, checked by us, not reviewed', async () => {
   const eco = await (await get('/tools/hedgehog-lean')).text();
   assert.ok(eco.includes('Builds; kernel check by us'));

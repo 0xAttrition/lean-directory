@@ -203,7 +203,7 @@ export const TOOLS = [
     name: 'verify_program',
     title: 'Verify any deployed program',
     description:
-      'Report what is deployed at any Solana program ID: the exact ELF bytes and two hashes, who can change them, whether an OtterSec verified build or a hash in the Lean Directory registry matches, what is machine-checked about those bytes and at what level, and what is not checked. It trusts the RPC node for chain data, and nothing in it is a safety claim.',
+      'Report what is deployed at any Solana program ID: the exact ELF bytes and two hashes, who can change them, whether an OtterSec verified build or a hash in the Lean Directory registry matches, each fact Lean Directory records about the program at its level (proved about deployed bytes, proved about a model, tested against the deployed program, open), and what is not checked. It trusts the RPC node for chain data, and nothing in it is a safety claim.',
     inputSchema: obj({ programId: ADDRESS, cluster: { type: 'string', enum: CLUSTERS } }, ['programId']),
     async run({ programId, cluster = 'mainnet-beta' }, ctx) {
       const bad = verifyInputError({ programId, cluster });

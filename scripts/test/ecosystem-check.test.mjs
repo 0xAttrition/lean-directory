@@ -43,9 +43,9 @@ test('each rule bites', () => {
 test('the axiom audit names the right modules and reads its own output', () => {
   const n = 'ab'.repeat(16);
   const src = auditSource(n, ['Sbpf.Alu64', '«proofs».DarkPool']);
-  assert.match(src, /^import Sbpf\.Alu64$/m);
-  assert.match(src, /`«proofs»\.DarkPool/);
-  assert.deepEqual(parseAudit(`LDBAD ${n} foo sorryAx\nLDAUDIT ${n} theorems=3 named=2`, n), { theorems: 3, named: 2, bad: [{ theorem: 'foo', axiom: 'sorryAx' }], init: [], attrs: [] });
+  assert.match(src, /\{ module := `Sbpf\.Alu64 \}/);
+  assert.match(src, /\{ module := `«proofs»\.DarkPool \}/);
+  assert.deepEqual(parseAudit(`LDBAD ${n} foo sorryAx\nLDAUDIT ${n} theorems=3 named=2`, n), { theorems: 3, named: 2, bad: [{ theorem: 'foo', axiom: 'sorryAx' }], init: [], attrs: [], mods: [], dup: [] });
   assert.equal(parseAudit('error: unknown module', n), null);
 });
 
@@ -113,13 +113,52 @@ test('a listed lakefile with a path dependency or another package name fails bef
 });
 
 
-test('a passing receipt records under its slug; a failed, unnamed or commitless one is refused', async () => {
-  const { recordReceipt } = await import('../audit-listing.mjs');
-  const r = { slug: 'geppetto', repo: 'lean4kim/geppetto', commit: 'c'.repeat(40), toolchain: 'leanprover/lean4:v4.36.0', modules: 18, theorems: 261, named: 114, ok: true, allowed: ['propext'], checkedAt: '2026-12-07T00:00:00Z' };
-  const out = recordReceipt({ zeta: { commit: 'd'.repeat(40) } }, r, 'https://github.com/x/y/actions/runs/1');
+test('a passing receipt records under its slug with its provenance; a failed, unnamed, commitless, stale or foreign one is refused', async () => {
+  const { AUDIT_POLICY, recordReceipt } = await import('../audit-listing.mjs');
+  const run = 'https://github.com/kaylum54/lean-directory/actions/runs/48';
+  const listing = { slug: 'geppetto', repository: { owner: 'lean4kim', repo: 'geppetto' }, version: 'main', install: { lakeRequire: 'name = "geppetto"' } };
+  const r = {
+    slug: 'geppetto', repo: 'lean4kim/geppetto', ref: 'main', subdir: '', commit: 'c'.repeat(40), toolchain: 'leanprover/lean4:v4.36.0', policy: AUDIT_POLICY,
+    digest: 'f'.repeat(64), exempt: [{ name: 'mathlib', rev: 'e'.repeat(40) }], dependencies: [], checkedModules: 20, modules: 18, theorems: 261, named: 114,
+    ok: true, allowed: ['propext'], checkedAt: '2026-12-07T00:00:00Z', runId: 48, run,
+  };
+  const out = recordReceipt({ zeta: { commit: 'd'.repeat(40) } }, r, run, listing);
   assert.deepEqual(Object.keys(out), ['geppetto', 'zeta']);
-  assert.deepEqual(out.geppetto, { commit: r.commit, toolchain: r.toolchain, checkedAt: r.checkedAt, modules: 18, theorems: 261, named: 114, ok: true, axioms: ['propext'], run: 'https://github.com/x/y/actions/runs/1' });
-  assert.throws(() => recordReceipt({}, { ...r, ok: false }), /did not pass/);
-  assert.throws(() => recordReceipt({}, { ...r, slug: 'manual' }), /names no listing/);
-  assert.throws(() => recordReceipt({}, { ...r, commit: null }), /no full commit/);
+  assert.deepEqual(out.geppetto, {
+    repo: r.repo, ref: 'main', subdir: '', commit: r.commit, toolchain: r.toolchain, policy: AUDIT_POLICY, digest: r.digest, exempt: r.exempt, dependencies: [],
+    checkedModules: 20, checkedAt: r.checkedAt, modules: 18, theorems: 261, named: 114, ok: true, axioms: ['propext'], run,
+  });
+  assert.throws(() => recordReceipt({}, { ...r, ok: false }, run, listing), /did not pass/);
+  assert.throws(() => recordReceipt({}, { ...r, slug: 'manual' }, run, listing), /names no listing/);
+  assert.throws(() => recordReceipt({}, { ...r, commit: null }, run, listing), /no full commit/);
+  assert.throws(() => recordReceipt({}, { ...r, policy: AUDIT_POLICY - 1 }, run, listing), /policy/);
+  assert.throws(() => recordReceipt({}, { ...r, digest: undefined }, run, listing), /digest/);
+  for (const toolchain of [undefined, null, '']) assert.throws(() => recordReceipt({}, { ...r, toolchain }, run, listing), /toolchain/);
+  assert.throws(() => recordReceipt({}, r, run, undefined), /no listing/);
+  assert.throws(() => recordReceipt({}, { ...r, repo: 'evil/geppetto' }, run, listing), /evil\/geppetto/);
+  assert.throws(() => recordReceipt({}, { ...r, subdir: 'x' }, run, listing), /subdir/);
+  assert.throws(() => recordReceipt({}, { ...r, ref: 'v2' }, run, listing), /v2/);
+  assert.throws(() => recordReceipt({}, { ...r, runId: 49 }, run, listing), /run 48/);
+});
+
+test('a CI record is accepted only from a successful verify-listing run whose receipt matches it field for field', async () => {
+  const { provenanceError, runError } = await import('../audit-listing.mjs');
+  const info = { status: 'completed', conclusion: 'success', path: '.github/workflows/verify-listing.yml', repository: { full_name: 'kaylum54/lean-directory' } };
+  assert.equal(runError(info), null);
+  assert.match(runError({ ...info, conclusion: 'failure' }), /failure/);
+  assert.match(runError({ ...info, status: 'in_progress' }), /in_progress/);
+  assert.match(runError({ ...info, path: '.github/workflows/other.yml' }), /other\.yml/);
+  assert.match(runError({ ...info, repository: { full_name: 'someone/lean-directory' } }), /someone/);
+  const rec = { repo: 'o/r', ref: 'main', subdir: '', commit: 'c'.repeat(40), toolchain: 't', policy: 2, digest: 'd'.repeat(64), exempt: [], dependencies: ['dep'], checkedModules: 2, checkedAt: 'now', modules: 1, theorems: 3, named: 2, ok: true, axioms: ['propext'], run: 'https://github.com/kaylum54/lean-directory/actions/runs/48' };
+  const receipt = { ...rec, axioms: undefined, allowed: ['propext'], runId: 48, slug: 'x' };
+  assert.equal(provenanceError(rec, info, receipt), null);
+  for (const change of [{ axioms: [] }, { dependencies: [] }, { checkedModules: 9 }, { checkedAt: 'later' }]) {
+    assert.match(provenanceError({ ...rec, ...change }, info, receipt), new RegExp(Object.keys(change)[0]));
+  }
+  assert.match(provenanceError(rec, { ...info, conclusion: 'failure' }, receipt), /failure/);
+  assert.match(provenanceError(rec, info, { ...receipt, digest: 'e'.repeat(64) }), /digest/);
+  assert.match(provenanceError(rec, info, { ...receipt, theorems: 4 }), /theorems/);
+  assert.match(provenanceError(rec, info, { ...receipt, exempt: [{ name: 'mathlib', rev: 'a'.repeat(40) }] }), /exempt/);
+  assert.match(provenanceError(rec, info, { ...receipt, runId: 47 }), /run/);
+  assert.match(provenanceError(rec, info, null), /no receipt/);
 });

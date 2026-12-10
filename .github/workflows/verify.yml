@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   verify:
@@ -17,6 +18,22 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
+
+      # A kernel-check record added or changed since the base commit must come from a passing Verify listing run
+      # in kaylum54/lean-directory whose receipt artifact it matches; a record with run null is a maintainer assertion.
+      - name: Check new kernel-check records against their CI runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        # A failed fetch fails the job. Only a fetched base that lacks the file compares against {} (every record is new).
+        run: |
+          git fetch --quiet --depth 1 origin "$BASE"
+          if git cat-file -e "$BASE:registry/kernel-checks.json"; then
+            git show "$BASE:registry/kernel-checks.json" > "$RUNNER_TEMP/kc-base.json"
+          else
+            echo '{}' > "$RUNNER_TEMP/kc-base.json"
+          fi
+          node scripts/audit-listing.mjs verify-receipts "$RUNNER_TEMP/kc-base.json"
 
       - name: Install Lean 4 (elan)
         run: |

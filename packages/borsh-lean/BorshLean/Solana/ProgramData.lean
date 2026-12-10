@@ -121,4 +121,60 @@ theorem rejects_bad_option (slot : UInt64) (t : UInt8) (tail : List UInt8) (h : 
     · next heq => injection heq with e; exact absurd e h1
     · rfl
 
+/-- After a `0` option tag the 32 key bytes are ignored: any stale key decodes as a removed
+    authority, and the bytes after the header come back untouched. -/
+theorem decode_frozen_ignores_key (slot : UInt64) (key rest : List UInt8) (hk : key.length = 32) :
+    decode (encodeU32 3 ++ encodeU64 slot ++ 0 :: key ++ rest) =
+      Option.some (⟨slot, Option.none⟩, rest) := by
+  have hlen : ¬ ((encodeU32 3 ++ encodeU64 slot ++ 0 :: key ++ rest).length < 45) := by
+    simp only [List.length_append, List.length_cons, u32_len, u64_len, hk]; omega
+  unfold decode
+  have h3 : ¬ ((3 : UInt32) ≠ 3) := by decide
+  simp only [List.append_assoc, List.cons_append, u32_roundtrip, h3, u64_roundtrip,
+    List.drop_left' hk, ↓reduceIte]
+  simp only [List.append_assoc, List.cons_append] at hlen
+  simp only [hlen, ↓reduceIte]
+
+/-- `decode` reads only the first 45 bytes: on any input of at least 45 bytes it gives the
+    header that the first 45 bytes decode to, and returns every later byte as the rest. -/
+theorem decode_eq_take (bs : List UInt8) (h : 45 ≤ bs.length) :
+    decode bs = (decode (bs.take 45)).map (fun p => (p.1, bs.drop 45)) := by
+  match bs, h with
+  | a0 :: a1 :: a2 :: a3 :: a4 :: a5 :: a6 :: a7 :: a8 :: a9 :: a10 :: a11 :: a12 :: t, h =>
+    simp only [List.length_cons] at h
+    have ht : 32 ≤ t.length := by omega
+    have hl : ¬ (t.length + 13 < 45) := by omega
+    have hl' : ¬ ((List.take 32 t).length + 13 < 45) := by simp; omega
+    simp only [decode, decodeU32, decodeU64, List.take, List.drop, List.length_cons, hl, hl',
+      ↓reduceIte]
+    split
+    · rfl
+    · by_cases hz : a12 = 0
+      · subst hz; simp_all
+      · by_cases ho : a12 = 1
+        · subst ho; simp_all [List.take_take]
+        · split <;> (try split) <;> simp_all
+
+/-- Whenever `decode` succeeds, the rest it returns is exactly the input after byte 45. -/
+theorem decode_rest_eq_drop (bs : List UInt8) (h : Header) (r : List UInt8)
+    (hd : decode bs = Option.some (h, r)) : r = bs.drop 45 := by
+  by_cases hl : 45 ≤ bs.length
+  · rw [decode_eq_take bs hl] at hd
+    cases e : decode (bs.take 45) with
+    | none => simp [e] at hd
+    | some p => simp [e] at hd; exact hd.2.symm
+  · rw [rejects_short bs (by omega)] at hd; contradiction
+
+/-- Two inputs that agree on their first 45 bytes decode to the same header (or are both
+    rejected): the decoded header depends on nothing after byte 45. -/
+theorem decode_header_only (bs bs' : List UInt8) (h : bs.take 45 = bs'.take 45) :
+    (decode bs).map Prod.fst = (decode bs').map Prod.fst := by
+  have hlen := congrArg List.length h
+  simp only [List.length_take] at hlen
+  by_cases hl : 45 ≤ bs.length
+  · have hl' : 45 ≤ bs'.length := by omega
+    rw [decode_eq_take bs hl, decode_eq_take bs' hl', h, Option.map_map, Option.map_map]
+    rfl
+  · rw [rejects_short bs (by omega), rejects_short bs' (by omega)]
+
 end BorshLean.Solana.ProgramData
