@@ -1,4 +1,4 @@
-// Fix check 3 of the x402 rail (ops/buildout/2026-12-11/FIXCHECK-x402-gpt-6.1-sol.md), triaged in TRIAGE-x402-3.md:
+// Fix check 3 of the x402 rail (private review notes, 11 Dec 2026), triaged in TRIAGE-x402-3.md:
 // preflight, the Worker route and the sponsor policy. Fake chain and stubbed HTTP, so they run anywhere.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,6 +16,7 @@ import { ataFor, rewardAccountFor } from '../src/fund.mjs';
 import { LDR_MINT, createFacilitator } from '../src/facilitator.mjs';
 import { MAINNET, signVerdict, sha256Hex, paymentRequiredFor, encodeHeader, decodeHeader, proofPath } from '../src/order.mjs';
 import { handleX402Proof } from '../../../apps/workbench/src/x402-proofs.mjs';
+import { COHORT, cohortGitHub } from './cohort.mjs';
 
 const REWARD = 1_000_000_000n;
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/ldr-mint.json', import.meta.url), 'utf8'));
@@ -58,7 +59,7 @@ async function readyWorld() {
   };
   return { chain, s, v, k, fields, fetchImpl, served, asked, sponsor, payout, solver };
 }
-const noGitHub = () => [];
+const noGitHub = cohortGitHub;
 const failed = async (w, extra = {}) => (await preflight({ chain: w.chain, fetchImpl: w.fetchImpl, s: w.s, bounty: 'b-001', github: noGitHub, ...extra })).checks.filter((c) => !c.ok).map((c) => c.name);
 const tmp = (fn) => { const dir = mkdtempSync(join(tmpdir(), 'review-x402-3-')); return Promise.resolve(fn(dir)).finally(() => rmSync(dir, { recursive: true, force: true })); };
 
@@ -76,11 +77,12 @@ test('FC01c: preflight re-reads open pull requests: an earlier passing PR seen a
   const w = await readyWorld();
   const SHA6 = '6'.repeat(40);
   const github = (p) => {
-    if (p.startsWith('repos/kaylum54/lean-directory/pulls?')) return /[?&]page=1(&|$)/.test(p) || !/page=/.test(p) ? [{ number: 6, head: { sha: SHA6 } }] : [];
+    if (p.startsWith('repos/kaylum54/lean-directory/pulls?')) return /[?&]page=1(&|$)/.test(p) || !/page=/.test(p) ? [{ number: 6, head: { sha: SHA6 }, user: { id: 5151 } }] : [];
     if (p.endsWith('/pulls/6/files?per_page=100')) return [{ filename: 'bounties/b-001/Proof.lean' }];
     if (p.includes('/check-suites')) return { check_suites: [{ head_sha: SHA6, created_at: '2026-12-11T00:00:00Z' }] };
     if (p.includes('/actions/runs')) return { workflow_runs: [{ path: '.github/workflows/verify-bounty.yml', event: 'pull_request', head_sha: SHA6, check_suite_id: 1 }] };
     if (p.includes('/check-runs')) return { check_runs: [{ name: 'audit', app: { slug: 'github-actions' }, status: 'completed', conclusion: 'success', started_at: '2026-12-11T00:01:00Z', check_suite: { id: 1 } }] };
+    if (p.includes('lean-beta-cohort/collaborators')) return cohortGitHub(p);
     throw new Error(`unexpected ${p}`);
   };
   assert.ok((await failed(w, { github })).includes('candidates'));

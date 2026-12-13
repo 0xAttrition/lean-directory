@@ -1,4 +1,4 @@
-// Money review 2 of the x402 bounty rail (ops/buildout/2026-12-11/MONEY-REVIEW-x402-2.md): agent, mainnet steps, Worker.
+// Money review 2 of the x402 bounty rail (private review notes, 11 Dec 2026): agent, mainnet steps, Worker.
 // Each test is one finding and fails until it is fixed. The fake-chain tests run anywhere; the LiteSVM ones skip on
 // Windows like the other rail tests (run them in WSL or Linux).
 import { test } from 'node:test';
@@ -17,6 +17,7 @@ import { createFacilitator, facilitatorHandler, LDR_MINT } from '../src/facilita
 import { MAINNET, DEVNET, signVerdict, sha256Hex, requirementsFor, paymentRequiredFor, encodeHeader, decodeHeader, proofPath } from '../src/order.mjs';
 import { handleX402Proof } from '../../../apps/workbench/src/x402-proofs.mjs';
 import worker from '../../../apps/workbench/src/worker.mjs';
+import { COHORT, cohortGitHub } from './cohort.mjs';
 
 const opts = { skip: litesvmMissing };
 const PROOF = 'theorem review2 : True := trivial\n';
@@ -161,7 +162,7 @@ test('review2 L: a sponsor top-up between broadcast and reconcile is recorded as
 test('review2 E: one raw unit sent to a reward or burn account blocks the payout preflight and the burn', async () => {
   const w = await readyWorld();
   w.chain.token(await rewardAccountFor(VAULT, 'b-001'), { amount: REWARD + 1n, delegate: w.payout.address, delegatedAmount: REWARD });
-  const pf = failed(await preflight({ chain: w.chain, fetchImpl: w.fetchImpl, s: w.s, bounty: 'b-001', github: () => [] }));
+  const pf = failed(await preflight({ chain: w.chain, fetchImpl: w.fetchImpl, s: w.s, bounty: 'b-001', github: cohortGitHub }));
   w.chain.token(await burnAccountFor(VAULT, 'b-001'), { amount: REWARD + 1n });
   const spends = join(mkdtempSync(join(tmpdir(), 'spends-')), 'fund-spends.json');
   writeFileSync(spends, JSON.stringify({ entries: [] }));

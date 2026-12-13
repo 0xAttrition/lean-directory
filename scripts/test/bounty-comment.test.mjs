@@ -45,7 +45,7 @@ test('pass: every field, the earliest standing, next steps, no reward or price',
   assert.match(body, /Kernel replay: pass/);
   assert.match(body, /Axioms used: `propext`, `Quot.sound`/);
   assert.match(body, /Pushed at: `2026-12-11T10:00:00Z`/);
-  assert.match(body, /currently the earliest passing eligible proof/);
+  assert.match(body, /currently the earliest passing proof for `b-001`\. During the beta it is paid only if its author is in the beta cohort, which is checked at review\./);
   assert.match(body, /Kay reviews this pull request.*PAYOUTS\.md/);
   assert.match(body, /\[Run\]\(https:\/\/github.com\/kaylum54\/lean-directory\/actions\/runs\/123456\)/);
   assert.match(body, new RegExp(`blob/${SHA}/bounties/b-001/Proof.lean`));
@@ -88,19 +88,33 @@ test('standing: behind an earlier passing proof, ineligible account, earliest af
   const s = standing(subs, 7, now);
   assert.deepEqual(s, { kind: 'behind', ahead: { pr: 5, pushedAt: '2026-12-11T09:00:00Z' } });
   const body = render(base({ standing: s }));
-  assert.match(body, /Pull request 5 is ahead: its passing proof was pushed at `2026-12-11T09:00:00Z`/);
+  assert.match(body, /Pull request 5 has an earlier passing proof, pushed at `2026-12-11T09:00:00Z`\. During the beta it counts only if its author is in the beta cohort/);
   assert.doesNotMatch(body, /#5/);
   assertInert(body);
 
   const young = new Date(now - 5 * DAY).toISOString();
-  const ineligible = standing([{ ...subs[1], accountCreatedAt: young }], 7, now);
+  const ineligible = standing([{ ...subs[1], accountCreatedAt: young }], 7, now, null, '2026-01-01T00:00:00Z');
   assert.deepEqual(ineligible, { kind: 'ineligible' });
   assert.match(render(base({ standing: ineligible })), /not eligible for payment: the GitHub account was under 30 days old/);
 
   // An earlier proof from a too-young account does not put this one behind.
-  assert.deepEqual(standing([{ ...subs[0], accountCreatedAt: young }, subs[1]], 7, now), { kind: 'first' });
+  assert.deepEqual(standing([{ ...subs[0], accountCreatedAt: young }, subs[1]], 7, now, null, '2026-01-01T00:00:00Z'), { kind: 'first' });
+  // During the beta rule 10 is off (cohort membership is checked at signing), so the young earlier proof is ahead.
+  assert.equal(standing([{ ...subs[0], accountCreatedAt: young }, subs[1]], 7, now).ahead.pr, 5);
+  assert.deepEqual(standing([{ ...subs[1], accountCreatedAt: young }], 7, now), { kind: 'first' });
+  assert.match(render(base()), /During the beta only members of the beta cohort are paid\./);
   // Ties go to the lower pull request number.
   assert.equal(standing([{ ...subs[0], pushedAt: subs[1].pushedAt }, subs[1]], 7, now).ahead.pr, 5);
+});
+
+test('a paused bounty (status upcoming): the comment says it is not open and that the pull request stays, not "push a fix"', () => {
+  const failing = passingVerdict({ ok: false, checks: [{ name: 'files', ok: false, reason: 'b-001 is upcoming, not open' }] });
+  const body = render(base({ bounty: { ...base().bounty, status: 'upcoming' }, gate: 'failure', target: null, audit: 'failure', verdict: failing, standing: { kind: 'failing' } }));
+  assert.match(body, /Bounty check: FAIL/);
+  assert.match(body, /\*\*Next:\*\* `b-001` is not open \(status `upcoming`\)\. This pull request stays open and is checked again when the bounty reopens; open pull requests are then ranked by push time under the published rules\./);
+  assert.doesNotMatch(body, /push a fix/);
+  assertInert(body);
+  assert.doesNotMatch(render(base({ bounty: { ...base().bounty, status: 'open' } })), /is not open/);
 });
 
 test('hostile login, check reasons and axiom names render inert', () => {

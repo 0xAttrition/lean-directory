@@ -7,16 +7,20 @@ import { tmpdir } from 'node:os';
 import { dirname, join, sep } from 'node:path';
 import {
   auditChecks, checkFiles, NETWORK, payoutRecord, withRecord, checkHeader, checkPayout, checkPayoutAccount, isWalletKey, leanImports, normalizeWs, openBounty,
-  parseBountyAudit, parseStatement, payoutAccountError, pickWinner, scanForbidden, stageTarget, staticChecks, stripLean, targetError, verdict,
+  parseBountyAudit, parseStatement, payoutAccountError, pickWinner, inBeta, scanForbidden, stageTarget, staticChecks, stripLean, targetError, verdict,
 } from '../check-bounty.mjs';
 import * as CB from '../check-bounty.mjs';
 import { encodeBase58, findProgramAddress } from '../../packages/mint-proof/src/index.mjs';
 import { packageDirs } from '../audit-listing.mjs';
+import { BETA_PERIOD } from '../../registry/bounties.mjs';
 
 const { checkTargetArtifact, targetDigest } = CB;
 const packageDirsOf = (d) => packageDirs(d).map((x) => x.dir);
 
-const BOUNTIES = JSON.parse(readFileSync(join(import.meta.dirname, '..', '..', 'registry', 'bounties.json'), 'utf8'));
+const REGISTRY = JSON.parse(readFileSync(join(import.meta.dirname, '..', '..', 'registry', 'bounties.json'), 'utf8'));
+const PAUSED = ['b-001', 'b-003', 'b-004', 'b-005', 'b-006'];
+// The paused bounties keep their published statements, so the checker is still tested on them here, as if open.
+const BOUNTIES = { ...REGISTRY, bounties: REGISTRY.bounties.map((b) => (PAUSED.includes(b.id) ? { ...b, status: 'open' } : b)) };
 const OPEN = BOUNTIES.bounties.filter((b) => b.status === 'open');
 const B1 = OPEN.find((b) => b.id === 'b-001');
 const proved = (stmt, proof = 'by\n  exact trivial') => stmt.replace(/:= by\s*sorry\s*$/, `:= ${proof}\n`);
@@ -24,6 +28,17 @@ const P1 = proved(B1.statement);
 const why = (r) => `${r.ok} ${r.reason ?? ''}`;
 
 // ---- statements
+
+test('b-001 and b-003 to b-006 are paused until the beta ends: upcoming, never funded, statements kept for the open pull requests', () => {
+  for (const id of PAUSED) {
+    const b = REGISTRY.bounties.find((x) => x.id === id);
+    assert.equal(b.status, 'upcoming', id);
+    assert.equal(b.reward_ldr, null, id);
+    assert.ok(b.statement && b.reward_sol, id);
+    assert.match(openBounty(REGISTRY, id).error, /upcoming, not open/);
+  }
+  assert.ok(!REGISTRY.bounties.some((b) => b.id === 'b-002'), 'b-002 was dropped before it opened');
+});
 
 test('every open bounty statement parses, and its header passes against itself', () => {
   assert.ok(OPEN.length >= 5);
@@ -63,7 +78,10 @@ test('stripLean blanks comments, nested comments, strings and chars but keeps pr
   assert.equal(normalizeWs(stripLean('x /- a /- b -/ c -/ y')), 'x y');
   assert.equal(normalizeWs(stripLean('f "q \\" sorry" g')), 'f g');
   assert.equal(normalizeWs(stripLean("h' pool' 'c' z")), "h' pool' z");
-  assert.deepEqual(leanImports(stripLean('/- hi -/\nimport A.B C\nimport D\n\ntheorem t : True := trivial')).modules, ['A.B', 'C', 'D']);
+  assert.deepEqual(leanImports(stripLean('/- hi -/\nimport A.B\nimport D\n\ntheorem t : True := trivial')).modules, ['A.B', 'D']);
+  // b-029 dry run: a proof whose first command after the imports was `instance` failed with "unknown module 'instance'".
+  for (const kw of ['private', 'protected', 'instance', 'abbrev', 'structure', 'attribute', 'local', 'inductive', 'class', 'mutual', 'omit', 'Foo'])
+    assert.deepEqual(leanImports(stripLean(`import Mathlib\nimport B029.Spec\n${kw} x : Nat := 1`)).modules, ['Mathlib', 'B029.Spec'], kw);
 });
 
 // ---- (a) header
@@ -298,14 +316,32 @@ const sub = (pr, login, pushedAt, extra = {}) => ({ pr, login, payTo: `addr-${lo
 test('winner: first passing push wins; failed, young and later ones do not', () => {
   const s = [sub(3, 'c', '2026-12-12T10:00:00Z'), sub(1, 'a', '2026-12-12T09:00:00Z', { ok: false }), sub(2, 'b', '2026-12-12T11:00:00Z'),
     sub(4, 'young', '2026-12-12T08:00:00Z', { accountCreatedAt: '2026-11-20T00:00:00Z' })];
-  const r = pickWinner({ submissions: s });
+  const r = pickWinner({ submissions: s, opensAt: '2026-01-01T00:00:00Z' });
   assert.equal(r.winner.pr, 3);
   assert.equal(r.ranked.find((x) => x.pr === 4).reason, 'account under 30 days old');
   // tie on push time: the lower PR number
   assert.equal(pickWinner({ submissions: [sub(9, 'x', '2026-12-12T10:00:00Z'), sub(8, 'y', '2026-12-12T10:00:00Z')] }).winner.pr, 8);
   // exactly 30 days old passes
-  assert.equal(pickWinner({ submissions: [sub(1, 'x', '2026-12-31T00:00:00Z', { accountCreatedAt: '2026-12-01T00:00:00Z' })] }).winner.pr, 1);
+  assert.equal(pickWinner({ submissions: [sub(1, 'x', '2026-12-31T00:00:00Z', { accountCreatedAt: '2026-12-01T00:00:00Z' })], opensAt: '2026-01-01T00:00:00Z' }).winner.pr, 1);
   assert.equal(pickWinner({ submissions: [] }).winner, null);
+});
+
+test('rule 10 applies to proofs pushed after the public opening; one pushed before it is judged by the beta rule (cohort membership, at signing)', () => {
+  assert.equal(BETA_PERIOD, true, 'the beta runs until the public bounty program opens');
+  const young = sub(1, 'young', '2026-12-12T08:00:00Z', { accountCreatedAt: '2026-12-10T00:00:00Z' });
+  const old = sub(2, 'old', '2026-12-12T09:00:00Z');
+  const beta = pickWinner({ submissions: [young, old] });
+  assert.equal(beta.winner.pr, 1, 'the default is the beta period');
+  assert.equal(beta.ranked.find((x) => x.pr === 1).reason, null);
+  const after = pickWinner({ submissions: [young, old], opensAt: '2026-01-01T00:00:00Z' });
+  assert.equal(after.winner.pr, 2);
+  assert.equal(after.ranked.find((x) => x.pr === 1).reason, 'account under 30 days old');
+  // Judged by push time, not by when it is decided: opening the program later does not re-judge a beta proof.
+  const later = pickWinner({ submissions: [young, old], opensAt: '2026-12-13T00:00:00Z', now: Date.parse('2026-12-20T00:00:00Z') });
+  assert.equal(later.winner.pr, 1);
+  assert.equal(inBeta('2026-12-12T23:59:59Z', '2026-12-13T00:00:00Z'), true);
+  assert.equal(inBeta('2026-12-13T00:00:00Z', '2026-12-13T00:00:00Z'), false);
+  assert.equal(inBeta('2030-01-01T00:00:00Z', null), true);
 });
 
 test('winner: fair share queues a solver paid 3 times in 7 days, for 72 hours after its push', () => {
@@ -357,10 +393,13 @@ test('audit parsing ignores lines without the nonce; every audit gate bites', ()
   assert.deepEqual(auditChecks(null, 'T.t').map((c) => c.ok), [false, false]);
 });
 
-test('verdict: ok only when every check that ran passed; a skipped payout does not pass or fail', () => {
-  const checks = staticChecks(B1, P1, undefined);
-  assert.equal(checks[0].skipped, true);
-  const v = verdict(B1, checks);
+test('verdict: ok only when every check passed; a missing PAYOUT.txt fails', () => {
+  // b-029 dry run: a genuine proof with no PAYOUT.txt was told PASS locally.
+  const missing = staticChecks(B1, P1, undefined);
+  assert.equal(missing[0].ok, false);
+  assert.match(missing[0].reason, /PAYOUT\.txt is missing/);
+  assert.equal(verdict(B1, missing).ok, false);
+  const v = verdict(B1, staticChecks(B1, P1, encodeBase58(wallet())));
   assert.equal(v.ok, true);
   assert.equal(v.theorem, 'TokenSwap.step_lp_share_value_nondecreasing');
   assert.match(v.notChecked, /means what its title says/);

@@ -87,6 +87,73 @@
       "bounty": "b-rehearsal",
       "what": "Burned 1 $LDR matching the b-rehearsal payout and set the burn account's close authority to the incinerator. rehearsal (operational self-test).",
       "receipt": "077d2116cc8bf4f717e2bcf0ab2c075bd4abfa27bfbbb34d2c66312e65f1b98e"
+    },
+    {
+      "sig": "4g3BYBzrNPjEsQZVoRnvEuSjMX2dYvATsETLWQtSio9nzjoC7V3tXpyHHSVpdygRPKAd3YXAx8f3sNon6SYWD2AH",
+      "date": "2026-12-13",
+      "kind": "payout",
+      "bounty": "b-rehearsal-2",
+      "escrowBounty": "b-rehearsal",
+      "what": "Escrow payout, the bounty escrow mainnet rehearsal: 1 $LDR released from escrow C8zpAU3bCSUz7koH7wr2nDpyekZtbkeX68vsyarkWgz3 (program VgcGtHzPR83hQ9Fq1BL3zDtq9M5SXoMEhhtBgnuTbRA) to 3f9MsMv3nbvQ1DX7K2ANkZWD174sc8LWRbpTasszkQsb, a wallet the fund controls, after a 4,500-slot commit window; the keeper 68EWJZxq6a9rgzi4XHcAsddikNUeQuL9TtbLYip9s6tW paid the fee. On chain the escrow is for b-rehearsal; its matching burn runs under b-rehearsal-2 because b-rehearsal's burn matched its 12 Dec x402 payout. rehearsal (operational self-test).",
+      "receipt": "7852865ff2f28a30f654e343f3141d5f43e042d98828aedb031842bcea01df66"
+    },
+    {
+      "sig": "5dvjjhs6UHhC8x78z2Ufw1xjDMeTZuEP6ecyqfQaz1FXaXv8eXezERDtK2fNuKqYDbaPDfDifvMRkywmwSjdho3W",
+      "date": "2026-12-13",
+      "kind": "buy",
+      "bounty": "b-rehearsal-2",
+      "purpose": "burn",
+      "tokens": "979706823",
+      "what": "Matched buy for b-rehearsal-2's burn: a swap that bought 979706823 raw $LDR into the fund wallet.",
+      "receipt": null
+    },
+    {
+      "sig": "ttKFA9Lyq46ugJpSwWB7LWF4AzPgF145M8h3fD9qjyXndY9HxD5djvDk6GNrJt6TxGJThqf2q4Eus7FvwbNECJA",
+      "date": "2026-12-13",
+      "kind": "out",
+      "bounty": "b-rehearsal-2",
+      "what": "Funded the escrow deploy wallet G7duBZjkuiXjW867h92FsVzNvF4RgRzB71TXQbNGjY3E with 1.2 SOL for the bounty escrow program's mainnet deploy (VgcGtHzPR83hQ9Fq1BL3zDtq9M5SXoMEhhtBgnuTbRA); that wallet is still its upgrade authority. rehearsal (operational self-test).",
+      "receipt": null
+    },
+    {
+      "sig": "G951C36tPvADFvkayftVTbmyhxXAoDpupFzsdJfd6FYiqFgU1tMQRWxLop6C7sJ5vkxVnQEUgb27gcvdvxk9PLM",
+      "date": "2026-12-13",
+      "kind": "out",
+      "bounty": "b-rehearsal-2",
+      "what": "Funded the escrow attestor AkUpsGftCVBQQcqA4Lf5UPjoKEKpGEkQ8fUKcYQqscTG with 0.05 SOL for its commit transaction fees. rehearsal (operational self-test).",
+      "receipt": null
+    },
+    {
+      "sig": "5DGr57xcuBWjVdmcUXqgtKCWAG2SbjhoXipqdnj9dpKHGJwhr2cv5feGGj7kRS4Ni5yjD7mQRQYVvXwLymxHoTDR",
+      "date": "2026-12-13",
+      "kind": "out",
+      "bounty": "b-rehearsal-2",
+      "what": "Funded the escrow keeper 68EWJZxq6a9rgzi4XHcAsddikNUeQuL9TtbLYip9s6tW with 0.01 SOL for the release transaction fee. rehearsal (operational self-test).",
+      "receipt": null
+    },
+    {
+      "sig": "4uCQigw47eaMQvNmJnzQhtz6jnmdt8UnStS8GAJRyH3NyKcnWdLsZcxeugYvTw4Fj98TPQqEpPDCQucs7PL6ECk9",
+      "date": "2026-12-13",
+      "kind": "escrow",
+      "bounty": "b-rehearsal-2",
+      "what": "Opened the b-rehearsal escrow C8zpAU3bCSUz7koH7wr2nDpyekZtbkeX68vsyarkWgz3: moved 1 $LDR from the fund wallet into its vault B9dAWMg9LeFHxQBvs8BKzHfhCCVJPsvnkZb7gXhvHomk and paid rent for the escrow, the vault and a 33-byte escrow program account 89uUkMoHHbcY8A2P6ZRzVrqbGDSe9yASzoe1TXpfvcuD. The 1 $LDR was released by 4g3BYBzr... and burned under b-rehearsal-2. rehearsal (operational self-test).",
+      "receipt": null
+    },
+    {
+      "sig": "41sVpCVDcmEjwKf74LthsPKK2r5nEN4A4ttCztQXGZJppYR6puEMC7Bqt6jsrUKpc8J1Wu2ABAMXDzwu9ojk7CPe",
+      "date": "2026-12-13",
+      "kind": "burn_account",
+      "bounty": "b-rehearsal-2",
+      "what": "Moved the matched 1 $LDR into the b-rehearsal-2 burn account C75sKnfLij2vm6DdWBubodXRxgakrphnUSrjbxwepTvt (seed lean-burn:b-rehearsal-2), matching the escrow payout 4g3BYBzr...; the matched buy is 5dvjjhs6.... rehearsal (operational self-test).",
+      "receipt": "7852865ff2f28a30f654e343f3141d5f43e042d98828aedb031842bcea01df66"
+    },
+    {
+      "sig": "4k5hfb8dJcq4DLgcXBgzKMu9X95RQasTEwuQqKKbNZs4pMkWw9qNp6MjSV61S4dCZAn4X2cLD5Uos1Yah5Ur9ve8",
+      "date": "2026-12-13",
+      "kind": "burn",
+      "bounty": "b-rehearsal-2",
+      "what": "Burned 1 $LDR matching the b-rehearsal-2 escrow payout and set the burn account's close authority to the incinerator. rehearsal (operational self-test).",
+      "receipt": "7852865ff2f28a30f654e343f3141d5f43e042d98828aedb031842bcea01df66"
     }
   ]
 }

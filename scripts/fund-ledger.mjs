@@ -146,6 +146,8 @@ export function classify(tx, f = FUND) {
   // $LDR moved into a Streamflow contract is locked, not sold: SOL only pays its rent and fees. Only when all of it went
   // to an escrow created in this transaction, holding itself, at Streamflow's PDA for a contract also created here.
   if (bought < 0n && isStreamflowLock(tx, keys, f, -bought)) return { ...row, kind: "lock", lamports: -d, tokens: (-bought).toString() };
+  // $LDR moved into a bounty escrow (Lean Directory's escrow program) is held for a solver, not sold: SOL pays rent.
+  if (bought < 0n && isBountyEscrowOpen(tx, keys, f, -bought)) return { ...row, kind: "escrow", lamports: -d, tokens: (-bought).toString() };
   // $LDR arriving with no SOL out is a transfer in (not a buy, not money out).
   if (bought > 0n && d >= 0) return { ...row, kind: "in-ldr", lamports: d, tokens: bought.toString() };
   if (bought !== 0n) return { ...row, kind: bought > 0n ? "buy" : "sell", lamports: -d, tokens: bought.toString() }; // swaps of the coin itself, shown apart from spends
@@ -155,6 +157,18 @@ export function classify(tx, f = FUND) {
     return { ...row, kind: "out", lamports: -d, to };
   }
   return { ...row, kind: d > 0 ? "in-other" : "other", lamports: d };
+}
+
+const BOUNTY_ESCROW = "VgcGtHzPR83hQ9Fq1BL3zDtq9M5SXoMEhhtBgnuTbRA";
+/** All of the $LDR went to a vault created here, held by an escrow account also created here, with the escrow program
+ *  in the transaction. shortcut: does not re-derive the escrow PDA (the bounty seed is not in the tx); the row is a
+ *  label only and still needs a written entry, so a wrong label cannot hide money. */
+function isBountyEscrowOpen(tx, keys, f, amount) {
+  if (!keys.includes(BOUNTY_ESCROW)) return false;
+  const created = (i) => i >= 0 && tx.meta.preBalances[i] === 0 && tx.meta.postBalances[i] > 0;
+  const pre = (i) => BigInt((tx.meta.preTokenBalances || []).find((x) => x.accountIndex === i && x.mint === f.mint)?.uiTokenAmount.amount ?? 0);
+  return (tx.meta.postTokenBalances || []).some((x) => x.mint === f.mint && x.owner !== f.wallet && created(x.accountIndex) && created(keys.indexOf(x.owner))
+    && BigInt(x.uiTokenAmount.amount) - pre(x.accountIndex) === amount);
 }
 
 function isStreamflowLock(tx, keys, f, amount) {

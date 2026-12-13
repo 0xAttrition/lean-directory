@@ -1,7 +1,7 @@
 // The ledger rule shared by scripts/fund-ledger.mjs (Node) and /proof (Worker, no node: imports).
 /** Ledger kinds that move money out of the wallet or its bounty accounts (reward and burn accounts, the payout the
  *  sponsor pays for); each needs an entry in registry/fund-spends.json. */
-export const OUTGOING = ["buy", "sell", "lock", "out", "bounty_account", "reward_buy", "payout", "burn_account", "burn", "claim_and_out", "sponsor", "burn_reserve", "delegate_burn"];
+export const OUTGOING = ["buy", "sell", "lock", "escrow", "out", "bounty_account", "reward_buy", "payout", "burn_account", "burn", "claim_and_out", "sponsor", "burn_reserve", "delegate_burn"];
 /** A row that needs an entry: an outgoing kind or leg (a dust leg in must not hide an outflow, merge review M1), or a
  *  failed transaction whose fee the wallet paid. */
 export const needsEntry = (r) => OUTGOING.includes(r.kind) || (r.legs ?? []).some((l) => OUTGOING.includes(l.kind)) || (r.kind === "failed" && r.lamports > 0);

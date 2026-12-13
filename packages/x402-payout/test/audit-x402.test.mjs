@@ -16,16 +16,17 @@ const PROOF2 = 'theorem t : 2 + 2 = 4 := rfl\n';
 const balance = async (w, owner) => (await readTokenAccount(w.chain, await ataFor(owner, w.mint)))?.amount ?? 0n;
 const refused = (re) => (e) => { assert.ok(e.refused, `expected a refusal, got: ${e.message}`); assert.match(e.message, re); return true; };
 
-test('audit H2: an earlier proof from an account under 30 days old does not block the earliest eligible proof', opts, async () => {
+// Rule 10 is off for proofs pushed during the beta (registry/bounties.mjs PUBLIC_OPENS_AT): the cohort, checked at signing
+// and at payment, is the gate. For a proof pushed after the opening pickWinner skips a young account and the next proof wins (scripts/test/check-bounty.test.mjs).
+test('audit H2: during the beta an earlier proof from an account under 30 days old is the policy winner', opts, async () => {
   const w = await makeWorld();
   const young = await generateKeyPairSigner();
   const a = await w.pass('b-001', PROOF, young.address, { userId: 1, login: 'young', accountCreatedAt: '2026-12-01T00:00:00Z' });
   const b = await w.pass('b-001', PROOF2); // pushed a minute later, account from 2025
-  await assert.rejects(w.agent.pay({ url: a.url, verdict: a.verdict, payoutTxt: young.address }), refused(/not the policy winner|not eligible/));
-  const out = await w.agent.pay({ url: b.url, verdict: b.verdict, payoutTxt: w.solver.address });
+  await assert.rejects(w.agent.pay({ url: b.url, verdict: b.verdict, payoutTxt: w.solver.address }), refused(/not the policy winner/));
+  const out = await w.agent.pay({ url: a.url, verdict: a.verdict, payoutTxt: young.address });
   assert.equal(out.amount, REWARD);
-  assert.equal(await balance(w, young.address), 0n);
-  assert.equal(w.state.load().paid['b-001'].userId, 4242, 'the paid record names the solver, for fair share');
+  assert.equal(w.state.load().paid['b-001'].userId, 1, 'the paid record names the solver, for fair share');
 });
 
 test('audit H2: during the beta only the cohort is paid, and an outsider never blocks a cohort member', opts, async () => {

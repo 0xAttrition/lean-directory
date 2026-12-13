@@ -12,7 +12,7 @@ import { encodeBase58 } from '../../packages/mint-proof/src/index.mjs';
 
 const REPO_BOUNTIES = JSON.parse(readFileSync(join(import.meta.dirname, '..', '..', 'registry', 'bounties.json'), 'utf8'));
 const B1 = REPO_BOUNTIES.bounties.find((b) => b.id === 'b-001');
-const bounties = { bounties: [{ ...B1, reward_ldr: '1500.25' }] };
+const bounties = { bounties: [{ ...B1, status: 'open', reward_ldr: '1500.25' }] }; // b-001 is paused; signed here as if open
 const PROOF = B1.statement.replace(/sorry\s*$/, 'exact trivial_proof_placeholder\n');
 const PAY_TO = '9tcoiUim24CRXkuNNziNU8S9pF9oANA2uV5Xs1Lu1vQu';
 const SHA = 'c'.repeat(40);
@@ -76,14 +76,37 @@ test('refusals at signing: no review, another PR, a young account, outside the c
   const sign = (over) => signRecord({ record, bounties, key, reviewed: '7', cohort: new Set([4242]), payToCheck: okPayTo, ...over });
   await assert.rejects(sign({ reviewed: undefined }), /--reviewed must name the pull request/);
   await assert.rejects(sign({ reviewed: '8' }), /--reviewed must name/);
-  await assert.rejects(sign({ record: { ...record, accountCreatedAt: '2026-11-20T00:00:00Z' } }), /under 30 days old/);
+  await assert.rejects(sign({ record: { ...record, accountCreatedAt: '2026-11-20T00:00:00Z' }, opensAt: '2026-01-01T00:00:00Z' }), /under 30 days old/);
   await assert.rejects(sign({ cohort: new Set([1]) }), /not in the beta cohort/);
   await assert.rejects(sign({ bounties: { bounties: [{ ...bounties.bounties[0], status: 'paid' }] } }), /not an open bounty/);
   await assert.rejects(sign({ bounties: { bounties: [{ ...bounties.bounties[0], reward_ldr: null }] } }), /reward_ldr/);
   await assert.rejects(sign({ record: { ...record, payTo: encodeBase58(Buffer.alloc(32, 255)) } }), /payTo/);
   const first = await sign();
   await assert.rejects(sign({ existing: [first] }), /already signed/);
-  assert.ok(await sign({ cohort: null }), 'after the beta (--open) the cohort is not checked');
+  assert.ok(await sign({ cohort: null, opensAt: '2026-01-01T00:00:00Z' }), 'a proof pushed after the public opening needs no cohort');
+}));
+
+test('rule 10 during the beta: a cohort member is signed whatever the account age, and no one outside the cohort is (not even with --open)', () => withKey(async ({ key }) => {
+  const gh = fakeGitHub();
+  const record = { ...(await recordFromGitHub({ pr: 7, bounties, api: gh.api, fetchImpl: gh.fetchImpl, payToCheck: okPayTo })), accountCreatedAt: '2026-12-11T00:00:00Z' };
+  const sign = (over) => signRecord({ record, bounties, key, reviewed: '7', cohort: new Set([4242]), payToCheck: okPayTo, ...over });
+  assert.equal((await sign()).userId, 4242, 'the default is the beta period: a 1-day-old cohort account is signed');
+  await assert.rejects(sign({ cohort: null }), /not in the beta cohort/);
+  await assert.rejects(sign({ cohort: new Set([1]) }), /not in the beta cohort/);
+  await assert.rejects(sign({ opensAt: '2026-01-01T00:00:00Z' }), /under 30 days old/);
+}));
+
+test('the public opening: a non-cohort proof pushed in the beta is signed only once the opening is set, with pushedAt moved to it', () => withKey(async ({ key }) => {
+  const gh = fakeGitHub();
+  const record = await recordFromGitHub({ pr: 7, bounties, api: gh.api, fetchImpl: gh.fetchImpl, payToCheck: okPayTo });
+  const opensAt = new Date(Date.parse(record.pushedAt) + 86_400_000).toISOString().replace('.000Z', 'Z');
+  const sign = (over) => signRecord({ record, bounties, key, reviewed: '7', cohort: new Set([1]), payToCheck: okPayTo, ...over });
+  await assert.rejects(sign(), /not in the beta cohort/);
+  const s = await sign({ opensAt });
+  assert.equal(s.pushedAt, opensAt, 'ranks from the opening, never ahead of a beta proof');
+  assert.equal((await sign({ cohort: new Set([4242]), opensAt })).pushedAt, record.pushedAt, 'a cohort member keeps its push time');
+  // clamped to the opening, then rule 10 applies at that instant
+  await assert.rejects(sign({ record: { ...record, accountCreatedAt: opensAt }, opensAt }), /under 30 days old/);
 }));
 
 test('b-rehearsal: only from a rehearsal record, --reviewed rehearsal, at most 1,000 $LDR', () => withKey(async ({ key }) => {

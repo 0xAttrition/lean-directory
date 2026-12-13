@@ -101,7 +101,8 @@ test('registry/bounties.json entries are well formed', () => {
   for (const b of [...BOUNTIES.bounties, ...FIXTURE.bounties]) {
     assert.ok(slugs.has(b.listing), b.id);
     assert.ok(['open', 'claimed', 'paid', 'withdrawn', 'upcoming'].includes(b.status), b.id);
-    if (b.status === 'upcoming') { assert.equal(b.statement, null, b.id); assert.ok(['S', 'M', 'L'].includes(b.tier), b.id); continue; }
+    // an upcoming entry has no statement, unless it opened before and was paused (b-001 to b-006, until the beta ends)
+    if (b.status === 'upcoming') { assert.ok(b.statement === null || (b.opened && b.reward_ldr == null), b.id); assert.ok(['S', 'M', 'L'].includes(b.tier), b.id); continue; }
     assert.ok(typeof b.reward_sol === 'number' && b.reward_sol > 0, b.id);
     for (const u of [b.repo, b.pr, b.receipt]) if (u) assert.match(u, /^https:\/\//, b.id);
   }
@@ -193,10 +194,11 @@ test('/bounties tabs are links to panels that work without JS, with rows linking
 });
 
 test('/bounties/<id> puts the facts first, then the statement with copy buttons and how to claim', async () => {
-  const b = BOUNTIES.bounties.find((x) => x.id === 'b-004');
-  const res = await get('/bounties/b-004');
+  assert.match((await get('/bounties/b-004')).headers.get('content-security-policy'), /script-src 'self'/);
+  // b-004 is paused until the beta ends: rendered here as open, as it will be when it reopens
+  const b = { ...BOUNTIES.bounties.find((x) => x.id === 'b-004'), status: 'open' };
+  const res = await renderBountyPage('b-004', { ...BOUNTIES, bounties: BOUNTIES.bounties.map((x) => (x.id === b.id ? b : x)) });
   assert.equal(res.status, 200);
-  assert.match(res.headers.get('content-security-policy'), /script-src 'self'/);
   const html = await res.text();
   clean(html);
   assert.ok(html.includes('<link rel="alternate" type="text/markdown" href="/bounties/b-004.md">'));

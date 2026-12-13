@@ -15,7 +15,7 @@ const ROOT = process.env.BITE_ROOT ?? join(import.meta.dirname, '..', '..'); // 
 const SCRIPT = join(ROOT, 'scripts', 'bounty-comment.mjs');
 const MARKER = '<!-- lean-directory-bounty-result -->';
 const SHA = 'a'.repeat(40);
-const REG = JSON.parse(readFileSync(join(ROOT, 'registry', 'bounties.json'), 'utf8')).bounties.find((b) => b.status === 'open' && b.statement);
+const REG = JSON.parse(readFileSync(join(ROOT, 'registry', 'bounties.json'), 'utf8')).bounties.find((b) => b.statement); // b-001, paused (upcoming) until the beta ends
 const ID = REG.id;
 const STMT = createHash('sha256').update(REG.statement).digest('hex');
 const ENTRY = createHash('sha256').update(JSON.stringify(REG)).digest('hex');
@@ -118,7 +118,9 @@ test('a passing run creates exactly one comment on the pull request, with the ma
   const body = JSON.parse(r.writes[0].body).body;
   assert.ok(body.startsWith(`${MARKER}\n`));
   assert.match(body, /Bounty check: PASS/);
-  assert.match(body, /currently the earliest passing eligible proof/);
+  assert.match(body, /currently the earliest passing proof for `b-001`\. During the beta it is paid only if its author is in the beta cohort/);
+  // the registry's status reaches the comment: a paused bounty's pull request is told it stays open, not to push a fix
+  if (REG.status === 'upcoming') assert.match(body, /is not open \(status `upcoming`\)\. This pull request stays open/);
 });
 
 test('a re-run edits the bot comment in place, ignores a pasted marker, and writes nothing when the body is unchanged', () => {

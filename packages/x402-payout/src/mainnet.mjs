@@ -22,9 +22,12 @@ import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { cohortIds } from '../../../scripts/sign-verdict.mjs';
+import { inBeta } from '../../../scripts/check-bounty.mjs';
 import {
   pipe, createTransactionMessage, setTransactionMessageFeePayer, setTransactionMessageLifetimeUsingBlockhash, appendTransactionMessageInstructions,
   compileTransaction, getBase64EncodedWireTransaction, getBase58Decoder, createKeyPairSignerFromBytes, createNoopSigner,
+  getProgramDerivedAddress, getAddressEncoder,
 } from '@solana/kit';
 import { getCreateAccountWithSeedInstruction } from '@solana-program/system';
 import {
@@ -124,6 +127,9 @@ export function rewardOf(s, id) {
 export async function paidAmount(chain, s, bounty) {
   const st = s.state && existsSync(s.state) ? JSON.parse(readFileSync(s.state, 'utf8')) : null;
   const p = st?.paid?.[bounty];
+  const esc = escrowPayoutEntry(s, bounty);
+  if (esc && p) throw new Error(`${bounty} has both an x402 paid record (${p.sig}) and an escrow payout entry (${esc.sig}): a human sorts out which payout this burn matches`);
+  if (esc) return escrowReleaseAmount(chain, s, bounty, esc);
   if (!p?.sig) throw new Error(`${bounty} has no confirmed payout in ${s.state ?? 'the agent state (state in the agent settings file (mainnet.json))'}: the matching burn follows the payout (fund policy rule 5); run pay, or reconcile if it is pending`);
   const tx = await chain.txStatus(p.sig);
   const ra = await rewardAccountFor(s.vault, bounty);
@@ -132,6 +138,92 @@ export async function paidAmount(chain, s, bounty) {
     throw new Error(`${bounty}'s paid record ${p.sig} is not a successful payout of ${p.amount} from ${ra} with its memo on chain: check the state file before any burn`);
   }
   return BigInt(p.amount);
+}
+
+// The pinned mainnet bounty escrow (programs/bounty-escrow on escrow-proof; deployed 13 Dec 2026 slot 480861109,
+// sha256 253414d7...03c616). Its release logs ldr_release_v1 with sol_log_data (programs/bounty-escrow/src/lib.rs).
+// A burn trusts its events only while that deploy is still in place (money review F4): an upgrade moves the slot.
+export const ESCROW_PROGRAM = 'VgcGtHzPR83hQ9Fq1BL3zDtq9M5SXoMEhhtBgnuTbRA';
+const ESCROW_DEPLOY_SLOT = 480861109n;
+const UPGRADEABLE_LOADER = 'BPFLoaderUpgradeab1e11111111111111111111111';
+// Releases burned under another burn id than their escrow's own (money review F5: pinned one by one, never a pattern).
+// 4g3BYBzr...: the 13 Dec 2026 rehearsal escrow is for b-rehearsal, whose burn matched its 12 Dec x402 payout.
+const ESCROW_BURN_ID = { '4g3BYBzrNPjEsQZVoRnvEuSjMX2dYvATsETLWQtSio9nzjoC7V3tXpyHHSVpdygRPKAd3YXAx8f3sNon6SYWD2AH': 'b-rehearsal-2' };
+
+/** An escrow payout recorded in registry/fund-spends.json: { kind: 'payout', bounty: <burn id>, sig, escrowBounty }. */
+function escrowPayoutEntry(s, bounty) {
+  if (!s.spends || !existsSync(s.spends)) return null;
+  const payouts = (JSON.parse(readFileSync(s.spends, 'utf8')).entries ?? []).filter((e) => e?.kind === 'payout' && typeof e.escrowBounty === 'string');
+  const mine = payouts.filter((x) => x.bounty === bounty);
+  if (!mine.length) return null;
+  if (mine.length > 1) throw new Error(`${bounty} has more than one escrow payout entry (${mine.map((x) => x.sig).join(', ')}): one burn id matches one payout`);
+  const [e] = mine;
+  if (payouts.filter((x) => x.sig === e.sig).length > 1) throw new Error(`release ${e.sig} is in more than one payout entry: one release backs one burn`);
+  return e;
+}
+
+/** Burn ids of escrow payouts in the ledger (the signing page lists them for fund-burn and burn). */
+export const escrowBurnIds = (s) => (!s.spends || !existsSync(s.spends) ? [] : [...new Set((JSON.parse(readFileSync(s.spends, 'utf8')).entries ?? [])
+  .filter((e) => e?.kind === 'payout' && typeof e.escrowBounty === 'string').map((e) => e.bounty))]);
+
+/** "Program data:" lines `program` logged in its own frames (any depth: release may arrive by CPI), as field lists. */
+export function programData(logs, program) {
+  const stack = [], out = [];
+  const ID = '[1-9A-HJ-NP-Za-km-z]{32,44}'; // frame lines name a program; user logs only ever start "Program log:" or "Program data:"
+  for (const l of logs) {
+    if (l.startsWith('Log truncated')) throw new Error('the transaction logs are truncated: the release event cannot be read in full');
+    let m;
+    if ((m = new RegExp(`^Program (${ID}) invoke \\[(\\d+)\\]$`).exec(l))) {
+      if (Number(m[2]) !== stack.length + 1) throw new Error(`log frames out of order at "${l}"`);
+      stack.push(m[1]);
+    } else if ((m = new RegExp(`^Program (${ID}) (?:success$|failed)`).exec(l))) {
+      if (stack.at(-1) !== m[1]) throw new Error(`log frames out of order at "${l}"`);
+      stack.pop();
+    } else if (l.startsWith('Program data: ') && stack.at(-1) === program) {
+      out.push(l.slice('Program data: '.length).split(' ').map((b) => Buffer.from(b, 'base64')));
+    }
+  }
+  return out;
+}
+
+/** Refuses unless the escrow program is still the pinned deploy (its ProgramData slot), so its events can be trusted. */
+async function escrowStillPinned(chain) {
+  const prog = await chain.getAccount(ESCROW_PROGRAM);
+  const pd = prog?.owner === UPGRADEABLE_LOADER && prog.data.length >= 36 && Buffer.from(prog.data).readUInt32LE(0) === 2 ? getBase58Decoder().decode(prog.data.slice(4, 36)) : null;
+  const d = pd && await chain.getAccount(pd);
+  const slot = d?.owner === UPGRADEABLE_LOADER && d.data.length >= 12 && Buffer.from(d.data).readUInt32LE(0) === 3 ? Buffer.from(d.data).readBigUInt64LE(4) : null;
+  if (slot !== ESCROW_DEPLOY_SLOT) throw new Error(`the escrow program ${ESCROW_PROGRAM} is no longer the deploy at slot ${ESCROW_DEPLOY_SLOT} (now ${slot ?? 'unreadable'}): it was upgraded, so its events are not trusted; a human checks the new bytes and re-pins`);
+}
+
+/**
+ * What an escrow release paid, checked on chain: the transaction succeeded; the pinned escrow program, still at its pinned
+ * deploy, logged exactly one ldr_release_v1 for the fund vault's escrow for `escrowBounty` (the escrow address re-derives
+ * from ["escrow", vault, bounty]); the mint is $LDR. The amount is the event's: the program logs it after its own
+ * TransferChecked of exactly that amount, so other movement in the same transaction does not change it (review F3).
+ */
+async function escrowReleaseAmount(chain, s, bounty, e) {
+  const burnId = ESCROW_BURN_ID[e.sig] ?? e.escrowBounty;
+  if (burnId !== bounty) throw new Error(`escrow payout ${e.sig} for ${e.escrowBounty} cannot be burned under burn id ${bounty}: a bounty burns under its own id`);
+  const tx = await chain.txStatus(e.sig);
+  if (!tx.found || tx.err) throw new Error(`${bounty}'s payout entry ${e.sig} is not a successful escrow release on chain`);
+  if (Buffer.byteLength(e.escrowBounty) > 32) throw new Error(`escrowBounty ${e.escrowBounty} is over 32 bytes`);
+  const want = Buffer.alloc(32);
+  want.write(e.escrowBounty);
+  const [pda] = await getProgramDerivedAddress({ programAddress: ESCROW_PROGRAM, seeds: [Buffer.from('escrow'), getAddressEncoder().encode(s.vault), want] });
+  const b58 = (x) => getBase58Decoder().decode(x);
+  const sizes = [14, 32, 32, 32, 32, 32, 96, 32, 8];
+  const all = programData(tx.logs ?? [], ESCROW_PROGRAM).filter((f) => f[0].toString() === 'ldr_release_v1');
+  if (!all.length) throw new Error(`${e.sig} has no ldr_release_v1 event from ${ESCROW_PROGRAM}`);
+  if (all.some((f) => f.length !== 11 || sizes.some((n, i) => f[i].length !== n))) throw new Error(`${e.sig}: an ldr_release_v1 event does not have the expected fields`);
+  const evs = all.filter((f) => b58(f[1]) === pda);
+  if (evs.length !== 1) throw new Error(evs.length ? `${e.sig} logs ${evs.length} ldr_release_v1 events for ${pda}; expected one` : `${e.sig} released no escrow that is the fund vault's escrow ${pda} for ${e.escrowBounty}`);
+  const [f] = evs;
+  if (!f[2].equals(want)) throw new Error(`${e.sig} released bounty "${f[2].toString().replace(/\0+$/, '')}", not ${e.escrowBounty}`);
+  if (b58(f[7]) !== s.mint) throw new Error(`${e.sig} released mint ${b58(f[7])}, not ${s.mint}`);
+  const amount = f[8].readBigUInt64LE(0);
+  if (amount <= 0n) throw new Error(`${e.sig} released 0`);
+  await escrowStillPinned(chain);
+  return amount;
 }
 
 /** The amount a vault step moves: the reward for open; what was paid for fund-burn and burn. */
@@ -419,6 +511,16 @@ export async function preflight({ chain, fetchImpl = fetch, s, bounty, verdicts,
     if ((await sha256Hex(new Uint8Array(await r.arrayBuffer()))) !== verdict.proofSha256) throw new Error(`${verdict.proofUrl} does not hash to ${verdict.proofSha256}`);
     return 'proofUrl serves the passed bytes';
   });
+  // The beta cohort again at payment, read here and not trusted from the signer: any error refuses.
+  await check('cohort', () => {
+    if (!verdict) throw new Error('no verdict');
+    if (verdict.userId === 0 && /^b-rehearsal/.test(bounty)) return 'self-test: no solver';
+    if (!inBeta(verdict.pushedAt)) return 'pushed after the public opening: no cohort rule';
+    let ids;
+    try { ids = cohortIds(github); } catch (e) { throw new Error(`the beta cohort could not be read: ${e.message}`); }
+    if (!ids.has(verdict.userId)) throw new Error(`${verdict.login} (${verdict.userId}) is not in the beta cohort, and the proof was pushed during the beta`);
+    return `${verdict.login} is in the beta cohort`;
+  });
   await check('worker_402', async () => {
     if (!verdict) throw new Error('no verdict');
     const r = await fetchImpl(`${s.origin}${proofPath(bounty, verdict.proofSha256, verdict.pr)}`);
@@ -539,7 +641,7 @@ export async function runAgent(cmd, s, chain, bounty, f, pf) {
   if (payout.address !== s.payout) throw new Error(`--payout-key is ${payout.address}, not X402_PAYOUT_PUBKEY ${s.payout}`);
   if (sponsor.address !== s.sponsor) throw new Error(`--sponsor-key is ${sponsor.address}, not X402_FEE_PAYER ${s.sponsor}`);
   const loadVerdicts = async () => (f.verdicts ? JSON.parse(readFileSync(f.verdicts, 'utf8')) : await (await fetch(s.verdictsUrl)).json()).verdicts;
-  const agent = await agentFor({ cmd, s, chain, bounty, payout, sponsor, pf, loadVerdicts });
+  const agent = await agentFor({ cmd, s, chain, bounty, payout, sponsor, pf, loadVerdicts, cohort: cmd === 'reconcile' || /^b-rehearsal/.test(bounty) ? null : cohortIds(ghApi) }); // a self-test has no solver
   if (cmd === 'reconcile') { console.log(`${bounty}: ${await agent.reconcile(bounty)}`); return 0; }
   const v = pf.verdict;
   const out = await agent.pay({ url: `${s.origin}${proofPath(bounty, v.proofSha256, v.pr)}`, verdict: v, payoutTxt: v.payTo });
@@ -549,12 +651,12 @@ export async function runAgent(cmd, s, chain, bounty, f, pf) {
 }
 
 /** The payout agent for one bounty, as `pay`, `reconcile` and `auto` run it. */
-export async function agentFor({ cmd, s, chain, bounty, payout, sponsor, pf, loadVerdicts, fetchImpl = fetch, network = MAINNET }) {
+export async function agentFor({ cmd, s, chain, bounty, payout, sponsor, pf, loadVerdicts, fetchImpl = fetch, network = MAINNET, cohort = null }) {
   mkdirSync(dirname(s.state), { recursive: true });
   return createPayoutAgent({
     chain, payout, network, origin: s.origin, mint: s.mint, decimals: LDR_DECIMALS, sponsor: s.sponsor, checkerPubkey: s.checkerPubkey, loadVerdicts,
     bounties: { [bounty]: { amount: rewardOf(s, bounty), rewardAccount: await rewardAccountFor(s.vault, bounty), author: repoOwner(s.bounties.find((b) => b.id === bounty)) } },
-    caps: { perBounty: BigInt(s.caps.perBounty), perMonth: BigInt(s.caps.perMonth) }, state: fileState(s.state), fetchImpl,
+    caps: { perBounty: BigInt(s.caps.perBounty), perMonth: BigInt(s.caps.perMonth) }, state: fileState(s.state), fetchImpl, cohort,
     // Mainnet needs Kay's switch in the agent settings file (mainnet.json) and the preflight that just passed (reconcile only reads).
     mainnet: { enabled: s.mainnetEnabled === true || cmd === 'reconcile', preflight: pf ? pf.checks : [{ name: 'reconcile', ok: true }] },
     ensureRecipientAta: (owner) => ensureRecipientAta(chain, sponsor, owner, s.mint),

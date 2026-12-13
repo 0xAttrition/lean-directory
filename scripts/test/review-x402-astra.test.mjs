@@ -1,4 +1,4 @@
-// GPT-6 Astra's money review of the x402 rail (ops/buildout/2026-12-11/MONEY-REVIEW-x402-gpt-6-astra.md), triaged in
+// GPT-6 Astra's money review of the x402 rail (private review notes, 11 Dec 2026), triaged in
 // TRIAGE-x402-2.md: signing and the ledger. GitHub and the chain are stubbed; no network.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -28,7 +28,7 @@ function gitHub({ runs = ['audit', 'gate'], suite = '2026-12-12T10:00:00Z' } = {
   };
 }
 const fetchImpl = async (u) => new Response(u.endsWith('/Proof.lean') ? PROOF : `${PAY_TO}\n`);
-const record = (bounty, api) => recordFromGitHub({ pr: 7, bounties: { bounties: [{ ...B1, reward_ldr: '1000', ...bounty }] }, api, fetchImpl, payToCheck: okPayTo });
+const record = (bounty, api) => recordFromGitHub({ pr: 7, bounties: { bounties: [{ ...B1, status: 'open', reward_ldr: '1000', ...bounty }] }, api, fetchImpl, payToCheck: okPayTo });
 
 test('astra F04: a commit pushed before the bounty opened ranks from the opening, not from its first check suite', async () => {
   const r = await record({ opened: '2026-12-10T18:00:00Z' }, gitHub({ suite: '2026-12-09T08:00:00Z' }));

@@ -8,7 +8,7 @@ import {
 import { getTransferCheckedInstruction, TOKEN_2022_PROGRAM_ADDRESS } from '@solana-program/token-2022';
 import { computeBudgetInstructions, MEMO_PROGRAM_ADDRESS, DEFAULT_COMPUTE_UNIT_PRICE_MICROLAMPORTS } from '@x402/svm';
 import { verifyVerdict, requirementsFor, sameJson, decodeHeader, encodeHeader, sha256Hex, proofPath, memoFor, MAINNET, isSelfTest } from './order.mjs';
-import { pickWinner } from '../../../scripts/check-bounty.mjs';
+import { pickWinner, inBeta } from '../../../scripts/check-bounty.mjs';
 import { readTokenAccount, ataFor, noteSpend, SYSTEM_PROGRAM } from './fund.mjs';
 
 // The official client's 20k default is too low here: on devnet the memo program spent all 17,742 CU left on our
@@ -111,12 +111,15 @@ export function createPayoutAgent(cfg) {
   }
   const cohort = cfg.cohort ?? null;
   const refuse = (why) => { throw Object.assign(new Error(`refused: ${why}`), { refused: why }); };
-  const inCohort = (v) => !cohort || isSelfTest(v.bounty) || cohort.has(v.userId);
+  // A proof pushed in the beta is paid only to a cohort member; no cohort list then refuses (as signRecord does).
+  // A self-test (no solver: userId 0, a b-rehearsal id) is exempt; a proof pushed after the opening needs no cohort.
+  const inCohort = (v) => isSelfTest(v.bounty) || !inBeta(v.pushedAt) || !!cohort?.has(v.userId);
 
   /**
    * The policy's winner from signed data (registry/fund-policy.md rules 3, 8, 10, and the beta cohort): among the
    * verdicts for this bounty that verify, from cohort members, check-bounty.mjs's pickWinner orders by push time, drops
-   * accounts under 30 days old and queues a solver paid 3 times in 7 days (counting paid and in-flight payouts). An
+   * accounts under 30 days old for proofs pushed after the public opening (PUBLIC_OPENS_AT; before it the cohort, checked
+   * at signing and here, is the gate) and queues a solver paid 3 times in 7 days (counting paid and in-flight payouts). An
    * ineligible earlier proof never blocks the earliest eligible one. Only the winner may be paid.
    */
   async function checkWinner(verdict, s) {

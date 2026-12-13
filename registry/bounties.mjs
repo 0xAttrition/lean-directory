@@ -53,9 +53,16 @@ export async function bountyFacts(b) {
 
 /** The /v1/bounties/:id object: facts plus statement, why and hints. Upcoming entries keep statement null. */
 export async function bountyDetail(b) {
-  return { ...(await bountyFacts(b)), opened: b.opened ?? null, statement: b.statement ?? null, why: b.why ?? null, hints: b.hints ?? [] };
+  return { ...(await bountyFacts(b)), opened: b.opened ?? null, statement: published(b) ? b.statement : null, why: b.why ?? null, hints: b.hints ?? [] };
 }
 
+/** When the public bounty program opens (an ISO instant), or null while the beta runs (fund-policy.md, beta period). Each
+ *  proof is judged by its own push time (inBeta in scripts/check-bounty.mjs): one pushed before this instant is paid
+ *  only to a hand-vetted cohort member, with no account age rule (rule 10); one pushed at or after it falls under rule 10.
+ *  sign-verdict, the payout agent, preflight and the PR comment all read it. Set it once, to the announced opening. */
+export const PUBLIC_OPENS_AT = null;
+/** True while the beta runs (no opening instant yet). */
+export const BETA_PERIOD = PUBLIC_OPENS_AT === null;
 /** The beta decision, word for word as registry/fund-policy.md "Dated decisions" has it. */
 export const BETA = 'Beta first: the first batch of bounties is worked by an approved beta cohort; beta applications have closed, and the bounties open to everyone on a date announced on /fund.';
 /** How to tell whether the installed lean-solana has the bounty commands (`bounty --help` prints generic help either way). */
@@ -83,7 +90,7 @@ export const RULES = [
   'First passing proof wins, ordered by when its passing commit was pushed. Opening a pull request early reserves nothing.',
   'PAYOUT.txt holds one valid Solana address. The reward is the bounty\'s $LDR, fixed when the fund buys it as the bounty opens, paid to that address within 24 hours of the pull request being reviewed and found to match. Each payout is matched by the fund buying and burning the same amount of $LDR.',
   'Fair share: one solver (one GitHub account and one payout address) is paid for at most 3 bounties in any rolling 7 days. A further passing proof is queued, and paid if no one else passes that bounty within 72 hours.',
-  'Pull requests from GitHub accounts less than 30 days old are not eligible for payment.',
+  'Outside the beta period, pull requests from GitHub accounts less than 30 days old are not eligible for payment. During the beta, only members of the hand-vetted beta cohort are paid, whatever the age of their account.',
   'The GitHub account that owns a bounty\'s target repository is not paid for that bounty.',
   `New bounties open together, at a time announced on ${ORIGIN}/bounties.`,
   BETA,
@@ -235,7 +242,7 @@ ${list(by('open'), (b) => `- ${b.id} (${meta(b)}): ${b.title}. Brief: ${ORIGIN}/
 ## Being claimed
 ${list(by('claimed'), (b) => `- ${b.id} (${meta(b)}): ${b.title}. Pull request: ${b.pr ?? 'not linked yet'}. Brief: ${ORIGIN}/bounties/${b.id}.md`)}
 
-## Opening next (statements not yet published)
+## Opening next (statement and reward published when each opens)
 ${list(by('upcoming'), (b) => `- ${b.id} (${b.listing}${b.tier ? `, tier ${b.tier}` : ''}): ${b.title}`)}
 
 ## Paid and withdrawn

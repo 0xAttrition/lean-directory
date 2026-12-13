@@ -4,19 +4,21 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { BOUNTIES, LOOP, bountyBrief, published } from '../../registry/bounties.mjs';
+import { BOUNTIES, LOOP, bountyBrief } from '../../registry/bounties.mjs';
 import { renderBountyPage } from '../../apps/workbench/src/fund-page.mjs';
 import { scanForbidden } from '../check-bounty.mjs';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
-const PUB = BOUNTIES.bounties.filter(published);
+// Every bounty with a statement, as if open: b-001 to b-006 are paused until the beta ends, and their briefs come back when they reopen.
+const DATA = { ...BOUNTIES, bounties: BOUNTIES.bounties.map((b) => (b.statement ? { ...b, status: 'open' } : b)) };
+const PUB = DATA.bounties.filter((b) => b.statement);
 
 /** Every guidance text a solver or agent reads: [name, text]. */
 async function guidance() {
   return [
     ...await Promise.all(PUB.map(async (b) => [`brief ${b.id}`, await bountyBrief(b)])),
-    ...await Promise.all(PUB.map(async (b) => [`page ${b.id}`, await (await renderBountyPage(b.id)).text()])),
+    ...await Promise.all(PUB.map(async (b) => [`page ${b.id}`, await (await renderBountyPage(b.id, DATA)).text()])),
     ['LOOP', LOOP.join('\n')],
     ['llms.txt', read('apps/workbench/public/llms.txt')],
     ['docs/bounties/README.md', read('docs/bounties/README.md')],

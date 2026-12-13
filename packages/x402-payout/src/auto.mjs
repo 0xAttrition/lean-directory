@@ -11,6 +11,7 @@ import { TOKEN_2022_PROGRAM_ADDRESS, getBurnCheckedInstruction } from '@solana-p
 import { MEMO_PROGRAM_ADDRESS } from '@x402/svm';
 import { sendIxs } from './chain.mjs';
 import { readTokenAccount, burnAccountFor, LDR_DECIMALS, BURNED_MARK } from './fund.mjs';
+import { cohortIds } from '../../../scripts/sign-verdict.mjs';
 import { fileState, takeLock } from './agent.mjs';
 import { MAINNET, verifyVerdict, proofPath } from './order.mjs';
 import { preflight, agentFor, paidAmount, reserveReady, missingSettings, keyFile, selfTestIds } from './mainnet.mjs';
@@ -107,7 +108,7 @@ export async function autoRun({ s, chain, payout, sponsor, fetchImpl = fetch, gi
   try {
     const state = fileState(s.state);
     const loadVerdicts = async () => (await (await fetchImpl(s.verdictsUrl)).json()).verdicts;
-    const agent = (bounty, pf) => agentFor({ cmd: pf ? 'pay' : 'reconcile', s, chain, bounty, payout, sponsor, pf, loadVerdicts, fetchImpl, network });
+    const agent = (bounty, pf) => agentFor({ cmd: pf ? 'pay' : 'reconcile', s, chain, bounty, payout, sponsor, pf, loadVerdicts, fetchImpl, network, cohort: pf && !/^b-rehearsal/.test(bounty) ? cohortIds(github) : null });
 
     for (const id of Object.keys(state.load().pending ?? {})) {
       try {

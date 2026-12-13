@@ -10,6 +10,7 @@ import { parseJsonc, loadSettings, stepInstructions, unsignedTx, preflight, rewa
 import { rewardAccountFor, burnAccountFor, ataFor, BURNED_MARK } from '../src/fund.mjs';
 import { LDR_MINT } from '../src/facilitator.mjs';
 import { MAINNET, signVerdict, sha256Hex, requirementsFor, paymentRequiredFor, encodeHeader, proofPath } from '../src/order.mjs';
+import { COHORT, cohortGitHub } from './cohort.mjs';
 
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/ldr-mint.json', import.meta.url), 'utf8'));
 const REWARD = 1_500_000_000n;
@@ -165,20 +166,21 @@ async function readyWorld() {
   };
   return { chain, s, v, k, world, fetchImpl, payout, sponsor };
 }
-test('preflight picks the policy winner: an earlier proof from a young account is skipped, not paid and not blocking', async () => {
+// During the beta rule 10 is off (registry/bounties.mjs BETA_PERIOD; the cohort is checked when a verdict is signed), so
+// the earlier proof wins whatever the account's age. After the beta pickWinner skips it (scripts/test/check-bounty.test.mjs).
+test('preflight picks the policy winner: during the beta an earlier proof from a young account wins', async () => {
   const w = await readyWorld();
   const young = await signVerdict({ ...w.v, sig: undefined, proofSha256: 'e'.repeat(64), pushedAt: '2026-12-11T00:00:00Z', accountCreatedAt: '2026-12-01T00:00:00Z', userId: 1, login: 'young', pr: 6 }, w.k.privateKey);
   w.world.verdicts = [young, w.v];
-  const r = await preflight({ chain: w.chain, fetchImpl: w.fetchImpl, s: w.s, bounty: 'b-001', github: () => [] });
-  assert.equal(r.verdict.proofSha256, w.v.proofSha256);
-  w.world.verdicts = [young];
-  assert.ok(failed(await preflight({ chain: w.chain, fetchImpl: w.fetchImpl, s: w.s, bounty: 'b-001', github: () => [] })).includes('verdict'));
+  const r = await preflight({ chain: w.chain, fetchImpl: w.fetchImpl, s: w.s, bounty: 'b-001', github: cohortGitHub });
+  assert.equal(r.verdict.proofSha256, young.proofSha256);
+  assert.ok(!failed(r).includes('verdict'));
 });
 const failed = (r) => r.checks.filter((c) => !c.ok).map((c) => c.name);
 
 test('preflight passes on a ready bounty and names each thing that is not ready', async () => {
   const w = await readyWorld();
-  const ok = await preflight({ chain: w.chain, fetchImpl: w.fetchImpl, s: w.s, bounty: 'b-001', github: () => [] });
+  const ok = await preflight({ chain: w.chain, fetchImpl: w.fetchImpl, s: w.s, bounty: 'b-001', github: cohortGitHub });
   assert.deepEqual(failed(ok), [], JSON.stringify(ok.checks.filter((c) => !c.ok)));
   assert.equal(ok.verdict.proofSha256, w.v.proofSha256);
   assert.equal(rewardOf(w.s, 'b-001'), REWARD);
@@ -200,6 +202,6 @@ test('preflight passes on a ready bounty and names each thing that is not ready'
     const fresh = await readyWorld();
     Object.assign(w, fresh);
     mutate();
-    assert.ok(failed(await preflight({ chain: w.chain, fetchImpl: w.fetchImpl, s: w.s, bounty: 'b-001', github: () => [] })).includes(name), name);
+    assert.ok(failed(await preflight({ chain: w.chain, fetchImpl: w.fetchImpl, s: w.s, bounty: 'b-001', github: cohortGitHub })).includes(name), name);
   }
 });

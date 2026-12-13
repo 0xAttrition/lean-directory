@@ -45,7 +45,8 @@ test('rule 11: sign-verdict refuses to sign the target repository author', async
     const PROOF = B1.statement.replace(/sorry\s*$/, 'exact trivial_proof_placeholder\n');
     const record = { bounty: 'b-001', proofSha256: await sha256Hex(new TextEncoder().encode(PROOF)), proofUrl: `https://raw.githubusercontent.com/kaylum54/lean-directory/${commit}/bounties/b-001/Proof.lean`, commit, pushedAt: '2026-12-12T10:00:00Z', pr: 5, userId: 11, login: 'augustesirois', accountCreatedAt: '2025-01-01T00:00:00Z', payTo: '9tcoiUim24CRXkuNNziNU8S9pF9oANA2uV5Xs1Lu1vQu', network: MAINNET, checkedAt: '2026-12-12T10:00:00Z' };
     const bounties = { bounties: [{ ...B1, status: 'open', reward_ldr: '1000' }] };
-    await assert.rejects(signRecord({ record, bounties, key, reviewed: '5', payToCheck: async () => ({ ok: true }) }), /author of the target repository/);
-    assert.equal((await signRecord({ record: { ...record, login: 'solver', userId: 4242 }, bounties, key, reviewed: '5', payToCheck: async () => ({ ok: true }) })).mint, LDR_MINT);
+    const cohort = new Set([11, 4242]); // both in the beta cohort: only rule 11 tells them apart
+    await assert.rejects(signRecord({ record, bounties, key, reviewed: '5', cohort, payToCheck: async () => ({ ok: true }) }), /author of the target repository/);
+    assert.equal((await signRecord({ record: { ...record, login: 'solver', userId: 4242 }, bounties, key, reviewed: '5', cohort, payToCheck: async () => ({ ok: true }) })).mint, LDR_MINT);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

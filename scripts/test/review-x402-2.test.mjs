@@ -1,4 +1,4 @@
-// Money review 2 of the x402 bounty rail (ops/buildout/2026-12-11/MONEY-REVIEW-x402-2.md): signing and the ledger.
+// Money review 2 of the x402 bounty rail (private review notes, 11 Dec 2026): signing and the ledger.
 // Each test is one finding and fails until it is fixed. GitHub, raw files and the chain are stubbed; no network.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,7 +13,7 @@ import { classify, unexplained, FUND, seededAddress, bountyAccounts } from '../f
 
 const REPO_BOUNTIES = JSON.parse(readFileSync(join(import.meta.dirname, '..', '..', 'registry', 'bounties.json'), 'utf8'));
 const B1 = REPO_BOUNTIES.bounties.find((b) => b.id === 'b-001');
-const bounties = { bounties: [{ ...B1, reward_ldr: '1000' }] };
+const bounties = { bounties: [{ ...B1, status: 'open', reward_ldr: '1000' }] }; // b-001 is paused; as if open
 const PROOF = B1.statement.replace(/sorry\s*$/, 'exact trivial_proof_placeholder\n');
 const okPayTo = async () => ({ ok: true });
 const REPO = 'kaylum54/lean-directory';

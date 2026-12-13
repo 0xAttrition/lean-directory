@@ -1,4 +1,4 @@
-// Fix check 3 of the x402 rail (ops/buildout/2026-12-11/FIXCHECK-x402-gpt-6.1-sol.md), triaged in TRIAGE-x402-3.md:
+// Fix check 3 of the x402 rail (private review notes, 11 Dec 2026), triaged in TRIAGE-x402-3.md:
 // signing and the ledger. GitHub and the chain are stubbed; no network.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -32,7 +32,7 @@ function gitHub({ jobs = [AUDIT, GATE], suite = '2026-12-12T10:00:00Z', created 
   };
 }
 const fetchImpl = async (u) => new Response(u.endsWith('/Proof.lean') ? PROOF : `${PAY_TO}\n`);
-const record = (api, bounty = {}) => recordFromGitHub({ pr: 7, bounties: { bounties: [{ ...B1, reward_ldr: '1000', ...bounty }] }, api, fetchImpl, payToCheck: async () => ({ ok: true }) });
+const record = (api, bounty = {}) => recordFromGitHub({ pr: 7, bounties: { bounties: [{ ...B1, status: 'open', reward_ldr: '1000', ...bounty }] }, api, fetchImpl, payToCheck: async () => ({ ok: true }) });
 
 // ---------------------------------------------------------------- FC01 (P1)
 
@@ -40,7 +40,8 @@ test('FC01a: an earlier passing pull request on the second page of open pull req
   const later = { bounty: 'b-001', pr: 300, pushedAt: '2026-12-12T12:00:00Z' };
   const api = (p) => {
     const page = Number(/[?&]page=(\d+)/.exec(p)?.[1] ?? 1);
-    if (p.startsWith(`repos/${REPO}/pulls?`)) return page === 1 ? Array.from({ length: 100 }, (_, i) => ({ number: 1000 + i, head: { sha: 'f'.repeat(40) } })) : page === 2 ? [{ number: 7, head: { sha: SHA } }] : [];
+    if (p.startsWith(`repos/${REPO}/pulls?`)) return page === 1 ? Array.from({ length: 100 }, (_, i) => ({ number: 1000 + i, head: { sha: 'f'.repeat(40) } })) : page === 2 ? [{ number: 7, head: { sha: SHA }, user: { id: 4242 } }] : [];
+    if (p.startsWith('repos/kaylum54/lean-beta-cohort/collaborators')) return [{ id: 4242 }]; // the beta: only a member's earlier proof blocks
     if (p.endsWith('/pulls/7/files?per_page=100')) return FILES.map((filename) => ({ filename }));
     if (/\/pulls\/\d+\/files/.test(p)) return [{ filename: 'registry/ecosystem.json' }];
     return gitHub({ suite: '2026-12-12T10:00:00Z' })(p);

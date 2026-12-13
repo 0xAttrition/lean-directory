@@ -7,6 +7,7 @@ import { createFacilitator, facilitatorHandler } from '../src/facilitator.mjs';
 import { createPayoutAgent, memoryState } from '../src/agent.mjs';
 import { DEVNET, signVerdict, sha256Hex, proofPath } from '../src/order.mjs';
 import { handleX402Proof } from '../../../apps/workbench/src/x402-proofs.mjs';
+import { COHORT, cohortGitHub } from './cohort.mjs';
 
 let LiteSVM = null;
 try { ({ LiteSVM } = createRequire(import.meta.url)('litesvm')); } catch {}
@@ -56,7 +57,7 @@ export async function makeWorld({ caps = { perBounty: REWARD, perMonth: 10n * RE
   const state = memoryState();
   const agentCfg = {
     chain, payout, network: DEVNET, origin: ORIGIN, loadVerdicts: async () => verdicts, mint, decimals: 6, sponsor: sponsor.address, checkerPubkey, bounties, caps, state,
-    fetchImpl: worker, ensureRecipientAta: (owner) => ensureRecipientAta(chain, sponsor, owner, mint), now: () => '2026-12-10T13:00:00Z',
+    fetchImpl: worker, ensureRecipientAta: (owner) => ensureRecipientAta(chain, sponsor, owner, mint), now: () => '2026-12-10T13:00:00Z', cohort: new Set(COHORT),
   };
   return { svm, chain, vault, sponsor, payout, solver, mint, buyer, bounties, checker, checkerPubkey, env, pass, verdicts, facilitator, upstream, worker, sent, state, agentCfg, agent: createPayoutAgent(agentCfg) };
 }

@@ -21,6 +21,7 @@ import { parseArgs } from 'node:util';
 import { ALLOWED, packageDirs, toolchainError } from './audit-listing.mjs';
 import { kernelReplay } from '../packages/prove/src/check-stage.mjs';
 import { decodeBase58, isOnCurve } from '../packages/mint-proof/src/index.mjs';
+import { PUBLIC_OPENS_AT } from '../registry/bounties.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const AUDIT_LEAN = join(ROOT, 'scripts', 'bounty-audit.lean');
@@ -77,12 +78,11 @@ export function leanImports(stripped) {
     const m = /^\s*import\b\s*/.exec(rest);
     if (!m) break;
     rest = rest.slice(m[0].length);
-    for (;;) {
-      const w = /^([^\s]+)\s*/.exec(rest);
-      if (!w || w[1] === 'import' || !MODULE.test(w[1]) || /^(theorem|def|open|namespace|section|lemma|example|variable|set_option|universe|noncomputable)$/.test(w[1])) break;
-      modules.push(w[1]);
-      rest = rest.slice(w[0].length);
-    }
+    // Lean 4 takes exactly one module per `import`; reading on would swallow the first command (`instance`, `private`, ...).
+    const w = /^([^\s]+)\s*/.exec(rest);
+    if (!w || !MODULE.test(w[1])) break;
+    modules.push(w[1]);
+    rest = rest.slice(w[0].length);
   }
   return { modules, rest };
 }
@@ -321,6 +321,10 @@ export function checkFiles(raw, bounties) {
 
 const DAY = 86_400_000;
 
+/** Whether a proof pushed at `pushedAt` falls in the beta: before the public opening, or no opening yet. Such a proof is
+ *  paid only to a beta cohort member (checked by sign-verdict and again by the payer) and rule 10 does not apply to it. */
+export const inBeta = (pushedAt, opensAt = PUBLIC_OPENS_AT) => opensAt == null || Date.parse(pushedAt) < Date.parse(opensAt);
+
 /** The GitHub owner of a bounty's target repository (its `repo` URL), lowercased: rule 11's author. */
 export const repoOwner = (bounty) => /^https:\/\/github\.com\/([^/]+)\//.exec(bounty?.repo ?? '')?.[1]?.toLowerCase() ?? null;
 
@@ -329,20 +333,23 @@ export const repoOwner = (bounty) => /^https:\/\/github\.com\/([^/]+)\//.exec(bo
  *  it stands at `now` ([{ userId, payTo, at }], at = payment time), plus every award already decided but not yet paid
  *  (at = its decision time). Decisions run one at a time, each adding its award to that list before the next.
  *  Rules (registry/fund-policy.md 3, 8, 10, 11): priority is the push time of the passing commit (ties: lower PR number);
- *  an account under 30 days old at push time is not eligible; nor is `author`, the GitHub owner of the bounty's target
+ *  a proof pushed after the public opening (`opensAt`, see inBeta) from an account under 30 days old at push time is not
+ *  eligible (one pushed before it is judged by the beta rule: the cohort, checked at signing and payment); nor is `author`, the GitHub owner of the bounty's target
  *  repository (repoOwner; compared to login without case, so pass it whenever the bounty is known); quota is separate from priority: a solver (same GitHub
  *  user id, or same payout address) paid 3 times in the 7 days up to `now` is queued, and wins only if no eligible,
  *  unqueued solver passed within 72 hours after the queued proof's push time. login is display only: it can change.
  *  Returns { winner, pending, ranked } where pending means a queued proof's 72 hours have not run out at `now`. */
-export function pickWinner({ submissions, priorWins = [], now = Date.now(), author = null }) {
+export function pickWinner({ submissions, priorWins = [], now = Date.now(), author = null, opensAt = PUBLIC_OPENS_AT }) {
   const t = (s) => Date.parse(s);
-  const same = (w, s) => (Number.isSafeInteger(s.userId) && w.userId === s.userId) || w.payTo === s.payTo;
+  // userId 0 is a self-test (no solver; checkVerdictShape allows 0 only there): never a solver identity, never queued.
+  const same = (w, s) => (Number.isSafeInteger(s.userId) && s.userId > 0 && w.userId === s.userId) || w.payTo === s.payTo;
   const ranked = submissions.filter((s) => s.ok).map((s) => {
     const age = (t(s.pushedAt) - t(s.accountCreatedAt)) / DAY;
-    const wins = priorWins.filter((w) => same(w, s) && t(w.at) <= now && t(w.at) > now - 7 * DAY).length;
+    const wins = s.userId === 0 ? 0 : priorWins.filter((w) => same(w, s) && t(w.at) <= now && t(w.at) > now - 7 * DAY).length;
     const own = !!author && String(s.login ?? '').toLowerCase() === author.toLowerCase();
-    const eligible = age >= 30 && !own;
-    const reason = own ? 'author of the target repository (rule 11)' : !(age >= 30) ? 'account under 30 days old' : wins >= 3 ? 'queued: paid 3 times in the 7 days to the decision' : null;
+    const aged = inBeta(s.pushedAt, opensAt) || age >= 30;
+    const eligible = aged && !own;
+    const reason = own ? 'author of the target repository (rule 11)' : !aged ? 'account under 30 days old' : wins >= 3 ? 'queued: paid 3 times in the 7 days to the decision' : null;
     return { ...s, eligible, queued: eligible && wins >= 3, reason };
   }).sort((a, b) => t(a.pushedAt) - t(b.pushedAt) || a.pr - b.pr);
   const firstFree = ranked.find((s) => s.eligible && !s.queued);
@@ -690,7 +697,7 @@ export function staticChecks(b, proofText, payoutText) {
   try { header = checkHeader(proofText, b.statement); } catch (e) { header = { name: 'header', ok: false, reason: e.message }; }
   const problems = scanForbidden(proofText);
   return [
-    payoutText === undefined ? { name: 'payout', ok: null, skipped: true, reason: 'no PAYOUT.txt next to Proof.lean; the pull request needs one' } : checkPayout(payoutText),
+    checkPayout(payoutText), // a missing PAYOUT.txt fails here too, so a local PASS means the PR would pass
     header,
     problems.length ? { name: 'forbidden', ok: false, problems, reason: `line ${problems[0].line}: ${problems[0].construct} ("${problems[0].text}")` } : { name: 'forbidden', ok: true },
   ];
@@ -704,9 +711,11 @@ export async function checkBounty(b, proofDir, { work, allowFile = false, rpc = 
   const verdict = (checks, extra) => withRecord(verdictOf(b, checks, extra), b, proofBytes);
   if (proofBytes === undefined) return verdict([{ name: 'header', ok: false, reason: `no Proof.lean in ${proofDir}` }]);
   const proofText = proofBytes.toString('utf8');
-  const checks = staticChecks(b, proofText, read('PAYOUT.txt')?.toString('utf8'));
+  const payoutText = read('PAYOUT.txt')?.toString('utf8');
+  const checks = staticChecks(b, proofText, payoutText);
   if (rpc && checks[0].ok) checks.splice(1, 0, await checkPayoutAccount(checks[0].address));
-  if (checks.some((c) => c.ok === false)) return verdict(checks);
+  // A missing PAYOUT.txt still fails the verdict, but the build runs so a solver can loop on the proof first.
+  if (checks.some((c, i) => c.ok === false && !(i === 0 && payoutText === undefined))) return verdict(checks);
   work ??= join(tmpdir(), 'lean-directory-bounty', `${b.id}-${b.commit.slice(0, 12)}`);
   mkdirSync(work, { recursive: true });
   log(`building ${b.repo} at ${b.commit.slice(0, 12)} in ${work}`);

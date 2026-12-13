@@ -9,6 +9,7 @@ import { preflight, VAULT } from '../src/mainnet.mjs';
 import { rewardAccountFor } from '../src/fund.mjs';
 import { LDR_MINT } from '../src/facilitator.mjs';
 import { MAINNET, signVerdict, sha256Hex, paymentRequiredFor, encodeHeader } from '../src/order.mjs';
+import { COHORT, cohortGitHub } from './cohort.mjs';
 
 const REWARD = 1_000_000_000n;
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/ldr-mint.json', import.meta.url), 'utf8'));
@@ -40,7 +41,7 @@ async function world() {
   };
   return { chain, s, byAuthor, bySolver, fetchImpl, solver };
 }
-const run = (w, verdicts) => preflight({ chain: w.chain, fetchImpl: w.fetchImpl(verdicts), s: w.s, bounty: 'b-001', github: () => [] });
+const run = (w, verdicts) => preflight({ chain: w.chain, fetchImpl: w.fetchImpl(verdicts), s: w.s, bounty: 'b-001', github: cohortGitHub });
 
 test('rule 11: preflight refuses a verdict whose solver is the target repository author', async () => {
   const w = await world();

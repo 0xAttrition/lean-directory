@@ -6,9 +6,9 @@
 //
 //   node scripts/sign-verdict.mjs keygen <key-file>     new checker key (PKCS8, base64, mode 600); prints the public key
 //   node scripts/sign-verdict.mjs pubkey <key-file>     the public key (base64) for X402_CHECKER_PUBKEY
-//   node scripts/sign-verdict.mjs pr <number> --key <key-file> --reviewed <number> [--open] [--over <pr>...] [--repo owner/name]
-//        --open after the beta: no cohort check. --over <pr>: an earlier open pull request for the same bounty that Kay
-//        has ruled out (otherwise it must be decided first, rule 3). Needs `gh` signed in (read-only API calls).
+//   node scripts/sign-verdict.mjs pr <number> --key <key-file> --reviewed <number> [--over <pr>...] [--repo owner/name]
+//        the beta cohort is always read (PUBLIC_OPENS_AT decides per proof whether it applies). --over <pr>: an earlier
+//        open pull request for the same bounty that Kay has ruled out (otherwise it must be decided first, rule 3). Needs `gh` signed in (read-only API calls).
 //   node scripts/sign-verdict.mjs rehearsal <record.json> --key <key-file> --reviewed rehearsal
 //        the record `node scripts/x402-mainnet.mjs rehearsal` writes
 // Writes the signed entry to registry/bounty-verdicts.json.
@@ -19,6 +19,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { signVerdict, verifyVerdict, checkVerdictShape, sameJson, sha256Hex, MAINNET, isSelfTest, selfTestWalletOk, SELF_TEST_WALLETS } from '../packages/x402-payout/src/order.mjs';
 import { verdictFields, checkPayout, checkPayoutAccount, staticChecks, openBounty, pushedAtFromSuites, repoOwner, ID, LDR_MINT, LDR_DECIMALS, NETWORK } from './check-bounty.mjs';
+import { PUBLIC_OPENS_AT, findBounty } from '../registry/bounties.mjs';
+import { inBeta } from './check-bounty.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const VERDICTS = join(ROOT, 'registry', 'bounty-verdicts.json');
@@ -98,6 +100,9 @@ export async function recordFromGitHub({ pr, repo = REPO, bounties, api = ghApi,
   const { audit, gate } = bountyJobs(api, repo, sha);
   if (audit?.conclusion !== 'success') throw new Error(`the audit job on ${sha} is ${audit ? audit.conclusion ?? audit.status : 'missing'}; only a passed audit is signed`);
   if (gate?.conclusion !== 'success') throw new Error(`the gate job on ${sha} is ${gate ? gate.conclusion ?? gate.status : 'missing'}; the trusted gate must pass on the same commit`);
+  // A bounty reopened after a pause may have a new pin: only runs against the reopened entry count.
+  const re = open.bounty.reopened;
+  if (re && ![audit, gate].every((j) => Date.parse(j.started_at) >= Date.parse(re))) throw new Error(`the audit or gate run on ${sha} started before ${id} reopened (${re}); close and reopen the pull request for a fresh run`);
   const user = api(`user/${p.user.id}`);
   // Ranked from the latest of: the commit's first check suite, the bounty's opening (none could pass before) and this pull
   // request's creation (rule 3 orders submissions, and this one did not exist before).
@@ -132,9 +137,13 @@ export function bountyJobs(api, repo, sha) {
  * Rule 3 over every open pull request, not only the signed ones: open pull requests for the same bounty, pushed before
  * `record`, whose audit passed or has not finished, and that have no verdict yet. Each must be decided first (signed,
  * or ruled out with --over). Reads every page of open pull requests. preflight runs it again at payment time.
+ * A pull request pushed during the beta by an author outside the cohort is never payable then, so it is skipped while the
+ * beta runs and ranks from the opening after it (as signRecord signs it). An audit that started before the bounty
+ * `reopened` is not a decision: that pull request must be run again first.
  */
-export function earlierOpen({ record, repo = REPO, api = ghApi, existing = [], over = [] }) {
+export function earlierOpen({ record, repo = REPO, api = ghApi, existing = [], over = [], opensAt = PUBLIC_OPENS_AT, reopened = findBounty(record.bounty)?.reopened ?? null }) {
   const out = [];
+  let cohort = null;
   const open = [];
   for (let page = 1, list; !list || list.length === 100; page++) open.push(...(list = api(`repos/${repo}/pulls?state=open&per_page=100&page=${page}`)));
   for (const q of open) {
@@ -143,9 +152,14 @@ export function earlierOpen({ record, repo = REPO, api = ghApi, existing = [], o
     if (!files.some((f) => f.filename?.startsWith(`bounties/${record.bounty}/`))) continue;
     let at;
     try { at = pushedAtFromSuites(api(`repos/${repo}/commits/${q.head.sha}/check-suites?per_page=100`), q.head.sha); } catch { continue; } // no suite yet: pushed after
+    if (inBeta(at, opensAt) && !(cohort ??= cohortIds(api)).has(q.user?.id)) {
+      if (opensAt == null) continue;
+      at = opensAt;
+    }
     if (Date.parse(at) >= Date.parse(record.pushedAt)) continue;
     const { audit } = bountyJobs(api, repo, q.head.sha);
-    if (!audit || audit.status !== 'completed' || audit.conclusion === 'success') out.push(q.number);
+    const stale = reopened != null && audit != null && !(Date.parse(audit.started_at) >= Date.parse(reopened));
+    if (!audit || stale || audit.status !== 'completed' || audit.conclusion === 'success') out.push(q.number);
   }
   return out;
 }
@@ -155,10 +169,13 @@ export const cohortIds = (api = ghApi) => new Set(api(`repos/${COHORT_REPO}/coll
 
 /**
  * The checks between a record and a signature. The reviewer names the pull request they read; the solver must be
- * eligible (account 30 days old at push time, rule 10; in the beta cohort while the beta runs); the verdict must be for
+ * eligible, judged by its push time (inBeta): a proof pushed in the beta needs a cohort member, whatever the account's age,
+ * and `cohort` null refuses everyone; once PUBLIC_OPENS_AT is set, a non-member's proof pushed before it is signed with
+ * pushedAt moved to the opening, so it never outranks the beta's proofs. A proof pushed after the opening needs an account
+ * 30 days old at push time (rule 10). The verdict must be for
  * $LDR on mainnet at the bounty's current reward_ldr; payTo must be a wallet. Returns the signed verdict.
  */
-export async function signRecord({ record, bounties, key, reviewed, existing = [], cohort = null, payToCheck = checkPayoutAccount }) {
+export async function signRecord({ record, bounties, key, reviewed, existing = [], cohort = null, payToCheck = checkPayoutAccount, opensAt = PUBLIC_OPENS_AT }) {
   // Only the verdict that is signed decides the branch: a top-level field is not covered by the signature.
   const rehearsal = isSelfTest(record?.verdict?.bounty);
   if (!rehearsal && record?.rehearsal) throw new Error('a record marked rehearsal must carry a self-test verdict (b-rehearsal or b-rehearsal-2 to -99)');
@@ -177,8 +194,11 @@ export async function signRecord({ record, bounties, key, reviewed, existing = [
     const b = bounties.bounties.find((x) => x.id === v.bounty);
     if (!b || !['open', 'in-progress'].includes(b.status)) throw new Error(`${v.bounty} is not an open bounty`);
     if (v.login.toLowerCase() === repoOwner(b)) throw new Error(`${v.login} (${v.userId}) is the author of the target repository ${b.repo}, and is not paid for ${v.bounty} (rule 11)`);
-    if ((Date.parse(v.pushedAt) - Date.parse(v.accountCreatedAt)) / DAY < 30) throw new Error(`${v.login} (${v.userId}) is not eligible: the account was under 30 days old at push time (rule 10)`);
-    if (cohort && !cohort.has(v.userId)) throw new Error(`${v.login} (${v.userId}) is not in the beta cohort`);
+    if (inBeta(v.pushedAt, opensAt) && !cohort?.has(v.userId)) {
+      if (opensAt == null) throw new Error(`${v.login} (${v.userId}) is not in the beta cohort${cohort ? '' : ' (no cohort list was read)'}`);
+      v.pushedAt = new Date(Date.parse(opensAt)).toISOString().replace('.000Z', 'Z');
+    }
+    if (!inBeta(v.pushedAt, opensAt) && (Date.parse(v.pushedAt) - Date.parse(v.accountCreatedAt)) / DAY < 30) throw new Error(`${v.login} (${v.userId}) is not eligible: the account was under 30 days old at push time (rule 10)`);
   }
   const shape = checkPayout(v.payTo);
   if (!shape.ok) throw new Error(`payTo: ${shape.reason}`);
@@ -217,11 +237,12 @@ export async function main(argv, { api = ghApi, fetchImpl = fetch } = {}) {
   const file = f.verdicts ?? VERDICTS;
   const existing = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).verdicts : [];
   if (pos[0] === 'pr') {
-    const earlier = earlierOpen({ record, repo: f.repo ?? REPO, api, existing, over: f.over ?? [] });
+    const earlier = earlierOpen({ record, repo: f.repo ?? REPO, api, existing, over: f.over ?? [], reopened: bounties.bounties.find((b) => b.id === record.bounty)?.reopened ?? null });
     if (earlier.length) throw new Error(`#${earlier.join(', #')} pushed earlier for ${record.bounty}, its audit passed or is still running, and it has no verdict: rule 3 decides it first. Sign it, or rule it out and pass --over <pr>`);
   }
   const key = await loadCheckerKey(resolve(f.key));
-  const cohort = pos[0] === 'pr' && !f.open ? cohortIds(api) : null;
+  if (f.open) throw new Error('--open is gone: the cohort is read for every pull request, and PUBLIC_OPENS_AT decides per proof whether it applies');
+  const cohort = pos[0] === 'pr' ? cohortIds(api) : null;
   const signed = await signRecord({ record, bounties, key, reviewed: f.reviewed, existing, cohort, payToCheck });
   writeVerdicts(file, [...existing, signed]);
   const { sig, ...fields } = signed;

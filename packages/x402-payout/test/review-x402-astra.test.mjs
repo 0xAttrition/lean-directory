@@ -1,4 +1,4 @@
-// GPT-6 Astra's money review of the x402 rail (ops/buildout/2026-12-11/MONEY-REVIEW-x402-gpt-6-astra.md), triaged in
+// GPT-6 Astra's money review of the x402 rail (private review notes, 11 Dec 2026), triaged in
 // TRIAGE-x402-2.md. One test per REAL finding that had none; fake chain and stubbed HTTP, so they run anywhere.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,6 +12,7 @@ import { ataFor, rewardAccountFor, burnAccountFor, jupiterSwapBuyer } from '../s
 import { LDR_MINT } from '../src/facilitator.mjs';
 import { MAINNET, DEVNET, signVerdict, sha256Hex, requirementsFor, paymentRequiredFor, encodeHeader, proofPath } from '../src/order.mjs';
 import worker from '../../../apps/workbench/src/worker.mjs';
+import { COHORT, cohortGitHub } from './cohort.mjs';
 
 const REWARD = 1_000_000_000n;
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/ldr-mint.json', import.meta.url), 'utf8'));
@@ -61,7 +62,7 @@ async function readyWorld() {
   };
   return { chain, s, v, k, fields, fetchImpl, payout, sponsor };
 }
-const failed = async (w) => (await preflight({ chain: w.chain, fetchImpl: w.fetchImpl, s: w.s, bounty: 'b-001', github: () => [] })).checks.filter((c) => !c.ok).map((c) => c.name);
+const failed = async (w) => (await preflight({ chain: w.chain, fetchImpl: w.fetchImpl, s: w.s, bounty: 'b-001', github: cohortGitHub })).checks.filter((c) => !c.ok).map((c) => c.name);
 
 test('astra F02: SOL someone sends to the payout key does not stop payouts (it is never a fee payer)', async () => {
   const w = await readyWorld();

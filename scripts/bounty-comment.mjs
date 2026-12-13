@@ -17,7 +17,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { inflateRawSync } from 'node:zlib';
-import { AUDIT_CHECKS, ID, pickWinner, pushedAtFromSuites, repoOwner } from './check-bounty.mjs';
+import { AUDIT_CHECKS, ID, pickWinner, pushedAtFromSuites, repoOwner, inBeta } from './check-bounty.mjs';
+import { PUBLIC_OPENS_AT } from '../registry/bounties.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const MARKER = '<!-- lean-directory-bounty-result -->';
@@ -42,19 +43,19 @@ const iso = (t) => (typeof t === 'string' && Number.isFinite(Date.parse(t)) ? ne
 const job = (c) => (c === 'success' ? 'pass' : c ? `fail (${code(c, 20)})` : 'did not run');
 
 /** Where this pull request stands among the open, passing submissions to the same bounty: [{ pr, userId, login,
- *  pushedAt, accountCreatedAt, ok }]. Account age (rule 10), the target repository's author (rule 11, `author`) and
+ *  pushedAt, accountCreatedAt, ok }]. Account age (rule 10, for proofs pushed after `opensAt`), the target repository's author (rule 11, `author`) and
  *  priority (rule 3) by pickWinner; the quota (rule 8) needs the paid ledger and is applied at review, so priorWins is
  *  empty here. */
-export function standing(subs, pr, now = Date.now(), author = null) {
+export function standing(subs, pr, now = Date.now(), author = null, opensAt = PUBLIC_OPENS_AT) {
   if (!subs.find((s) => s.pr === pr)?.ok) return { kind: 'failing' };
-  const { winner, ranked } = pickWinner({ submissions: subs, priorWins: [], now, author });
+  const { winner, ranked } = pickWinner({ submissions: subs, priorWins: [], now, author, opensAt });
   const me = ranked.find((s) => s.pr === pr);
   if (!me?.eligible) return { kind: author && String(me?.login ?? '').toLowerCase() === author ? 'author' : 'ineligible' };
   if (!winner || winner.pr === pr) return { kind: 'first' };
   return { kind: 'behind', ahead: { pr: winner.pr, pushedAt: winner.pushedAt } };
 }
 
-/** The comment body. d: { repo, runId, pr, sha, bounty: { id, commit, statementSha256 } (base registry), login,
+/** The comment body. d: { repo, runId, pr, sha, bounty: { id, commit, statementSha256, status } (base registry), login,
  *  pushedAt, gate, target, audit (job conclusions from the API), verdict (the audit job's verdict.json, or null),
  *  standing }. No reward amount is read or shown. */
 export function render(d) {
@@ -76,12 +77,18 @@ export function render(d) {
   const failed = checks.find((c) => c.ok === false);
   const pinned = HEX40.test(d.bounty?.commit ?? '') ? d.bounty.commit.slice(0, 7) : null;
   const st = d.standing ?? { kind: 'failing' };
+  // A beta-time proof counts only if its author is in the cohort, which CI cannot read: never call it eligible or ahead.
+  const beta = inBeta(st.ahead?.pushedAt ?? d.pushedAt ?? new Date().toISOString());
   const standingLine = {
     failing: 'Not ranked: only passing proofs are ranked.',
     ineligible: 'Passes, but not eligible for payment: the GitHub account was under 30 days old at push time (fund policy rule 10).',
     author: 'Passes, but not eligible for payment: the author of the bounty\'s target repository is not paid for that bounty (fund policy rule 11).',
-    first: `This is currently the earliest passing eligible proof for ${code(id)}.`,
-    behind: `Pull request ${Number(st.ahead?.pr)} is ahead: its passing proof was pushed at ${code(iso(st.ahead?.pushedAt) ?? 'unknown')}.`,
+    first: beta
+      ? `This is currently the earliest passing proof for ${code(id)}. During the beta it is paid only if its author is in the beta cohort, which is checked at review.`
+      : `This is currently the earliest passing eligible proof for ${code(id)}.`,
+    behind: beta
+      ? `Pull request ${Number(st.ahead?.pr)} has an earlier passing proof, pushed at ${code(iso(st.ahead?.pushedAt) ?? 'unknown')}. During the beta it counts only if its author is in the beta cohort, which is checked at review.`
+      : `Pull request ${Number(st.ahead?.pr)} is ahead: its passing proof was pushed at ${code(iso(st.ahead?.pushedAt) ?? 'unknown')}.`,
     unavailable: 'Standing unavailable this run (GitHub API error or limit); the result above stands.',
   }[st.kind] ?? 'Not ranked.';
   const short = HEX40.test(d.sha ?? '') ? code(d.sha.slice(0, 7)) : code('unknown');
@@ -103,8 +110,13 @@ export function render(d) {
   ];
   if (!pass && failed) lines.push(`- First failure: ${code(`${str(failed.name)}: ${str(failed.reason)}`, 200)}${by}`);
   if (!pass && d.audit === 'success' && v?.ok !== true) lines.push('- The audit job passed but its verdict file does not; treated as a fail.');
-  lines.push('', `**Standing:** ${standingLine} Ranked by push time among open pull requests for this bounty whose gate and audit passed; the 3-in-7-days quota is applied at review.`);
-  lines.push('', `**Next:** ${pass && !moved
+  lines.push('', `**Standing:** ${standingLine} Ranked by push time among open pull requests for this bounty whose gate and audit passed; the 3-in-7-days quota is applied at review.${beta ? ' During the beta only members of the beta cohort are paid.' : ''}`);
+  const status = d.bounty?.status;
+  lines.push('', `**Next:** ${status === 'upcoming'
+    ? `${code(id ?? d.bounty.id)} is not open (status ${code(status, 20)}). This pull request stays open and is checked again when the bounty reopens; open pull requests are then ranked by push time under the published rules.`
+    : status && !['open', 'in-progress'].includes(status)
+    ? `${code(id ?? d.bounty.id)} is closed (status ${code(status, 20)}) and pays nothing more; this pull request will not be paid.`
+    : pass && !moved
     ? 'Kay reviews this pull request. If it matches the published statement and is the policy winner at that point, payout follows `docs/bounties/PAYOUTS.md`.'
     : 'push a fix to this branch. The check runs again and this comment is updated.'}`);
   const links = [];
@@ -196,7 +208,7 @@ async function main(argv) {
 
   const registry = JSON.parse(readFileSync(join(ROOT, 'registry', 'bounties.json'), 'utf8')).bounties.find((b) => b.id === id);
   const hash = (s) => createHash('sha256').update(s).digest('hex');
-  const bounty = { id, commit: registry?.commit ?? null, statementSha256: registry?.statement ? hash(registry.statement) : null, bountySha256: registry?.statement ? hash(JSON.stringify(registry)) : null };
+  const bounty = { id, status: registry?.status ?? null, commit: registry?.commit ?? null, statementSha256: registry?.statement ? hash(registry.statement) : null, bountySha256: registry?.statement ? hash(JSON.stringify(registry)) : null };
   const jobs = pages(`repos/${repo}/actions/runs/${runId}/jobs?per_page=100`).flatMap((p) => p.jobs ?? []);
   const conclusion = (name) => jobs.find((j) => j.name === name)?.conclusion ?? null;
   const latest = (s, name) => (gh([`repos/${repo}/commits/${s}/check-runs?per_page=100`]).check_runs ?? [])

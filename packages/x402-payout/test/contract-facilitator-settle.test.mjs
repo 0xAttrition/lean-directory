@@ -15,6 +15,7 @@ import { createPayoutAgent, memoryState } from '../src/agent.mjs';
 import { DEVNET, signVerdict, sha256Hex, proofPath, memoFor } from '../src/order.mjs';
 import { rewardAccountFor, ataFor } from '../src/fund.mjs';
 import { handleX402Proof } from '../../../apps/workbench/src/x402-proofs.mjs';
+import { COHORT, cohortGitHub } from './cohort.mjs';
 
 const REWARD = 1_000_000_000n;
 const ORIGIN = 'https://lean.directory';
@@ -75,7 +76,7 @@ async function world(mode, { spentBefore = false } = {}) {
     chain, payout, network: DEVNET, origin: ORIGIN, loadVerdicts: async () => [verdict], mint, decimals: 6, sponsor: sponsor.address, checkerPubkey,
     bounties: { 'b-001': { amount: REWARD, rewardAccount } }, caps: { perBounty: REWARD, perMonth: 10n * REWARD }, state,
     fetchImpl: (u, init) => handleX402Proof(new Request(u, init), env, { fetchImpl: upstream }),
-    ensureRecipientAta: async (owner) => ({ ata: await ataFor(owner, mint), sig: null }), now: () => '2026-12-10T13:00:00Z',
+    ensureRecipientAta: async (owner) => ({ ata: await ataFor(owner, mint), sig: null }), now: () => '2026-12-10T13:00:00Z', cohort: new Set(COHORT),
   });
   const order = { url: `${ORIGIN}${proofPath('b-001', proofSha)}`, verdict, payoutTxt: solver.address };
   return { agent, state, order, sent, facHttp, facilitator, verdict, sponsor, payout, mint, ctl, env, upstream, checker, proofSha, proofUrl };

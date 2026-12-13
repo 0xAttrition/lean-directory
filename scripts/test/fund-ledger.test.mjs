@@ -70,6 +70,27 @@ test("a lock is trusted only when the $LDR reached Streamflow's own escrow for a
   { const r = classify(lockTx({ to: "1" })); assert.ok(["sell", "out"].includes(r.kind), "most of the $LDR went elsewhere"); assert.equal(unexplained([r], []).length, 1); }
 });
 
+// Shape of 4uCQigw4… (13 Dec 2026), the escrow rehearsal open: 1 $LDR from the fund's account into vault B9dAW…, held
+// by escrow C8zp…, both created here, with the escrow program in the transaction. Bug caught: it was read as a $LDR sale.
+const VAULT = "B9dAWMg9LeFHxQBvs8BKzHfhCCVJPsvnkZb7gXhvHomk", ESC = "C8zpAU3bCSUz7koH7wr2nDpyekZtbkeX68vsyarkWgz3", EPROG = "VgcGtHzPR83hQ9Fq1BL3zDtq9M5SXoMEhhtBgnuTbRA";
+const openTx = ({ escPre = 0, prog = EPROG, owner = ESC, to = "1000000" } = {}) => {
+  const t = tx([FUND.wallet, ATA, VAULT, ESC, prog], [100e9, 1513840, 0, escPre, 1], [100e9 - 2814650, 1513840, 754475, escPre + 1565600, 1]);
+  t.meta.preTokenBalances = [{ accountIndex: 1, owner: FUND.wallet, mint: FUND.mint, uiTokenAmount: { amount: "34863817276" } }];
+  t.meta.postTokenBalances = [{ accountIndex: 1, owner: FUND.wallet, mint: FUND.mint, uiTokenAmount: { amount: "34862817276" } }, { accountIndex: 2, owner, mint: FUND.mint, uiTokenAmount: { amount: to } }];
+  return t;
+};
+test("opening a bounty escrow is an escrow row, not a sell, and still needs a written entry", () => {
+  const r = classify(openTx());
+  assert.equal(r.kind, "escrow");
+  assert.equal(r.tokens, "1000000");
+  assert.equal(r.lamports, 2814650);
+  assert.equal(totals([r]).soldLdr, 0);
+  assert.deepEqual(unexplained([r], []).map((x) => x.kind), ["escrow"]);
+  for (const [why, o] of [["no escrow program", { prog: "Bther1111111111111111111111111111111111111" }], ["escrow not created here", { escPre: 5 }], ["vault held by the wallet", { owner: FUND.wallet }], ["not all of it", { to: "1" }]]) {
+    const x = classify(openTx(o)); assert.notEqual(x.kind, "escrow", why); assert.equal(unexplained([x], []).length, 1, why);
+  }
+});
+
 test("a claim that also sends SOL or $LDR out is claim_and_out, needs a written entry, and counts both ways", () => {
   const LOGS = pumpLog("ClaimSocialFeePdaV2");
   const plain = classify(tx([FUND.wallet, FUND.feePda], [0, 10e9], [10e9 - 5000, 0], LOGS));
