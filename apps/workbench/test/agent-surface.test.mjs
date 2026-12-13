@@ -183,18 +183,21 @@ test('each open bounty page shows its tier, CI build time, heavy dependencies an
 test('/fund labels $LDR buys not tied to a bounty apart from bounty buys', async () => {
   const f = fundPayload();
   const selfTestBuys = f.rows.filter((r) => r.kind === 'buy' && r.selfTest).reduce((s, r) => s + r.lamports, 0);
-  const buy = FUND.rows.find((r) => r.kind === 'buy' && !f.rows.find((x) => x.sig === r.sig).selfTest);
-  const allBuys = FUND.rows.filter((r) => r.kind === 'buy').reduce((s, r) => s + r.lamports, 0) - selfTestBuys;
+  // Real reward buys (b-029..b-033 from 13 Dec 2026) are the buy rows a registry bounty names as its reward_buy_tx.
+  const rewardSigs = new Set(BOUNTIES.bounties.map((b) => b.reward_buy_tx).filter(Boolean));
+  const rewardBuys = FUND.rows.filter((r) => r.kind === 'buy' && rewardSigs.has(r.sig)).reduce((s, r) => s + r.lamports, 0);
+  const buy = FUND.rows.find((r) => r.kind === 'buy' && !rewardSigs.has(r.sig) && !f.rows.find((x) => x.sig === r.sig).selfTest);
+  const allBuys = FUND.rows.filter((r) => r.kind === 'buy').reduce((s, r) => s + r.lamports, 0) - selfTestBuys - rewardBuys;
   assert.equal(f.buys.other.lamports, allBuys);
   assert.equal(f.buys.selfTest.lamports, selfTestBuys);
-  assert.equal(f.buys.bountyReward.lamports, 0);
+  assert.equal(f.buys.bountyReward.lamports, rewardBuys);
   assert.equal(f.buys.matched.lamports, 0);
   const html = await renderFundPage().text();
   assert.ok(html.includes('$LDR buy, not for a bounty (listed under Spends)'));
   assert.ok(html.includes('SOL used to buy $LDR for matched buy-and-burns</span><span class="tp-v">0.0000 SOL'));
   // the same buy named as a bounty's reward buy moves to that label
   const tagged = fundPayload([{ reward_buy_tx: buy.sig, buy_txs: [] }]);
-  assert.equal(tagged.buys.bountyReward.lamports, buy.lamports);
+  assert.equal(tagged.buys.bountyReward.lamports, rewardBuys + buy.lamports);
   assert.equal(tagged.buys.other.lamports, allBuys - buy.lamports);
   assert.ok((await renderFundPage([{ reward_buy_tx: buy.sig }]).text()).includes('$LDR buy, for bounty rewards'));
 });
@@ -246,7 +249,9 @@ test('F3: no surface says a reward is fixed or held unless its buy transaction i
   const [brief] = await briefs(bought);
   assert.ok(brief.includes('Reward: 1,000 $LDR. Held by the fund for this bounty since buy transaction https://solscan.io/tx/5boughtTxSig.'));
   assert.ok(live(frontMatter(brief)[1]).reward_buy_tx === '5boughtTxSig');
-  for (const t of await briefs()) assert.ok(!t.includes('Held by the fund'));
+  // A real brief says the reward is held exactly when its buy is recorded (b-029..b-033 bought 13 Dec 2026).
+  const pub = BOUNTIES.bounties.filter(published);
+  (await briefs()).forEach((t, i) => assert.equal(t.includes('Held by the fund'), pub[i].reward_buy_tx != null, pub[i].id));
 });
 
 test('F4: the documented CLI probe tells a lean-solana without bounty commands apart', (t) => {
