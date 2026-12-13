@@ -244,6 +244,30 @@
       "bounty": "b-033",
       "what": "Opened b-033: created its reward account (seed lean-bounty:b-033) and its burn reserve (seed lean-burn:b-033, ImmutableOwner, close authority locked to the incinerator), moved 699,809.575776 $LDR into each from the fund wallet's $LDR account, and let the payout key CwLyPUQ9A99dg6daK9QK55U55JYdRFc1JFA6uDWsU9Fa spend exactly that from each. Both halves come from the reward buy 34KPvT72... (rule 5 as amended 12 Dec 2026).",
       "receipt": null
+    },
+    {
+      "sig": "4kJRHcGtX7fmCZgF3cZD5BaaTiYC19hNoKSk6RryLVGYLXsXqpVVhonmMLg7ALjSkNxwa7eeAQ1ka6RMAYcDBEfh",
+      "date": "2026-12-13",
+      "kind": "sponsor",
+      "bounty": "b-029",
+      "what": "The sponsor created the solver's $LDR account for the b-029 payout (rent).",
+      "receipt": "298caac091fefe53bee525a78a07d8e9772741bd1f20ffa9ee05975268a70c1d"
+    },
+    {
+      "sig": "GThZa2qK623rXVJspmS5B5gbFkZ7w3QmaBXceffnwCi8dNRMjVKGrqJDoAo3wf3ZFEN2xgAYcGg9dJZ2GPCqvVG",
+      "date": "2026-12-13",
+      "kind": "payout",
+      "bounty": "b-029",
+      "what": "x402 payout for b-029: 400,872.216253 $LDR from its reward account to 8cyhXjoNjf9DvUTLAdnuMsb5Tkd5P8H2PGtYVFWwhbsf, the address in PAYOUT.txt of pull request 67 (0xAttrition), the first passing proof, after review and a signed verdict. The sponsor was fee payer; memo ldr:b-029:298caac091fefe53bee525a78a07d8e9772741bd1f20ffa9ee05975268a70c1d.",
+      "receipt": "298caac091fefe53bee525a78a07d8e9772741bd1f20ffa9ee05975268a70c1d"
+    },
+    {
+      "sig": "4yaRq1sMPvJSBppwQcHnESho3jtUZzkHnp9i5jycNxCBhFwkFwbfabGEsVt5THQkoSAwVtVLMFP7X6xLyZVhCqsy",
+      "date": "2026-12-13",
+      "kind": "burn",
+      "bounty": "b-029",
+      "what": "Burned 400,872.216253 $LDR from b-029's burn reserve, matching its payout, by the payout key as delegate; memo ldr-burn:b-029:298caac091fefe53bee525a78a07d8e9772741bd1f20ffa9ee05975268a70c1d.",
+      "receipt": "298caac091fefe53bee525a78a07d8e9772741bd1f20ffa9ee05975268a70c1d"
     }
   ]
 }

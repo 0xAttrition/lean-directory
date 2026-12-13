@@ -2,7 +2,7 @@
   "mint": "63SErNtBMa4oM2P2QFFu62YTzuNQCtxwBufH5rLHpump",
   "feePda": "F7rSFefv75yrJhjH5bU27DTqVaKMNzCRwrgsw68cLnN9",
   "wallet": "9tcoiUim24CRXkuNNziNU8S9pF9oANA2uV5Xs1Lu1vQu",
-  "readAt": "2026-12-13T07:03:49.660Z",
+  "readAt": "2026-12-13T08:23:34.669Z",
   "walletBalance": 179853747983,
   "totals": {
     "feesIn": 210555221038,
@@ -681,6 +681,33 @@
           "tokens": "699809575776"
         }
       ]
+    },
+    {
+      "sig": "4kJRHcGtX7fmCZgF3cZD5BaaTiYC19hNoKSk6RryLVGYLXsXqpVVhonmMLg7ALjSkNxwa7eeAQ1ka6RMAYcDBEfh",
+      "time": "2026-12-13T08:18:10.000Z",
+      "failed": false,
+      "kind": "sponsor",
+      "lamports": 772350
+    },
+    {
+      "sig": "GThZa2qK623rXVJspmS5B5gbFkZ7w3QmaBXceffnwCi8dNRMjVKGrqJDoAo3wf3ZFEN2xgAYcGg9dJZ2GPCqvVG",
+      "time": "2026-12-13T08:18:11.000Z",
+      "failed": false,
+      "kind": "payout",
+      "lamports": 10001,
+      "tokens": "400872216253",
+      "bounty": "b-029",
+      "payer": "FLBqDDGmgv3dsbGxepa7jp24jA1s7veURE69XAsVc7op"
+    },
+    {
+      "sig": "4yaRq1sMPvJSBppwQcHnESho3jtUZzkHnp9i5jycNxCBhFwkFwbfabGEsVt5THQkoSAwVtVLMFP7X6xLyZVhCqsy",
+      "time": "2026-12-13T08:18:13.000Z",
+      "failed": false,
+      "kind": "delegate_burn",
+      "lamports": 10000,
+      "tokens": "400872216253",
+      "bounty": "b-029",
+      "payer": "FLBqDDGmgv3dsbGxepa7jp24jA1s7veURE69XAsVc7op"
     }
   ]
 }

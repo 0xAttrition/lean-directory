@@ -82,10 +82,16 @@ export function litesvmChain(svm) {
 
 /** createSolanaRpc(url), except a JSON-RPC error code kit has no message for (-32000, 429, ...) throws the RPC's own
  *  message: kit's formatter throws "Cannot read properties of undefined (reading 'length')" on those. */
-export function rpcFor(url) {
-  const transport = createDefaultRpcTransport({ url });
+export function rpcFor(url, { transport = createDefaultRpcTransport({ url }), waitMs = 1000 } = {}) {
   return createSolanaRpcFromTransport(async (req) => {
-    const res = await transport(req);
+    // A dropped connection (UND_ERR_SOCKET, "fetch failed") is retried for reads only, twice; a send is never resent here.
+    let res;
+    for (let i = 0; ; i++) {
+      try { res = await transport(req); break; } catch (e) {
+        if (i >= 2 || req?.payload?.method === 'sendTransaction' || !(e instanceof TypeError || e?.cause?.code)) throw e;
+        await new Promise((ok) => setTimeout(ok, waitMs * (i + 1)));
+      }
+    }
     if (res?.error) {
       try { getSolanaErrorFromJsonRpcError(res.error); } catch { throw new Error(`JSON-RPC error ${res.error.code}: ${res.error.message}`); }
     }
