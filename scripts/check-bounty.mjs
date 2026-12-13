@@ -256,17 +256,28 @@ export function payoutAccountError(value) {
   return null;
 }
 
-export async function checkPayoutAccount(address, { rpcUrl = process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com', fetchImpl = fetch } = {}) {
+// A read only: retried, since RPCs drop kept-alive connections now and then (UND_ERR_SOCKET, 13 Dec 2026).
+export async function checkPayoutAccount(address, { rpcUrl = process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com', fetchImpl = fetch, tries = 3, waitMs = 1000 } = {}) {
+  let r;
+  for (let i = 0; i < tries; i++) {
+    if (i) await new Promise((ok) => setTimeout(ok, waitMs * i));
+    r = await readPayoutAccount(address, rpcUrl, fetchImpl);
+    if (r.ok || !r.reason.startsWith('could not read')) return r;
+  }
+  return r;
+}
+
+async function readPayoutAccount(address, rpcUrl, fetchImpl) {
   const res = { name: 'payout_account', ok: false, address };
   try {
     const r = await fetchImpl(rpcUrl, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(15_000),
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getAccountInfo', params: [address, { encoding: 'base64', commitment: 'confirmed' }] }) });
     const j = await r.json();
-    if (!r.ok || j.error || !j.result || !('value' in j.result)) return { ...res, reason: 'could not read the address from Solana mainnet; run the check again' };
+    if (!r.ok || j.error || !j.result || !('value' in j.result)) return { ...res, reason: `could not read the address from Solana mainnet (HTTP ${r.status}${j.error ? `, ${j.error.message}` : ''}); run the check again` };
     const err = payoutAccountError(j.result.value);
     return err ? { ...res, reason: err } : { ...res, ok: true, exists: j.result.value !== null };
-  } catch {
-    return { ...res, reason: 'could not read the address from Solana mainnet; run the check again' };
+  } catch (e) {
+    return { ...res, reason: `could not read the address from Solana mainnet (${e?.cause?.code ?? e?.name ?? 'error'}: ${e?.cause?.message ?? e?.message ?? e}); run the check again` };
   }
 }
 

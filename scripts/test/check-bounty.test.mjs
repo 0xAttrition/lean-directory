@@ -284,8 +284,13 @@ test('payout account: only a missing or plain System-owned account is a wallet',
   const a = encodeBase58(wallet());
   assert.equal((await checkPayoutAccount(a, { fetchImpl: rpc({ result: { value: null } }) })).ok, true);
   assert.match((await checkPayoutAccount(a, { fetchImpl: rpc({ result: { value: { owner: 'x', executable: true } } }) })).reason, /program/);
-  assert.match((await checkPayoutAccount(a, { fetchImpl: rpc({ error: { message: 'x' } }) })).reason, /could not read/);
-  assert.match((await checkPayoutAccount(a, { fetchImpl: async () => { throw new Error('down'); } })).reason, /could not read/);
+  assert.match((await checkPayoutAccount(a, { fetchImpl: rpc({ error: { message: 'x' } }), waitMs: 0 })).reason, /could not read/);
+  assert.match((await checkPayoutAccount(a, { fetchImpl: async () => { throw new Error('down'); }, waitMs: 0 })).reason, /could not read/);
+  // Catches 13 Dec 2026: one dropped connection (UND_ERR_SOCKET) failed sign-verdict outright.
+  let calls = 0;
+  const flaky = async (...x) => (++calls === 1 ? Promise.reject(Object.assign(new TypeError('fetch failed'), { cause: { code: 'UND_ERR_SOCKET', message: 'other side closed' } })) : rpc({ result: { value: null } })(...x));
+  assert.equal((await checkPayoutAccount(a, { fetchImpl: flaky, waitMs: 0 })).ok, true);
+  assert.equal(calls, 2);
 });
 
 // ---- files
