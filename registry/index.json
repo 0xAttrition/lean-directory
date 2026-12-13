@@ -4,13 +4,13 @@
   "origin": "https://lean.directory",
   "tagline": "Every Lean tool for Solana, one API.",
   "altTagline": "The permissionless API for Lean on Solana.",
-  "generatedAt": "2026-12-12T03:58:45.910Z",
+  "generatedAt": "2026-12-13T11:07:12.591Z",
   "toolchain": "leanprover/lean4:v4.36.0",
-  "registrySha256": "89a688ecb05180e221402359139a30f25e3ec870a77bdd91c049b086f6a170b9",
+  "registrySha256": "38e56c28dd222b664ea210a8b280007cb3eb943898e1faa2e04f75a9db937169",
   "stats": {
-    "totalTools": 40,
+    "totalTools": 41,
     "coreTools": 8,
-    "ecosystemTools": 32,
+    "ecosystemTools": 33,
     "communityTools": 0,
     "totalLeanFiles": 44,
     "totalTheorems": 241,
@@ -129,11 +129,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-12T03:57:03.428Z",
+        "verifiedAt": "2026-12-13T11:02:09.020Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 263,
-        "axiomAuditMs": 1472,
+        "lakeBuildMs": 670,
+        "axiomAuditMs": 1455,
         "leanFileCount": 8,
         "theoremCount": 46,
         "checkedTheoremCount": 46,
@@ -358,11 +358,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-12T03:57:20.020Z",
+        "verifiedAt": "2026-12-13T11:03:25.277Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 324,
-        "axiomAuditMs": 787,
+        "lakeBuildMs": 366,
+        "axiomAuditMs": 949,
         "leanFileCount": 5,
         "theoremCount": 25,
         "checkedTheoremCount": 25,
@@ -537,11 +537,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-12T03:57:39.310Z",
+        "verifiedAt": "2026-12-13T11:04:03.670Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 356,
-        "axiomAuditMs": 833,
+        "lakeBuildMs": 336,
+        "axiomAuditMs": 1275,
         "leanFileCount": 6,
         "theoremCount": 50,
         "checkedTheoremCount": 50,
@@ -775,11 +775,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-12T03:57:54.315Z",
+        "verifiedAt": "2026-12-13T11:05:11.406Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 227,
-        "axiomAuditMs": 726,
+        "lakeBuildMs": 501,
+        "axiomAuditMs": 2170,
         "leanFileCount": 6,
         "theoremCount": 37,
         "checkedTheoremCount": 37,
@@ -974,11 +974,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-12T03:58:03.750Z",
+        "verifiedAt": "2026-12-13T11:05:34.271Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 221,
-        "axiomAuditMs": 619,
+        "lakeBuildMs": 242,
+        "axiomAuditMs": 840,
         "leanFileCount": 3,
         "theoremCount": 11,
         "checkedTheoremCount": 11,
@@ -1132,11 +1132,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-12T03:58:19.350Z",
+        "verifiedAt": "2026-12-13T11:05:52.442Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 306,
-        "axiomAuditMs": 640,
+        "lakeBuildMs": 329,
+        "axiomAuditMs": 1061,
         "leanFileCount": 6,
         "theoremCount": 17,
         "checkedTheoremCount": 17,
@@ -1315,11 +1315,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-12T03:58:29.499Z",
+        "verifiedAt": "2026-12-13T11:06:53.837Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 211,
-        "axiomAuditMs": 708,
+        "lakeBuildMs": 218,
+        "axiomAuditMs": 771,
         "leanFileCount": 4,
         "theoremCount": 24,
         "checkedTheoremCount": 24,
@@ -1497,11 +1497,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-12T03:58:45.592Z",
+        "verifiedAt": "2026-12-13T11:07:12.035Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 287,
-        "axiomAuditMs": 1004,
+        "lakeBuildMs": 329,
+        "axiomAuditMs": 2110,
         "leanFileCount": 6,
         "theoremCount": 31,
         "checkedTheoremCount": 31,
@@ -2230,10 +2230,10 @@
     {
       "slug": "foundra-receipt-anchor",
       "packageName": "Foundra-Labs/receipt_anchor",
-      "version": "4628222d7f3437674c3de146892f25decf0d521b",
+      "version": "52e7287808c29b991e78164862a55f814262e755",
       "tier": "ecosystem",
       "category": "cryptography",
-      "summary": "Lean 4 Solana program that seals the SHA-256 digest of a receipt and the publisher address in a write-once account.",
+      "summary": "Lean 4 Solana program that seals a receipt's SHA-256 digest and the publisher key in a write-once account. Its Lean entrypoint is proved to need both signatures and an unsealed, program-owned 72-byte record. Devnet only.",
       "license": "MIT",
       "repository": {
         "url": "https://github.com/Foundra-Labs/receipt_anchor",
@@ -2245,7 +2245,7 @@
         "stars": 0,
         "language": "Lean",
         "pushedAt": "2026-12-06T09:52:35Z",
-        "indexedAt": "2026-12-06T15:49:49.284Z"
+        "indexedAt": "2026-12-13T00:00:00Z"
       },
       "lean": {
         "toolchain": "leanprover/lean4:v4.36.0",
@@ -2259,37 +2259,65 @@
         "useCase": "Publish and verify a commitment to exact receipt bytes using a Solana account."
       },
       "install": {
-        "cli": "git clone https://github.com/Foundra-Labs/receipt_anchor.git && cd receipt_anchor && git checkout 4628222d7f3437674c3de146892f25decf0d521b && lake build",
-        "lakeRequire": "[[require]]\nname = \"foundra-receipt-anchor\"\ngit = \"https://github.com/Foundra-Labs/receipt_anchor\"\nrev = \"4628222d7f3437674c3de146892f25decf0d521b\""
+        "cli": "git clone https://github.com/Foundra-Labs/receipt_anchor.git && cd receipt_anchor && git checkout 52e7287808c29b991e78164862a55f814262e755 && lake build",
+        "lakeRequire": "[[require]]\nname = \"foundra-receipt-anchor\"\ngit = \"https://github.com/Foundra-Labs/receipt_anchor\"\nrev = \"52e7287808c29b991e78164862a55f814262e755\""
       },
       "verification": {
         "status": "indexed-external",
-        "note": "Repository metadata and Lean toolchain checked. See the README for the verified devnet deployment and reproduction steps."
+        "note": "Pinned to 52e7287 (tag v0.1.1); lean-svm b76768f. Proved about the Lean entrypoint in lean-svm's semantics: a successful run had exactly two non-duplicate accounts, both signer flags set, a 32-byte digest and a writable, program-owned 72-byte record at version 0; an instruction on a sealed record fails and leaves the state unchanged; a success writes only that record's 72 bytes. The handler code is unchanged from the previous pin; only proofs were added. The compiled program is tested in LiteSVM, not proved to match the source. The anchor commits to bytes and a publisher key, not to the truth of a receipt. Devnet program AHrSGiiiKs976UwhbM4NQynUmAQUcBp67D9zRGUxFTSY: on 13 Dec its 1,456-byte ELF hashed to the README's value; it is upgradeable by one key. Lean Directory's check (run 49093706244) counted 60 theorems, none on non-standard axioms. No third-party audit."
       },
       "kernelCheck": {
-        "commit": "4628222d7f3437674c3de146892f25decf0d521b",
+        "repo": "Foundra-Labs/receipt_anchor",
+        "ref": "52e7287808c29b991e78164862a55f814262e755",
+        "subdir": "",
+        "commit": "52e7287808c29b991e78164862a55f814262e755",
         "toolchain": "leanprover/lean4:v4.36.0",
-        "checkedAt": "2026-12-07T06:26:45.927Z",
+        "policy": 4,
+        "digest": "dae62fa71a550c682e7e5809b751e468d951fe7e041fa833b4e32769d034580e",
+        "exempt": [],
+        "dependencies": [
+          "lean-svm"
+        ],
+        "checkedModules": 12,
+        "checkedAt": "2026-12-13T09:42:09.654Z",
         "modules": 1,
-        "theorems": 51,
-        "named": 29,
+        "theorems": 60,
+        "named": 38,
+        "census": [
+          {
+            "axioms": [],
+            "theorems": 2
+          },
+          {
+            "axioms": [
+              "Classical.choice",
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 25
+          },
+          {
+            "axioms": [
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 11
+          }
+        ],
         "ok": true,
         "axioms": [
           "propext",
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": "https://github.com/kaylum54/lean-directory/actions/runs/47763438862",
-        "reaudit": [
-          "audit policy 1, current 4"
-        ]
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/49093706244"
       },
       "hygiene": {
         "rule": "Every .lean file at the scanned commit is read, build output excluded. A code line is a line that is not blank once comments are removed. It counts as proof when its file is under a Verify/, Proof/ or Proofs/ folder, when its file declares only theorems, lemmas and examples, or when it belongs to a theorem, lemma or example (from that keyword to the next declaration). Every other code line counts as core.",
-        "commit": "4628222d7f3437674c3de146892f25decf0d521b",
+        "commit": "52e7287808c29b991e78164862a55f814262e755",
         "leanFiles": 1,
-        "coreLines": 34,
-        "proofLines": 251,
+        "coreLines": 44,
+        "proofLines": 294,
         "counts": {
           "sorry": 0,
           "admit": 0,
@@ -2309,10 +2337,30 @@
         "build": {
           "slowestFile": "not measured",
           "lakeBuild": "not measured",
-          "ciBuildStepSeconds": 128,
-          "run": "https://github.com/kaylum54/lean-directory/actions/runs/47763438862"
+          "ciBuildStepSeconds": 133,
+          "run": "https://github.com/kaylum54/lean-directory/actions/runs/49093706244"
         },
-        "axiomCensus": "not measured"
+        "axiomCensus": [
+          {
+            "axioms": [],
+            "theorems": 2
+          },
+          {
+            "axioms": [
+              "Classical.choice",
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 25
+          },
+          {
+            "axioms": [
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 11
+          }
+        ]
       }
     },
     {
@@ -4292,6 +4340,315 @@
           "run": "https://github.com/kaylum54/lean-directory/actions/runs/48447701554"
         },
         "axiomCensus": "not measured"
+      }
+    },
+    {
+      "slug": "lean-shielded-pool",
+      "packageName": "wali-hu/lean-shielded-pool",
+      "version": "e5773aa6c3dff3dd58a8884080b4fb8fecef443c",
+      "tier": "ecosystem",
+      "category": "cryptography",
+      "summary": "Lean 4 shielded pool on lsk and a lean-svm fork with BLS12-381 syscalls. P1 to P4 proved on a model and, through a proved refinement, for every history of the Lean handlers. pool.so not proved to match. Unaudited; test only.",
+      "license": "Apache-2.0",
+      "repository": {
+        "url": "https://github.com/wali-hu/lean-shielded-pool",
+        "owner": "wali-hu",
+        "repo": "lean-shielded-pool",
+        "defaultBranch": "main"
+      },
+      "github": {
+        "stars": 0,
+        "language": "Lean",
+        "pushedAt": "2026-12-10T15:25:58Z",
+        "indexedAt": "2026-12-13T00:00:00Z"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "rootModule": "Pool",
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "System",
+          "sBPF",
+          "BLS12-381 curve syscalls (SIMD-0388)"
+        ],
+        "useCase": "Study a shielded pool whose deposit and withdraw handlers are proved to refine a model with four safety properties (nullifier used once, payouts within deposits, accepted proof only, own backing deposit), plus a small vault with a bytecode refinement proof."
+      },
+      "install": {
+        "cli": "git clone https://github.com/wali-hu/lean-shielded-pool.git && cd lean-shielded-pool && git checkout e5773aa6c3dff3dd58a8884080b4fb8fecef443c && lake build",
+        "lakeRequire": "[[require]]\nname = \"lean-shielded-pool\"\ngit = \"https://github.com/wali-hu/lean-shielded-pool\"\nrev = \"e5773aa6c3dff3dd58a8884080b4fb8fecef443c\""
+      },
+      "verification": {
+        "status": "indexed-external",
+        "note": "Pinned to e5773aa (tag v0.2.1); lean-svm fork wali-hu/lean-svm d2b2680 (lsk's base 0b534f9 plus the BLS12-381 syscalls as opaque functions; no bv_decide), lsk 490190a. No sorry, native_decide or custom axiom in the package. Lean Directory's check under audit policy 4 (run 49093701076) counted 656 theorems in 27 default-build modules, none on non-standard axioms. Pool: P1 to P4 are proved on the model; P4 takes proof soundness and hash binding (A1, A2) as hypotheses. The refinement R is proved for the Lean deposit and withdraw handlers, so P1 to P4 hold for every history of successful handler runs from a fresh pool account, assuming the loader's account layout, the System Transfer spec and a verifier routine that meets A3. For the deployed Groth16 routine only the frame half of A3 is proved; its answer is tested. Entrypoint routing is proved. The compiled pool.so is not proved to refine its source. Vault: V1 to V3 are proved on its Lean handlers; its bytecode refinement (Spec.Auto.vault_refines, against lsk's sBPF model, which is tested against Agave and not proven, and covering only runs that finish) is in the Proof library, which lake build does not build and Lean Directory did not check. The Groth16 circuit and the curve-syscall model are tested, not proven. Demo trusted setup: anyone can forge withdrawal proofs. docs/DEVNET.md deploys both programs to devnet, upgradeable; no address is recorded at this commit. No third-party audit."
+      },
+      "kernelCheck": {
+        "repo": "wali-hu/lean-shielded-pool",
+        "ref": "e5773aa6c3dff3dd58a8884080b4fb8fecef443c",
+        "subdir": "",
+        "commit": "e5773aa6c3dff3dd58a8884080b4fb8fecef443c",
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "policy": 4,
+        "digest": "bf372e69ca4241cbccaae2c440ddc838f82af6d45394432207f3cafad52a570d",
+        "exempt": [],
+        "dependencies": [
+          "lean-solana-kit",
+          "lean-svm"
+        ],
+        "checkedModules": 58,
+        "checkedAt": "2026-12-13T09:57:12.847Z",
+        "modules": 27,
+        "theorems": 656,
+        "named": 207,
+        "census": [
+          {
+            "axioms": [],
+            "theorems": 45
+          },
+          {
+            "axioms": [
+              "Classical.choice",
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 103
+          },
+          {
+            "axioms": [
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 43
+          },
+          {
+            "axioms": [
+              "propext"
+            ],
+            "theorems": 16
+          }
+        ],
+        "ok": true,
+        "axioms": [
+          "propext",
+          "Quot.sound",
+          "Classical.choice"
+        ],
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/49093701076"
+      },
+      "hygiene": {
+        "rule": "Every .lean file at the scanned commit is read, build output excluded. A code line is a line that is not blank once comments are removed. It counts as proof when its file is under a Verify/, Proof/ or Proofs/ folder, when its file declares only theorems, lemmas and examples, or when it belongs to a theorem, lemma or example (from that keyword to the next declaration). Every other code line counts as core.",
+        "commit": "e5773aa6c3dff3dd58a8884080b4fb8fecef443c",
+        "leanFiles": 30,
+        "coreLines": 1696,
+        "proofLines": 2119,
+        "counts": {
+          "sorry": 0,
+          "admit": 0,
+          "native_decide": 0,
+          "bv_decide": 0,
+          "decide +kernel": 259,
+          "ofReduceBool": 0,
+          "trustCompiler": 0,
+          "set_option maxHeartbeats": 6,
+          "set_option maxRecDepth": 2
+        },
+        "maxHeartbeats": [
+          0,
+          2000000,
+          4000000
+        ],
+        "maxRecDepth": [
+          100000,
+          200000
+        ],
+        "hits": [
+          {
+            "token": "decide +kernel",
+            "file": "Pool/ProgramExamples.lean",
+            "line": 30
+          },
+          {
+            "token": "decide +kernel",
+            "file": "Pool/ProgramExamples.lean",
+            "line": 33
+          },
+          {
+            "token": "decide +kernel",
+            "file": "Pool/ProgramExamples.lean",
+            "line": 33
+          },
+          {
+            "token": "decide +kernel",
+            "file": "Pool/ProgramExamples.lean",
+            "line": 33
+          },
+          {
+            "token": "decide +kernel",
+            "file": "Pool/ProgramExamples.lean",
+            "line": 33
+          },
+          {
+            "token": "decide +kernel",
+            "file": "Pool/ProgramExamples.lean",
+            "line": 65
+          },
+          {
+            "token": "decide +kernel",
+            "file": "Pool/ProgramExamples.lean",
+            "line": 69
+          },
+          {
+            "token": "decide +kernel",
+            "file": "Pool/ProgramExamples.lean",
+            "line": 69
+          },
+          {
+            "token": "decide +kernel",
+            "file": "Pool/ProgramExamples.lean",
+            "line": 69
+          },
+          {
+            "token": "decide +kernel",
+            "file": "Pool/ProgramExamples.lean",
+            "line": 69
+          },
+          {
+            "token": "decide +kernel",
+            "file": "Pool/ProgramHistory.lean",
+            "line": 134
+          },
+          {
+            "token": "decide +kernel",
+            "file": "Pool/ProgramHistory.lean",
+            "line": 136
+          },
+          {
+            "token": "decide +kernel",
+            "file": "Pool/ProgramHistory.lean",
+            "line": 139
+          },
+          {
+            "token": "set_option maxHeartbeats 4000000",
+            "file": "Pool/ProgramLemmas.lean",
+            "line": 166
+          },
+          {
+            "token": "set_option maxHeartbeats 2000000",
+            "file": "Pool/ProgramRefines.lean",
+            "line": 14
+          },
+          {
+            "token": "set_option maxHeartbeats 2000000",
+            "file": "Pool/ProgramRefines.lean",
+            "line": 152
+          },
+          {
+            "token": "decide +kernel",
+            "file": "Pool/RefinementTheorems.lean",
+            "line": 69
+          },
+          {
+            "token": "decide +kernel",
+            "file": "Pool/RefinementTheorems.lean",
+            "line": 69
+          },
+          {
+            "token": "decide +kernel",
+            "file": "Pool/RefinementTheorems.lean",
+            "line": 69
+          },
+          {
+            "token": "decide +kernel",
+            "file": "Pool/RefinementTheorems.lean",
+            "line": 69
+          },
+          {
+            "token": "decide +kernel",
+            "file": "Pool/RefinementTheorems.lean",
+            "line": 70
+          },
+          {
+            "token": "decide +kernel",
+            "file": "Pool/RefinementTheorems.lean",
+            "line": 71
+          },
+          {
+            "token": "decide +kernel",
+            "file": "Pool/RefinementTheorems.lean",
+            "line": 98
+          },
+          {
+            "token": "decide +kernel",
+            "file": "Pool/RefinementTheorems.lean",
+            "line": 98
+          },
+          {
+            "token": "decide +kernel",
+            "file": "Pool/RefinementTheorems.lean",
+            "line": 98
+          }
+        ],
+        "notProven": [
+          {
+            "heading": "8.5 NOT PROVEN reporting (owner)",
+            "file": "docs/RESEARCH.md",
+            "line": 386,
+            "url": "https://github.com/wali-hu/lean-shielded-pool/blob/e5773aa6c3dff3dd58a8884080b4fb8fecef443c/docs/RESEARCH.md#L386"
+          },
+          {
+            "heading": "4.4 The verifier instance and the circuit (tested, not proven)",
+            "file": "docs/SPEC.md",
+            "line": 241,
+            "url": "https://github.com/wali-hu/lean-shielded-pool/blob/e5773aa6c3dff3dd58a8884080b4fb8fecef443c/docs/SPEC.md#L241"
+          },
+          {
+            "heading": "4.7 Circuit rules (Phase 4c step 2, circuit/, arkworks 0.5; tested, not proven)",
+            "file": "docs/SPEC.md",
+            "line": 280,
+            "url": "https://github.com/wali-hu/lean-shielded-pool/blob/e5773aa6c3dff3dd58a8884080b4fb8fecef443c/docs/SPEC.md#L280"
+          },
+          {
+            "heading": "2026-12-09: pool (pre-fix build), NOT PROVEN (memory)",
+            "file": "docs/UPSTREAM-ISSUES.md",
+            "line": 12,
+            "url": "https://github.com/wali-hu/lean-shielded-pool/blob/e5773aa6c3dff3dd58a8884080b4fb8fecef443c/docs/UPSTREAM-ISSUES.md#L12"
+          }
+        ],
+        "statedCore": null,
+        "build": {
+          "slowestFile": "not measured",
+          "lakeBuild": "not measured",
+          "ciBuildStepSeconds": 151,
+          "run": "https://github.com/kaylum54/lean-directory/actions/runs/49093701076"
+        },
+        "axiomCensus": [
+          {
+            "axioms": [],
+            "theorems": 45
+          },
+          {
+            "axioms": [
+              "Classical.choice",
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 103
+          },
+          {
+            "axioms": [
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 43
+          },
+          {
+            "axioms": [
+              "propext"
+            ],
+            "theorems": 16
+          }
+        ]
       }
     }
   ]

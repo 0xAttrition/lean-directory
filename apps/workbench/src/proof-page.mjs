@@ -207,6 +207,8 @@ export function ledgerClaim(sigs, fund = FUND, spends = SPENDS.entries, where = 
 const PLAN = 'Plan: a Lean proof of the escrow program is in progress; its upgrade authority is removed after review.';
 // What this row cannot read today (public audit P2-6, 12 Dec 2026).
 const NO_ESCROW = 'Mainnet payouts do not use this program: since 12 Dec 2026 each bounty\'s reward sits in its own Token-2022 account, with the payout key approved for exactly that reward. This row does not read those accounts. The public devnet RPC often refuses reads from this server, and then this row shows Not readable right now.';
+// On mainnet the row still says what it does not read: payouts keep their own reward accounts until escrows open (P2-6).
+const NOT_USED_YET = 'Bounty payouts do not go through this program yet: each bounty\'s reward sits in its own Token-2022 account, with the payout key approved for exactly that reward. This row does not read those accounts.';
 export function escrowClaim(facts, cfg = CFG) {
   const { mainnet, devnet } = cfg.escrowProgram;
   if (!mainnet) {
@@ -215,8 +217,8 @@ export function escrowClaim(facts, cfg = CFG) {
   }
   if (!facts.exists) return ['fails', [`No program exists at ${mainnet} on mainnet.`]];
   if (!facts.checked) return ['fails', [`${mainnet} is not a program this page reads.`]];
-  if (facts.mutable) return ['not-yet', [`Mainnet program ${mainnet} can still be upgraded by ${facts.authority}.`, PLAN]];
-  return ['holds', [`Mainnet program ${mainnet} has no upgrade authority${facts.lastDeploySlot ? `; last deployed at slot ${nGB(facts.lastDeploySlot)}` : ''}.`]];
+  if (facts.mutable) return ['not-yet', [`Mainnet program ${mainnet} can still be upgraded by ${facts.authority}.`, NOT_USED_YET, PLAN]];
+  return ['holds', [`Mainnet program ${mainnet} has no upgrade authority${facts.lastDeploySlot ? `; last deployed at slot ${nGB(facts.lastDeploySlot)}` : ''}.`, NOT_USED_YET]];
 }
 
 // The caps, found by a phrase each and quoted whole from the policy file.

@@ -16,6 +16,7 @@ import { handleApiRequest } from '../src/worker.mjs';
 const FIX = JSON.parse(readFileSync(new URL('./fixtures/proof-rpc.json', import.meta.url), 'utf8'));
 const NOW = () => new Date(FIX.capturedAt);
 const SQUADS_CFG = { ...CFG, fundVault: { vault: FIX.squads.vault, multisig: FIX.squads.multisig } };
+const DEVNET_CFG = { ...CFG, escrowProgram: { mainnet: null, devnet: CFG.escrowProgram.devnet } };
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const keyOf = (url, body) => `${url} ${JSON.stringify({ method: body.method, params: body.params })}`;
 const ANSWERS = new Map(FIX.calls.map((c) => [keyOf(c.url, c), c.response]));
@@ -56,7 +57,7 @@ const htmlOf = async (opts = {}) => (await renderProofPage({}, { now: NOW, cache
 // ---------------------------------------------------------------------------------------------
 // Each row, as mainnet answered when the fixture was captured
 
-test('every row reads as the chain answered: mint holds, one key, lock holds, ledger holds, escrow on devnet, policy quoted', async () => {
+test('every row reads as the chain answered: mint holds, one key, lock holds, ledger holds, escrow on mainnet but upgradeable, policy quoted', async () => {
   const p = await read();
   assert.equal(p.complete, true);
   assert.deepEqual(p.rows.map((r) => [r.id, r.status]), [
@@ -69,8 +70,9 @@ test('every row reads as the chain answered: mint holds, one key, lock holds, le
   assert.ok(mint.lines.includes('Token-2022 extensions present: MetadataPointer, TokenMetadata.'));
   assert.match(wallet.lines[0], /^One key: 9tcoiUim24CRXkuNNziNU8S9pF9oANA2uV5Xs1Lu1vQu is an ordinary System Program account/);
   assert.equal(wallet.lines[1], 'Moving to a Squads multisig.');
-  assert.ok(escrow.lines[0].startsWith(`Not on mainnet yet: devnet program ${CFG.escrowProgram.devnet}, upgradeable by `));
-  assert.equal(escrow.cluster, 'devnet');
+  // Catches: 13 Dec 2026, the escrow went to mainnet (VgcG..., authority the fund wallet) while /proof still said devnet only.
+  assert.equal(escrow.lines[0], `Mainnet program ${CFG.escrowProgram.mainnet} can still be upgraded by 9tcoiUim24CRXkuNNziNU8S9pF9oANA2uV5Xs1Lu1vQu.`);
+  assert.equal(escrow.cluster, 'mainnet-beta');
   assert.ok(escrow.lines.some((l) => l.startsWith('Plan: a Lean proof')));
   // slot and read time come from the read itself
   assert.ok(Number.isSafeInteger(mint.slot) && mint.slot > 0);
@@ -106,7 +108,11 @@ test('the lock row says what is locked and shows the $LDR the fund wallet holds 
 test('the escrow row says payouts do not use the escrow program and that it does not read the reward accounts', async () => {
   // Catches: public audit P2-6: the row read a devnet program that payouts no longer use and said nothing about it.
   const escrow = await rowOf('escrow');
-  assert.ok(escrow.lines.some((l) => l.startsWith('Mainnet payouts do not use this program') && l.includes('This row does not read those accounts.')));
+  assert.ok(escrow.lines.some((l) => l.startsWith('Bounty payouts do not go through this program yet') && l.includes('This row does not read those accounts.')));
+  const dev = (await readProof({}, { now: NOW, fetchImpl: chain(), cfg: DEVNET_CFG })).rows.find((x) => x.id === 'escrow');
+  assert.ok(dev.lines[0].startsWith(`Not on mainnet yet: devnet program ${CFG.escrowProgram.devnet}, upgradeable by `));
+  assert.equal(dev.cluster, 'devnet');
+  assert.ok(dev.lines.some((l) => l.startsWith('Mainnet payouts do not use this program') && l.includes('This row does not read those accounts.')));
   assert.ok((await read()).notChecked.some((l) => l.startsWith("Each bounty's reward account")));
 });
 
@@ -323,7 +329,8 @@ test('escrow: the mainnet id is a config value; upgradeable is not yet, no autho
   assert.equal(escrowClaim({ exists: true, checked: true, mutable: false, authority: null, lastDeploySlot: 5 }, cfg)[0], 'holds');
   assert.equal(escrowClaim({ exists: false, checked: true }, cfg)[0], 'fails');
   assert.equal(escrowClaim({ exists: true, checked: false }, cfg)[0], 'fails');
-  assert.equal(escrowClaim({ exists: false }, CFG)[0], 'not-yet');
+  assert.equal(escrowClaim({ exists: false }, DEVNET_CFG)[0], 'not-yet');
+  assert.ok(escrowClaim({ exists: true, checked: true, mutable: false, authority: null }, cfg)[1].some((l) => l.startsWith('Bounty payouts do not go through this program yet')));
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -351,9 +358,9 @@ const GROUPS = {
   accounts: (req) => req.method === 'getMultipleAccounts',
   streamflow: (req) => req.method === 'getAccountInfo' && [STREAMFLOW, '796tZf2QrH1ebZTQC1mDHYP6weDqSKuqbeyaXd64Prs'].includes(req.params[0]),
   sigs: (req) => req.method === 'getSignaturesForAddress',
-  devnet: (req, url) => url.includes('devnet'),
+  escrow: (req) => req.method === 'getAccountInfo' && [CFG.escrowProgram.mainnet, 'EcaRdytcMYXmSspjKvDaqUtVzNttUkhSm7EeKyV9EWfv'].includes(req.params[0]),
 };
-const NEEDS = { mint: ['accounts'], wallet: ['accounts'], lock: ['accounts', 'streamflow'], ledger: ['sigs'], escrow: ['devnet'], policy: [] };
+const NEEDS = { mint: ['accounts'], wallet: ['accounts'], lock: ['accounts', 'streamflow'], ledger: ['sigs'], escrow: ['escrow'], policy: [] };
 
 test('every combination of failed reads: each row that needed one is unreadable, and nothing it shows says it holds', async () => {
   const names = Object.keys(GROUPS);
@@ -417,7 +424,7 @@ test('the page renders every row with its claim, status, read time and the call 
   assert.equal((html.match(/data-st="holds"/g) || []).length, 4);
   assert.equal((html.match(/data-st="not-yet"/g) || []).length, 2);
   assert.ok(html.includes('https://api.mainnet-beta.solana.com -H &#39;content-type: application/json&#39;'));
-  assert.ok(html.includes(`solana program show ${CFG.escrowProgram.devnet} --url devnet`));
+  assert.ok(html.includes(`solana program show ${CFG.escrowProgram.mainnet} --url mainnet-beta`));
   assert.ok(html.includes(`https://solscan.io/tx/${CFG.lock.tx}`));
   assert.ok(html.includes('node scripts/fund-ledger.mjs'));
   assert.ok(html.includes('<q>No month spends more than 25% of the balance outside the reserve.</q>'));

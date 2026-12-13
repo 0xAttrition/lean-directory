@@ -1,5 +1,5 @@
 {
-  "about": "Real JSON-RPC answers captured read-only from the public Solana mainnet and devnet endpoints by readProof, once with registry/proof.json and once with the real Squads v4 multisig 34gyiALyYpbFHW9D2YH6zkDSShqomHcbTMiZhGbdcnHq (and its vault 0) in place of the fund vault. Tests replay them; nothing here was edited by hand.",
+  "about": "Real JSON-RPC answers captured read-only from the public Solana mainnet and devnet endpoints by readProof, once with registry/proof.json and once with the real Squads v4 multisig 34gyiALyYpbFHW9D2YH6zkDSShqomHcbTMiZhGbdcnHq (and its vault 0) in place of the fund vault. Tests replay them; nothing here was edited by hand. The two getAccountInfo answers for the mainnet escrow program VgcGtHzPR83hQ9Fq1BL3zDtq9M5SXoMEhhtBgnuTbRA and its program data were captured the same way on 13 Dec 2026, after it was deployed.",
   "capturedAt": "2026-12-12T07:12:51.762Z",
   "squads": {
     "multisig": "34gyiALyYpbFHW9D2YH6zkDSShqomHcbTMiZhGbdcnHq",
@@ -967,6 +967,78 @@
             "transactionIndex": 150
           }
         ],
+        "id": 1
+      }
+    },
+    {
+      "url": "https://api.mainnet-beta.solana.com",
+      "method": "getAccountInfo",
+      "params": [
+        "VgcGtHzPR83hQ9Fq1BL3zDtq9M5SXoMEhhtBgnuTbRA",
+        {
+          "encoding": "base64",
+          "commitment": "confirmed",
+          "dataSlice": {
+            "offset": 0,
+            "length": 36
+          }
+        }
+      ],
+      "response": {
+        "jsonrpc": "2.0",
+        "result": {
+          "context": {
+            "apiVersion": "4.5.0-rc.1",
+            "slot": 480964460
+          },
+          "value": {
+            "data": [
+              "AgAAAMpFDUhuqnVR3pufVACuA1qpeSQv9WoOMl0YC3M/1tnt",
+              "base64"
+            ],
+            "executable": true,
+            "lamports": 422300,
+            "owner": "BPFLoaderUpgradeab1e11111111111111111111111",
+            "rentEpoch": 18446744073709552000,
+            "space": 36
+          }
+        },
+        "id": 1
+      }
+    },
+    {
+      "url": "https://api.mainnet-beta.solana.com",
+      "method": "getAccountInfo",
+      "params": [
+        "EcaRdytcMYXmSspjKvDaqUtVzNttUkhSm7EeKyV9EWfv",
+        {
+          "encoding": "base64",
+          "commitment": "confirmed",
+          "dataSlice": {
+            "offset": 0,
+            "length": 45
+          }
+        }
+      ],
+      "response": {
+        "jsonrpc": "2.0",
+        "result": {
+          "context": {
+            "apiVersion": "4.5.0-rc.1",
+            "slot": 480964460
+          },
+          "value": {
+            "data": [
+              "AwAAALVbqRwAAAAAAYQWmh0U63EE2MfNvBi6UQVlz7a/CmAc52K2GGJGqHL+",
+              "base64"
+            ],
+            "executable": false,
+            "lamports": 195795275,
+            "owner": "BPFLoaderUpgradeab1e11111111111111111111111",
+            "rentEpoch": 18446744073709552000,
+            "space": 75909
+          }
+        },
         "id": 1
       }
     }

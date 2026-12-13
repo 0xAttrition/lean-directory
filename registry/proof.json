@@ -7,5 +7,5 @@
     "escrowTokens": "9n1MrZn6gFBaocA4xc9faEGDXuP2QxySWfWTUVtEfX1u",
     "fundTokens": "5Zx5vbZnURVErDQWfnbsbhfWaviUy9irAHLWLZPbGMnE"
   },
-  "escrowProgram": { "mainnet": null, "devnet": "CqsqZ8nzTPdYNM3JEdmkFX52HUkco7mqnSxmx5qxzmg6" }
+  "escrowProgram": { "mainnet": "VgcGtHzPR83hQ9Fq1BL3zDtq9M5SXoMEhhtBgnuTbRA", "devnet": "CqsqZ8nzTPdYNM3JEdmkFX52HUkco7mqnSxmx5qxzmg6" }
 }
