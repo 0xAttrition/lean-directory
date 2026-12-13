@@ -74,6 +74,7 @@ test('a real proof passes every check, through checkBounty as the CLI runs it', 
   const dir = join(root, 'sub-ok');
   mkdirSync(dir);
   writeFileSync(join(dir, 'Proof.lean'), PROOF);
+  writeFileSync(join(dir, 'PAYOUT.txt'), '9tcoiUim24CRXkuNNziNU8S9pF9oANA2uV5Xs1Lu1vQu\n'); // a real submission carries its payout address (missing one fails, 097576f)
   const v = await checkBounty(bounty, dir, { work, allowFile: true, rpc: false });
   assert.equal(v.ok, true, JSON.stringify(v.checks, null, 1));
   assert.deepEqual(v.checks.map((c) => c.name), ['payout', 'header', 'forbidden', 'build', 'axioms', 'type', 'replay']);
