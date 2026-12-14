@@ -29,14 +29,14 @@ import {
   compileTransaction, getBase64EncodedWireTransaction, getBase58Decoder, createKeyPairSignerFromBytes, createNoopSigner,
   getProgramDerivedAddress, getAddressEncoder,
 } from '@solana/kit';
-import { getCreateAccountWithSeedInstruction } from '@solana-program/system';
+import { getCreateAccountWithSeedInstruction, getTransferSolWithSeedInstruction } from '@solana-program/system';
 import {
   TOKEN_2022_PROGRAM_ADDRESS, AuthorityType, getInitializeAccount3Instruction, getTransferCheckedInstruction, getApproveCheckedInstruction,
   getBurnCheckedInstruction, getSetAuthorityInstruction, getInitializeImmutableOwnerInstruction, getTokenSize,
 } from '@solana-program/token-2022';
 import { rpcChain } from './chain.mjs';
 import {
-  checkMintForRail, readTokenAccount, rewardAccountFor, burnAccountFor, rewardSeed, burnSeed, ataFor, ensureRecipientAta, jupiterSwapBuyer,
+  checkMintForRail, readTokenAccount, readSeededAccount, isStraySol, rewardAccountFor, burnAccountFor, rewardSeed, burnSeed, ataFor, ensureRecipientAta, jupiterSwapBuyer,
   BURNED_MARK, LDR_DECIMALS, SYSTEM_PROGRAM,
 } from './fund.mjs';
 import { LDR_MINT, VAULT } from './facilitator.mjs';
@@ -340,7 +340,8 @@ const rewardReady = (acc, payout, amount) => !!acc && acc.amount >= amount && ac
  *   fund-burn, burn: the old shape (bounties opened before 12 Dec 2026): create the payout's burn account and move the
  *              reward in once the matching buy is proven; then the vault burns exactly the payout amount (dust anyone
  *              sent stays) and sets the close authority to the incinerator. Both refuse a burn reserve made at open.
- * A balance above the amount is dust anyone can send to these derivable addresses: it never blocks a step.
+ * A balance above the amount is dust anyone can send to these derivable addresses: it never blocks a step. Nor does SOL
+ * sent to an address before tx open creates it: the vault takes it back (TransferSolWithSeed) in the same transaction.
  */
 export async function stepInstructions(chain, { step, bounty, vault = VAULT, mint = LDR_MINT, payout, amount, bought = [], spends, swapPrograms = SWAP_PROGRAMS }) {
   const matched = () => matchedBuy(chain, { bounty, vault, mint, amount: step === 'open' ? 2n * amount : amount, bought, spends, swapPrograms, step });
@@ -348,7 +349,11 @@ export async function stepInstructions(chain, { step, bounty, vault = VAULT, min
   const space = RENT_TOKEN_ACCOUNT;
   const create = async (addr, seed, size = space) => getCreateAccountWithSeedInstruction({ payer: signer, newAccount: addr, baseAccount: signer, base: vault, seed, amount: await chain.rentExempt(size), space: size, programAddress: TOKEN_2022_PROGRAM_ADDRESS });
   const init = (addr) => getInitializeAccount3Instruction({ account: addr, mint, owner: vault });
-  const seededCreate = async (addr, seed) => [await create(addr, seed), init(addr)];
+  // SOL sent to the address before it exists goes back to the vault first, so the address is free for the create.
+  const sweep = async (addr, seed) => (isStraySol(await chain.getAccount(addr))
+    ? [getTransferSolWithSeedInstruction({ source: addr, baseAccount: signer, destination: vault, amount: await chain.getBalance(addr), fromSeed: seed, fromOwner: TOKEN_2022_PROGRAM_ADDRESS })]
+    : []);
+  const seededCreate = async (addr, seed) => [...(await sweep(addr, seed)), await create(addr, seed), init(addr)];
   // `need` from the vault's own $LDR account in all; if it holds less, the buyer stub says which order to place.
   const source = await ataFor(vault, mint);
   const vaultHas = async (need, to) => {
@@ -367,8 +372,8 @@ export async function stepInstructions(chain, { step, bounty, vault = VAULT, min
     if (!payout) throw new Error('X402_PAYOUT_PUBKEY is not set in apps/workbench/wrangler.jsonc');
     const account = await rewardAccountFor(vault, bounty);
     const burn = await burnAccountFor(vault, bounty);
-    const acc = await readTokenAccount(chain, account);
-    const bacc = await readTokenAccount(chain, burn);
+    const acc = await readSeededAccount(chain, account);
+    const bacc = await readSeededAccount(chain, burn);
     for (const [a, x] of [[account, acc], [burn, bacc]]) if (x && (x.owner !== vault || x.mint !== mint)) throw new Error(`${a} exists but is not the vault's $LDR account`);
     // The burn reserve is made whole in one transaction or not at all: an existing one that is not armed was burned,
     // revoked, moved or made by the old fund-burn step, and is never re-armed (a reopened bounty needs a new id).
@@ -398,6 +403,7 @@ export async function stepInstructions(chain, { step, bounty, vault = VAULT, min
     }
     if (rearm) ixs.push(approve(burn));
     else if (!burnOk) ixs.push(
+      ...(await sweep(burn, burnSeed(bounty))),
       await create(burn, burnSeed(bounty), RESERVE_SPACE),
       getInitializeImmutableOwnerInstruction({ account: burn }, { programAddress: TOKEN_2022_PROGRAM_ADDRESS }), // before InitializeAccount3
       init(burn),
@@ -539,7 +545,7 @@ export async function preflight({ chain, fetchImpl = fetch, s, bounty, verdicts,
     const revoked = new Set(s.spends && existsSync(s.spends) ? JSON.parse(readFileSync(s.spends, 'utf8')).entries.filter((e) => e.kind === 'revoke').map((e) => e.bounty) : []);
     const unrecorded = [];
     for (const id of [...s.bounties.filter((b) => b.reward_ldr != null).map((b) => b.id), ...selfTestIds(s)]) {
-      if (!st.paid?.[id] && !st.pending?.[id] && !revoked.has(id) && spent(await readTokenAccount(chain, await rewardAccountFor(s.vault, id)))) unrecorded.push(id);
+      if (!st.paid?.[id] && !st.pending?.[id] && !revoked.has(id) && spent(await readSeededAccount(chain, await rewardAccountFor(s.vault, id)))) unrecorded.push(id);
     }
     if (unrecorded.length) throw new Error(`the chain shows ${unrecorded.join(', ')} paid or revoked, but ${s.state} has no record of it: restore the state file; for a bounty withdrawn unpaid, record its revoke in registry/fund-spends.json ("kind": "revoke", "bounty")`);
     return existsSync(s.state) ? 'nothing pending' : `${s.state} will be created`;
@@ -577,10 +583,10 @@ export async function plan(s, chain) {
     const b = s.bounties.find((x) => x.id === id);
     const amount = rewardOf(s, id);
     const ra = await rewardAccountFor(s.vault, id);
-    const r = await readTokenAccount(chain, ra);
+    const r = await readSeededAccount(chain, ra);
     const next = amount == null ? `buy the reward (${b.reward_sol} SOL of $LDR, Jupiter, into the vault), then set reward_ldr in registry/bounties.json`
       : spent(r) ? 'spent (paid or revoked): nothing to open; a reopened bounty needs a new id'
-      : !rewardReady(r, s.payout, amount) || !reserveReady(await readTokenAccount(chain, await burnAccountFor(s.vault, id)), s.payout, amount) ? (rewardReady(r, s.payout, amount) ? `the reward account is armed without a burn reserve (opened before 12 Dec 2026): the old rule 5 applies; pay by hand, then tx fund-burn ${id} and tx burn ${id}` : `buy 2x the reward in swaps the fund wallet signs, then node scripts/x402-mainnet.mjs tx open ${id} --bought <fill sig>... (or the signing page)`)
+      : !rewardReady(r, s.payout, amount) || !reserveReady(await readSeededAccount(chain, await burnAccountFor(s.vault, id)), s.payout, amount) ? (rewardReady(r, s.payout, amount) ? `the reward account is armed without a burn reserve (opened before 12 Dec 2026): the old rule 5 applies; pay by hand, then tx fund-burn ${id} and tx burn ${id}` : `buy 2x the reward in swaps the fund wallet signs, then node scripts/x402-mainnet.mjs tx open ${id} --bought <fill sig>... (or the signing page)`)
         : `open; waits for a reviewed, signed verdict (node scripts/x402-mainnet.mjs preflight ${id})`;
     if (isSelfTest(id)) { // what is paid is the signed verdict's payTo, never the unsigned record's
       const signed = [];

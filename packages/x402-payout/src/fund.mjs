@@ -58,6 +58,18 @@ export function checkMintForRail(account, { decimals = LDR_DECIMALS } = {}) {
   return { decimals: m.decimals, extensions, accountSize: getTokenSize(), mintAuthority: opt(m.mintAuthority), freezeAuthority: opt(m.freezeAuthority) };
 }
 
+/**
+ * Anyone can send SOL to a reward or burn address before tx open creates it. That leaves a System Program account with no
+ * data there. It is not a token account, and it cannot block anything: the vault takes the SOL back with
+ * TransferSolWithSeed (it signs as the base) and creates the token account over it in the same transaction.
+ */
+export const isStraySol = (acc) => !!acc && acc.owner === SYSTEM_PROGRAM && acc.data.length === 0;
+
+/** readTokenAccount for a reward or burn address: SOL sent to it before it was created reads as not created. */
+export async function readSeededAccount(chain, addr) {
+  return isStraySol(await chain.getAccount(addr)) ? null : readTokenAccount(chain, addr);
+}
+
 export async function readTokenAccount(chain, addr) {
   const acc = await chain.getAccount(addr);
   if (!acc) return null;
