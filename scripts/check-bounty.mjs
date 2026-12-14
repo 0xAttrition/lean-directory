@@ -283,12 +283,19 @@ async function readPayoutAccount(address, rpcUrl, fetchImpl) {
 
 // ---------------------------------------------------------------- files and bounty entry
 
+/**
+ * Statuses that still take submissions and can still be paid. `claimed` means a proof is in review, which reserves
+ * nothing (docs/bounties/README.md): the first proof to pass the check still wins. `in-progress` is the older name.
+ */
+export const OPEN_STATUSES = Object.freeze(['open', 'claimed', 'in-progress']);
+export const isOpenStatus = (status) => OPEN_STATUSES.includes(status);
+
 /** The bounty entry, or a reason it cannot be claimed. */
 export function openBounty(bounties, id) {
   if (!ID.test(id ?? '')) return { error: `"${id}" is not a bounty id (b-NNN)` };
   const b = (bounties?.bounties ?? []).find((x) => x.id === id);
   if (!b) return { error: `unknown bounty ${id}` };
-  if (!['open', 'in-progress'].includes(b.status)) return { error: `${id} is ${b.status}, not open` };
+  if (!isOpenStatus(b.status)) return { error: `${id} is ${b.status}, not open` };
   const bad = targetError(b);
   return bad ? { error: `${id}: ${bad}` } : { bounty: b };
 }

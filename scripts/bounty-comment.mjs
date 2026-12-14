@@ -17,7 +17,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { inflateRawSync } from 'node:zlib';
-import { AUDIT_CHECKS, ID, pickWinner, pushedAtFromSuites, repoOwner, inBeta } from './check-bounty.mjs';
+import { AUDIT_CHECKS, ID, pickWinner, pushedAtFromSuites, repoOwner, inBeta, isOpenStatus } from './check-bounty.mjs';
 import { PUBLIC_OPENS_AT } from '../registry/bounties.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -114,7 +114,7 @@ export function render(d) {
   const status = d.bounty?.status;
   lines.push('', `**Next:** ${status === 'upcoming'
     ? `${code(id ?? d.bounty.id)} is not open (status ${code(status, 20)}). This pull request stays open and is checked again when the bounty reopens; open pull requests are then ranked by push time under the published rules.`
-    : status && !['open', 'in-progress'].includes(status)
+    : status && !isOpenStatus(status)
     ? `${code(id ?? d.bounty.id)} is closed (status ${code(status, 20)}) and pays nothing more; this pull request will not be paid.`
     : pass && !moved
     ? 'Kay reviews this pull request. If it matches the published statement and is the policy winner at that point, payout follows `docs/bounties/PAYOUTS.md`.'

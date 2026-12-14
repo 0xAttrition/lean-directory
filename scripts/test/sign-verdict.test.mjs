@@ -137,3 +137,11 @@ test('CLI: signs into the verdict file and never prints the key file', () => wit
   assert.equal(JSON.parse(readFileSync(out, 'utf8')).verdicts.length, 1);
   assert.ok(gh.calls.some((c) => c.startsWith('repos/kaylum54/lean-beta-cohort/collaborators')), 'the beta cohort is checked by default');
 }));
+
+test('a claimed bounty (a proof in review) is signed like an open one; paid and withdrawn are not', () => withKey(async ({ key }) => {
+  const gh = fakeGitHub();
+  const record = await recordFromGitHub({ pr: 7, bounties, api: gh.api, fetchImpl: gh.fetchImpl, payToCheck: okPayTo });
+  const sign = (status) => signRecord({ record, bounties: { bounties: [{ ...bounties.bounties[0], status }] }, key, reviewed: '7', cohort: new Set([4242]), payToCheck: okPayTo });
+  assert.equal(await verifyVerdict(await sign('claimed'), key.publicKey), true);
+  for (const status of ['paid', 'withdrawn']) await assert.rejects(sign(status), /not an open bounty/, status);
+}));

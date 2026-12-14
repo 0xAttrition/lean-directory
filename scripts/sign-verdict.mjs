@@ -18,7 +18,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { signVerdict, verifyVerdict, checkVerdictShape, sameJson, sha256Hex, MAINNET, isSelfTest, selfTestWalletOk, SELF_TEST_WALLETS } from '../packages/x402-payout/src/order.mjs';
-import { verdictFields, checkPayout, checkPayoutAccount, staticChecks, openBounty, pushedAtFromSuites, repoOwner, ID, LDR_MINT, LDR_DECIMALS, NETWORK } from './check-bounty.mjs';
+import { verdictFields, checkPayout, checkPayoutAccount, staticChecks, openBounty, pushedAtFromSuites, repoOwner, ID, LDR_MINT, LDR_DECIMALS, NETWORK, isOpenStatus } from './check-bounty.mjs';
 import { PUBLIC_OPENS_AT, findBounty } from '../registry/bounties.mjs';
 import { inBeta } from './check-bounty.mjs';
 
@@ -192,7 +192,7 @@ export async function signRecord({ record, bounties, key, reviewed, existing = [
   } else {
     if (reviewed !== String(v.pr)) throw new Error(`--reviewed must name the pull request this record is for (#${v.pr}): a human reviews it before anything is signed`);
     const b = bounties.bounties.find((x) => x.id === v.bounty);
-    if (!b || !['open', 'in-progress'].includes(b.status)) throw new Error(`${v.bounty} is not an open bounty`);
+    if (!b || !isOpenStatus(b.status)) throw new Error(`${v.bounty} is not an open bounty`);
     if (v.login.toLowerCase() === repoOwner(b)) throw new Error(`${v.login} (${v.userId}) is the author of the target repository ${b.repo}, and is not paid for ${v.bounty} (rule 11)`);
     if (inBeta(v.pushedAt, opensAt) && !cohort?.has(v.userId)) {
       if (opensAt == null) throw new Error(`${v.login} (${v.userId}) is not in the beta cohort${cohort ? '' : ' (no cohort list was read)'}`);

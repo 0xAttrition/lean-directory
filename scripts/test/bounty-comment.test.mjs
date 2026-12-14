@@ -207,3 +207,11 @@ test('the workflow runs no pull request code and comments with a minimal token',
   // No event field is expanded inside a shell line.
   for (const l of lines.filter((x) => /^\s+run:/.test(x))) assert.doesNotMatch(l, /\$\{\{/);
 });
+
+test('a claimed bounty (a proof in review) is still open: the comment never says closed or "will not be paid"', () => {
+  const claimed = render(base({ bounty: { ...base().bounty, status: 'claimed' } }));
+  assert.doesNotMatch(claimed, /is closed|will not be paid/);
+  assert.match(claimed, /Kay reviews this pull request/);
+  assertInert(claimed);
+  assert.match(render(base({ bounty: { ...base().bounty, status: 'paid' } })), /is closed \(status `paid`\).*will not be paid/);
+});

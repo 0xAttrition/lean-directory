@@ -178,6 +178,15 @@ test('preflight picks the policy winner: during the beta an earlier proof from a
 });
 const failed = (r) => r.checks.filter((c) => !c.ok).map((c) => c.name);
 
+test('preflight pays a claimed bounty (a proof in review reserves nothing) and refuses a paid one', async () => {
+  const w = await readyWorld();
+  w.s.bounties = w.s.bounties.map((b) => (b.id === 'b-001' ? { ...b, status: 'claimed' } : b));
+  const ok = await preflight({ chain: w.chain, fetchImpl: w.fetchImpl, s: w.s, bounty: 'b-001', github: cohortGitHub });
+  assert.deepEqual(failed(ok), [], JSON.stringify(ok.checks.filter((c) => !c.ok)));
+  w.s.bounties = w.s.bounties.map((b) => (b.id === 'b-001' ? { ...b, status: 'paid' } : b));
+  assert.ok(failed(await preflight({ chain: w.chain, fetchImpl: w.fetchImpl, s: w.s, bounty: 'b-001', github: cohortGitHub })).includes('reward'));
+});
+
 test('preflight passes on a ready bounty and names each thing that is not ready', async () => {
   const w = await readyWorld();
   const ok = await preflight({ chain: w.chain, fetchImpl: w.fetchImpl, s: w.s, bounty: 'b-001', github: cohortGitHub });

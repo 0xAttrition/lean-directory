@@ -12,6 +12,7 @@ import { MEMO_PROGRAM_ADDRESS } from '@x402/svm';
 import { sendIxs } from './chain.mjs';
 import { readTokenAccount, burnAccountFor, LDR_DECIMALS, BURNED_MARK } from './fund.mjs';
 import { cohortIds } from '../../../scripts/sign-verdict.mjs';
+import { isOpenStatus } from '../../../scripts/check-bounty.mjs';
 import { fileState, takeLock } from './agent.mjs';
 import { MAINNET, verifyVerdict, proofPath } from './order.mjs';
 import { preflight, agentFor, paidAmount, reserveReady, missingSettings, keyFile, selfTestIds } from './mainnet.mjs';
@@ -120,7 +121,7 @@ export async function autoRun({ s, chain, payout, sponsor, fetchImpl = fetch, gi
 
     let served = null;
     try { served = await loadVerdicts(); if (!Array.isArray(served)) throw new Error('has no verdicts list'); } catch (e) { served = null; refuse(`the verdict file ${s.verdictsUrl}: ${e.message}`); }
-    const ids = [...s.bounties.filter((b) => ['open', 'in-progress'].includes(b.status) && b.reward_ldr != null).map((b) => b.id), ...selfTestIds(s)];
+    const ids = [...s.bounties.filter((b) => isOpenStatus(b.status) && b.reward_ldr != null).map((b) => b.id), ...selfTestIds(s)];
     for (const id of served ? ids : []) {
       try {
         let signed = false;

@@ -758,3 +758,10 @@ test('ldrRaw: reward_ldr is an exact decimal string of $LDR', () => {
   assert.equal(CB.ldrRaw('8636351.175924'), '8636351175924');
   for (const bad of [1.5, '1.0000001', '-1', '0', '1e6', '', null, ' 1']) assert.throws(() => CB.ldrRaw(bad), /reward_ldr/, String(bad));
 });
+
+test('openBounty takes "claimed" (a proof in review reserves nothing, docs/bounties/README.md) and the older "in-progress"; paid, withdrawn and upcoming stay closed', () => {
+  const b = OPEN[0];
+  const with_ = (status) => openBounty({ bounties: [{ ...b, status }] }, b.id);
+  for (const status of ['open', 'claimed', 'in-progress']) assert.equal(with_(status).error, undefined, status);
+  for (const status of ['paid', 'withdrawn', 'upcoming']) assert.match(with_(status).error, new RegExp(`is ${status}, not open`), status);
+});

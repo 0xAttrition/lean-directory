@@ -23,7 +23,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { cohortIds } from '../../../scripts/sign-verdict.mjs';
-import { inBeta } from '../../../scripts/check-bounty.mjs';
+import { inBeta, isOpenStatus } from '../../../scripts/check-bounty.mjs';
 import {
   pipe, createTransactionMessage, setTransactionMessageFeePayer, setTransactionMessageLifetimeUsingBlockhash, appendTransactionMessageInstructions,
   compileTransaction, getBase64EncodedWireTransaction, getBase58Decoder, createKeyPairSignerFromBytes, createNoopSigner,
@@ -442,7 +442,7 @@ export async function preflight({ chain, fetchImpl = fetch, s, bounty, verdicts,
   await check('mint', async () => { const m = checkMintForRail(await chain.getAccount(s.mint)); return `$LDR Token-2022, ${m.decimals} decimals, ${m.extensions.join(' + ')}`; });
   await check('reward', () => {
     const b = s.bounties.find((x) => x.id === bounty);
-    if (!isSelfTest(bounty) && !['open', 'in-progress'].includes(b?.status)) throw new Error(`${bounty} is ${b?.status ?? 'unknown'}: only an open bounty is paid`);
+    if (!isSelfTest(bounty) && !isOpenStatus(b?.status)) throw new Error(`${bounty} is ${b?.status ?? 'unknown'}: only an open bounty is paid`);
     // rewardOf's own refusal first (a self-test over its cap), then a bounty with no reward_ldr.
     if (amount == null) { rewardOf(s, bounty); throw new Error(`${bounty} has no reward_ldr`); }
     if (s.caps.perBounty != null && amount > BigInt(s.caps.perBounty)) throw new Error(`reward ${amount} is over caps.perBounty`); return `${amount} raw units`; });
@@ -572,7 +572,7 @@ export async function plan(s, chain) {
   const missing = missingSettings(s);
   lines.push(missing.length ? `Settings still missing: ${missing.join('; ')}.` : 'Settings complete.');
   if (s.sponsor) lines.push(`Sponsor ${s.sponsor}: ${await chain.getBalance(s.sponsor)} lamports.`);
-  const ids = [...s.bounties.filter((b) => ['open', 'in-progress'].includes(b.status)).map((b) => b.id), ...selfTestIds(s)];
+  const ids = [...s.bounties.filter((b) => isOpenStatus(b.status)).map((b) => b.id), ...selfTestIds(s)];
   for (const id of ids) {
     const b = s.bounties.find((x) => x.id === id);
     const amount = rewardOf(s, id);
