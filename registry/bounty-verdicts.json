@@ -21,6 +21,24 @@
       "sig": "tnoQFcKShF+qgI2rlSrd5mf5zOc8CieviaIla9duTn92kJgls2e3o4SiIqrgxH1ZnwmSTHjUzpimuk6qYM2PDA=="
     },
     {
+      "accountCreatedAt": "2026-12-01T16:45:38Z",
+      "amount": "620072449824",
+      "bounty": "b-032",
+      "checkedAt": "2026-12-13T08:17:24Z",
+      "commit": "d2d73ebd882102974d1bab93ef39643e9194b292",
+      "decimals": 6,
+      "login": "augustesirois",
+      "mint": "63SErNtBMa4oM2P2QFFu62YTzuNQCtxwBufH5rLHpump",
+      "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+      "payTo": "Hzq2o5gPuvkRCoK7izK6fAXgp49jXj1n3eEQQcS5HJpM",
+      "pr": 75,
+      "proofSha256": "4aa4cb0167d20d1cf75cf79d78a7d9272086071838c1e93dcfea973fd4f92ebb",
+      "proofUrl": "https://raw.githubusercontent.com/kaylum54/lean-directory/d2d73ebd882102974d1bab93ef39643e9194b292/bounties/b-032/Proof.lean",
+      "pushedAt": "2026-12-13T08:03:19Z",
+      "userId": 363632649,
+      "sig": "85CDhKpxEDmAqkKz425Fk8eA30aZHQyVrAHUMXK9P/v2Ww3dLw9FwQ4DCc1PFSHGKm1ORO33Qn3lPt3DxKbNDA=="
+    },
+    {
       "accountCreatedAt": "2000-01-01T00:00:00Z",
       "amount": "1000000",
       "bounty": "b-rehearsal",
