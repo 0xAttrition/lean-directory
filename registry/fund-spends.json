@@ -238,6 +238,30 @@
       "receipt": null
     },
     {
+      "sig": "5k9FTUhC6Cxi8nKXUwtvz8UTa2eRWAhxVRBGvMFf5gRHcQ2pPiG5ZJYUZLmccBAMmPf9NnKQ4b2DJaqkFZbuApix",
+      "date": "2026-12-14",
+      "kind": "sponsor",
+      "bounty": "b-032",
+      "what": "The sponsor created the solver's $LDR account for the b-032 payout (rent).",
+      "receipt": "4aa4cb0167d20d1cf75cf79d78a7d9272086071838c1e93dcfea973fd4f92ebb"
+    },
+    {
+      "sig": "2VZCcvgYja5XoxETMpyfGfvDDjkka9duW2gR5FhGL6WkWv1TKEBjmJZntjhZLzKDBxrpSwvdzDnGMpWcxPzFwMZA",
+      "date": "2026-12-14",
+      "kind": "payout",
+      "bounty": "b-032",
+      "what": "x402 payout for b-032: 620,072.449824 $LDR from its reward account to Hzq2o5gPuvkRCoK7izK6fAXgp49jXj1n3eEQQcS5HJpM, the address in PAYOUT.txt of pull request 75 (augustesirois), after review and a signed verdict. The sponsor was fee payer; memo ldr:b-032:4aa4cb0167d20d1cf75cf79d78a7d9272086071838c1e93dcfea973fd4f92ebb.",
+      "receipt": "4aa4cb0167d20d1cf75cf79d78a7d9272086071838c1e93dcfea973fd4f92ebb"
+    },
+    {
+      "sig": "UDUHx7ULLQkcPqZcPZYYc9nhy687JHcMpsWTM3N8hQ8pV8Lpo5gKrfvmZBF5wGzRJDXHhowKRNFENkPcgytdKeM",
+      "date": "2026-12-14",
+      "kind": "burn",
+      "bounty": "b-032",
+      "what": "Burned 620,072.449824 $LDR from b-032's burn reserve, matching its payout, by the payout key as delegate; memo ldr-burn:b-032:4aa4cb0167d20d1cf75cf79d78a7d9272086071838c1e93dcfea973fd4f92ebb.",
+      "receipt": "4aa4cb0167d20d1cf75cf79d78a7d9272086071838c1e93dcfea973fd4f92ebb"
+    },
+    {
       "sig": "2cYKLwpjXgKqo8C1YsQuSTv7cAGcMAUF1Fi4Zep11zECcabPvZpWNmPgfZjbr3JW1UfbfnsJt9Sq2wUpLTfLXmYo",
       "date": "2026-12-13",
       "kind": "bounty_account",

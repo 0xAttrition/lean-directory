@@ -41,7 +41,7 @@ const newestFirst = (rows) => [...rows].sort((a, b) => b.time.localeCompare(a.ti
 export const SELF_TEST = 'b-rehearsal';
 /** sig -> the self-test id each row belongs to. */
 export const selfTestOf = (rows, entries) => new Map([...rows, ...entries].filter((r) => isSelfTest(r.bounty)).map((r) => [r.sig, r.bounty]));
-const SELF_KINDS = { bounty_account: 'reward account opened and funded', reward_buy: 'reward account funded', payout: 'payout (x402)', buy: '$LDR buy', burn_account: 'burn account funded', burn: '$LDR burned', out: 'sponsor float', sponsor: 'recipient account created by the sponsor' };
+const SELF_KINDS = { bounty_account: 'reward account opened and funded', reward_buy: 'reward account funded', payout: 'payout (x402)', buy: '$LDR buy', burn_account: 'burn account funded', burn: '$LDR burned', out: 'sponsor float', sponsor: 'recipient account created by the sponsor', escrow_open: 'reward escrowed', escrow_withdraw: 'escrowed reward returned' };
 export const SELF_TEST_NOTE = 'b-rehearsal (12 Dec 2026) was an operational self-test of the payout rail, not a bounty: it paid 1 $LDR to a wallet the fund controls. Its proof hash 077d2116cc8bf4f717e2bcf0ab2c075bd4abfa27bfbbb34d2c66312e65f1b98e is a stand-in, the sha256 of the repository\'s LICENSE file at commit c9c1ec5, not a Lean proof. Rule 5 spreads a matching buy over 12 to 24 hours; for this self-test it was one swap, 2 minutes 42 seconds after the payout, and it bought more than 1 $LDR. The burn was exactly 1 $LDR.';
 
 // Which $LDR buys were for bounties: named in registry/bounties.json, or recorded in fund-spends.json with purpose

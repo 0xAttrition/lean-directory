@@ -53,7 +53,7 @@ test('/fund labels b-rehearsal rows as a self-test, never as a bounty, and says 
   const { fundPayload, ledgerKind, SELF_TEST_NOTE } = await import('../src/fund-page.mjs');
   const rows = fundPayload().rows.filter((r) => r.bounty === 'b-rehearsal' || SPENDS.entries.some((e) => e.sig === r.sig && e.bounty === 'b-rehearsal'));
   assert.ok(rows.length >= 6);
-  for (const r of rows) assert.match(ledgerKind(r), /^Self-test b-rehearsal, not a bounty: /, r.sig);
+  for (const r of rows) assert.match(ledgerKind(r), /^Self-test b-rehearsal(-\d+)?, not a bounty: /, r.sig);
   assert.ok(!rows.some((r) => /Bounty (paid|reward)|for bounty rewards|matched buy-and-burns/.test(ledgerKind(r))));
   assert.equal(rows.find((r) => r.sig.startsWith('uA7HEm2q')).kind, 'burn_account');
   const html = await renderFundPage().text();
