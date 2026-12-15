@@ -2,16 +2,16 @@
   "mint": "63SErNtBMa4oM2P2QFFu62YTzuNQCtxwBufH5rLHpump",
   "feePda": "F7rSFefv75yrJhjH5bU27DTqVaKMNzCRwrgsw68cLnN9",
   "wallet": "9tcoiUim24CRXkuNNziNU8S9pF9oANA2uV5Xs1Lu1vQu",
-  "readAt": "2026-12-14T17:36:02.616Z",
-  "walletBalance": 182034846705,
+  "readAt": "2026-12-15T03:23:55.281Z",
+  "walletBalance": 182034828624,
   "totals": {
-    "feesIn": 228727670067,
+    "feesIn": 234063477866,
     "claimed": 212785524150,
     "spentOut": 1323806936,
     "boughtLdr": 29706495802,
     "soldLdr": 0,
     "otherIn": 635197452,
-    "dustTxs": 10
+    "dustTxs": 11
   },
   "rows": [
     {
@@ -814,6 +814,21 @@
       "tokens": "620072449824",
       "bounty": "b-032",
       "payer": "FLBqDDGmgv3dsbGxepa7jp24jA1s7veURE69XAsVc7op"
+    },
+    {
+      "sig": "51bKRtPFu98c9qhj2pvcSrwRnTFU6tN1rCcLJuTWKVHJRS9bNYzyrvgYrcdCJZo7AQUDDLLGwCyYb8rQqgej39PS",
+      "time": "2026-12-15T03:03:20.000Z",
+      "failed": false,
+      "kind": "dust",
+      "lamports": 1,
+      "from": "HkZqrvdCuNekXcWqm9nDAu2rzstRoC1pMjBa1bb2oaVt"
+    },
+    {
+      "sig": "3kQgn8QCh4X2VX3X9dKTJZMZMkePoRe3FsgirjWuDVxxdKvWgs8NEksZx5gdHEKxL9yWYebbiLWQ21z9WLGocGTC",
+      "time": "2026-12-15T03:17:36.000Z",
+      "failed": false,
+      "kind": "fees-in",
+      "lamports": 5335807799
     }
   ]
 }
