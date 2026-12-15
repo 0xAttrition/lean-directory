@@ -1,26 +1,46 @@
 {
   "clawd-lean-solana-client": {
     "repo": "Solizardking/lean-solana-client",
-    "ref": "4c7dda094d4a808161ee871fc455442a492436b7",
+    "ref": "f11302363071717f720c2be8205988d62705264b",
     "subdir": "",
-    "commit": "4c7dda094d4a808161ee871fc455442a492436b7",
+    "commit": "f11302363071717f720c2be8205988d62705264b",
     "toolchain": "leanprover/lean4:v4.36.0",
-    "policy": 2,
+    "policy": 4,
     "digest": "c8d5e2c34555ccc8e4a7ac54d0a039b8767727bb9afb525e09673ec5121e2a87",
     "exempt": [],
     "dependencies": [],
     "checkedModules": 8,
-    "checkedAt": "2026-12-10T01:22:49.438Z",
+    "checkedAt": "2026-12-15T10:54:39.809Z",
     "modules": 8,
     "theorems": 32,
     "named": 29,
+    "census": [
+      {
+        "axioms": [],
+        "theorems": 8
+      },
+      {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "theorems": 18
+      },
+      {
+        "axioms": [
+          "propext"
+        ],
+        "theorems": 3
+      }
+    ],
     "ok": true,
     "axioms": [
       "propext",
       "Quot.sound",
       "Classical.choice"
     ],
-    "run": "https://github.com/kaylum54/lean-directory/actions/runs/48447712266"
+    "run": null
   },
   "foundra-aura": {
     "commit": "e5a1e9665283158bc5757f0d08a34614c7763f7af4397273dca11517ca5b735c",
@@ -297,19 +317,49 @@
     "run": "https://github.com/kaylum54/lean-directory/actions/runs/48447701554"
   },
   "thewatchers-pq-vault": {
-    "commit": "5ef1c16b94792180525cb0f5747b94c2cb10b882",
+    "repo": "TheTradoor/postbasis",
+    "ref": "e7b3580ff15c0a9455ac76f52e0f7c9e436b3045",
+    "subdir": "lean",
+    "commit": "e7b3580ff15c0a9455ac76f52e0f7c9e436b3045",
     "toolchain": "leanprover/lean4:v4.36.0",
-    "checkedAt": "2026-12-06T12:12:41.331Z",
+    "policy": 4,
+    "digest": "f4f6a5b2558713ea40de45cf4bea2329be7530260ad0602cc09be12d0718e2a0",
+    "exempt": [],
+    "dependencies": [
+      "lean-svm"
+    ],
+    "checkedModules": 46,
+    "checkedAt": "2026-12-15T11:29:28.750Z",
     "modules": 5,
     "theorems": 51,
     "named": 35,
+    "census": [
+      {
+        "axioms": [],
+        "theorems": 9
+      },
+      {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "theorems": 22
+      },
+      {
+        "axioms": [
+          "propext"
+        ],
+        "theorems": 4
+      }
+    ],
     "ok": true,
     "axioms": [
       "propext",
       "Quot.sound",
       "Classical.choice"
     ],
-    "run": "https://github.com/kaylum54/lean-directory/actions/runs/47647574975"
+    "run": null
   },
   "token-swap-lean": {
     "commit": "7249bfd344e532e4c4bca34b172120218733837c",

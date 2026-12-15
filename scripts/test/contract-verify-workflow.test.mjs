@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const WF = readFileSync(join(import.meta.dirname, '..', '..', '.github', 'workflows', 'verify.yml'), 'utf8').replace(/\r\n/g, '\n');
@@ -25,12 +25,15 @@ function step(name) {
   return { block: block.join('\n'), run };
 }
 
-const hasBash = spawnSync('bash', ['-c', 'true']).status === 0;
+// On Windows, PATH's bash can be WSL's, which does not see this process's env; use Git's bash, as Actions' runner does.
+const gitBash = process.platform === 'win32' && join(spawnSync('git', ['--exec-path'], { encoding: 'utf8' }).stdout.trim(), '..', '..', '..', 'bin', 'bash.exe');
+const BASH = gitBash && existsSync(gitBash) ? gitBash : 'bash';
+const hasBash = spawnSync(BASH, ['-c', 'true']).status === 0;
 
 /** Runs the step with stubbed git (prints FILES, or fails when GIT_FAIL) and npm (records the call). */
 function exec(event, files, { gitFail = false } = {}) {
   const stubs = `git() { [ -n "$GIT_FAIL" ] && return 128; printf '%s' "$FILES"; }\nnpm() { echo "NPM $*"; return 0; }\n`;
-  return spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', stubs + step(NAME).run], {
+  return spawnSync(BASH, ['--noprofile', '--norc', '-eo', 'pipefail', '-c', stubs + step(NAME).run], {
     encoding: 'utf8', env: { ...process.env, EVENT: event, BASE: 'base', FILES: files, GIT_FAIL: gitFail ? '1' : '' },
   });
 }

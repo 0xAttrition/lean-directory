@@ -292,6 +292,62 @@
       "bounty": "b-029",
       "what": "Burned 400,872.216253 $LDR from b-029's burn reserve, matching its payout, by the payout key as delegate; memo ldr-burn:b-029:298caac091fefe53bee525a78a07d8e9772741bd1f20ffa9ee05975268a70c1d.",
       "receipt": "298caac091fefe53bee525a78a07d8e9772741bd1f20ffa9ee05975268a70c1d"
+    },
+    {
+      "sig": "4KZBtJtU27VRpcZ1aqDFZ3YkaDRgf1URDf3xosPzQAWdfKDwsPmDQNWAttiVgcc5wud4SV9SEctjsauHK3pDB6zw",
+      "date": "2026-12-15",
+      "kind": "payout",
+      "bounty": "b-030",
+      "receipt": "ec2c81117ef0565ec30bfb7a015b17bbc3bf933baa5a11442070d24774a31378",
+      "what": "x402 payout for b-030: 592,333.795887 $LDR from its reward account to Hzq2o5gPuvkRCoK7izK6fAXgp49jXj1n3eEQQcS5HJpM, the address in PAYOUT.txt of pull request 73 (augustesirois), after review and a signed verdict. The sponsor was fee payer; memo ldr:b-030:ec2c81117ef0565ec30bfb7a015b17bbc3bf933baa5a11442070d24774a31378."
+    },
+    {
+      "sig": "61j6rWa1WxMd3jGRXxynbNvXTS7RYsQBJLajVe9gz48Sw1QBsZ8csDQkUkHjoa7QqrDyoioq9hKV3BhK7M2babiF",
+      "date": "2026-12-15",
+      "kind": "payout",
+      "bounty": "b-031",
+      "receipt": "3f5b532bb82e8ebe48309d8d6d7bc821f85d17dbc24b2212a2c7c84cac0de946",
+      "what": "x402 payout for b-031: 484,842.524646 $LDR from its reward account to Hzq2o5gPuvkRCoK7izK6fAXgp49jXj1n3eEQQcS5HJpM, the address in PAYOUT.txt of pull request 74 (augustesirois), after review and a signed verdict. The sponsor was fee payer; memo ldr:b-031:3f5b532bb82e8ebe48309d8d6d7bc821f85d17dbc24b2212a2c7c84cac0de946."
+    },
+    {
+      "sig": "58L4vdMThLUoeeUtZsszaGiU1UaVttz4fMVMNcMxLGs8Mqqrk6Bc8rGxKvXH9hZZb67kvGq6qoaUtHK6Pyjm2uME",
+      "date": "2026-12-15",
+      "kind": "sponsor",
+      "bounty": "b-033",
+      "what": "The sponsor created the solver's $LDR account for the b-033 payout (rent).",
+      "receipt": "2b5d5590b0dcf2144360999a079ec225ac7beacdeafa22e415729d7424a70fcf"
+    },
+    {
+      "sig": "4Bd9mGCafRkdYTBntwfqLxhkDFjNpCZb1Fv4kkTwtDv6W94UM3ehZ7DwCtNNBKQzi2vpz9KUmcczcJ5dPqQctdia",
+      "date": "2026-12-15",
+      "kind": "payout",
+      "bounty": "b-033",
+      "receipt": "2b5d5590b0dcf2144360999a079ec225ac7beacdeafa22e415729d7424a70fcf",
+      "what": "x402 payout for b-033: 699,809.575776 $LDR from its reward account to BK2faaY1W41n66CedTM11wQhnhbTD6WQPusjY33AMDLP, the address in PAYOUT.txt of pull request 93 (marox-cyber), after review and a signed verdict. The sponsor was fee payer; memo ldr:b-033:2b5d5590b0dcf2144360999a079ec225ac7beacdeafa22e415729d7424a70fcf."
+    },
+    {
+      "sig": "3YEijjeTsb2EyXyyPceKafrdGdTT4B2UDicQr1T2ik1hvwExku6mFXV3hwQXD1ZohDE7GVdc4LN7fsPViBoyeUhh",
+      "date": "2026-12-15",
+      "kind": "burn",
+      "bounty": "b-030",
+      "receipt": "ec2c81117ef0565ec30bfb7a015b17bbc3bf933baa5a11442070d24774a31378",
+      "what": "Burned 592,333.795887 $LDR from b-030's burn reserve, matching its payout, by the payout key as delegate; memo ldr-burn:b-030:ec2c81117ef0565ec30bfb7a015b17bbc3bf933baa5a11442070d24774a31378."
+    },
+    {
+      "sig": "2GK1w7R2UM6JqoyAwwMc4JNkVYoGsMNeaD97CeaGFihkgkBTeuacwo9DKeufacAZcDj8eP1VCjKXGeHX5a3M315M",
+      "date": "2026-12-15",
+      "kind": "burn",
+      "bounty": "b-031",
+      "receipt": "3f5b532bb82e8ebe48309d8d6d7bc821f85d17dbc24b2212a2c7c84cac0de946",
+      "what": "Burned 484,842.524646 $LDR from b-031's burn reserve, matching its payout, by the payout key as delegate; memo ldr-burn:b-031:3f5b532bb82e8ebe48309d8d6d7bc821f85d17dbc24b2212a2c7c84cac0de946."
+    },
+    {
+      "sig": "491ypBX9iqqBbyrkutv3g9M2B761zh5WSSyZynwpfs4fv9rGfoBZ7pRvwxsgiKdZu9sn95QbVbGr1DZZ9ypP5msc",
+      "date": "2026-12-15",
+      "kind": "burn",
+      "bounty": "b-033",
+      "receipt": "2b5d5590b0dcf2144360999a079ec225ac7beacdeafa22e415729d7424a70fcf",
+      "what": "Burned 699,809.575776 $LDR from b-033's burn reserve, matching its payout, by the payout key as delegate; memo ldr-burn:b-033:2b5d5590b0dcf2144360999a079ec225ac7beacdeafa22e415729d7424a70fcf."
     }
   ]
 }

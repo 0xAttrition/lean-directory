@@ -250,15 +250,15 @@
   },
   {
     "slug": "lean-solana-client",
-    "packageName": "MidTermDev/lean-Solana-client",
+    "packageName": "Lean-Client/lean-Solana-client",
     "version": "769adbfd2b9e777618b256ccabbd7ff663815a3f",
     "tier": "ecosystem",
     "category": "svm-model",
     "summary": "Open-source Solana validator client and gossip node written in Lean 4 with kernel-checked bounds safety.",
     "license": "MIT",
     "repository": {
-      "url": "https://github.com/MidTermDev/lean-Solana-client",
-      "owner": "MidTermDev",
+      "url": "https://github.com/Lean-Client/lean-Solana-client",
+      "owner": "Lean-Client",
       "repo": "lean-Solana-client",
       "defaultBranch": "main"
     },
@@ -282,8 +282,8 @@
       "useCase": "Solana validator in Lean 4 that replays mainnet blocks to matching bank hashes, with every array access proven in bounds by Lean's kernel."
     },
     "install": {
-      "cli": "git clone https://github.com/MidTermDev/lean-Solana-client.git && cd lean-Solana-client && lake build",
-      "lakeRequire": "[[require]]\nname = \"lean-solana-client\"\ngit = \"https://github.com/MidTermDev/lean-Solana-client\"\nrev = \"769adbfd2b9e777618b256ccabbd7ff663815a3f\""
+      "cli": "git clone https://github.com/Lean-Client/lean-Solana-client.git && cd lean-Solana-client && lake build",
+      "lakeRequire": "[[require]]\nname = \"lean-solana-client\"\ngit = \"https://github.com/Lean-Client/lean-Solana-client\"\nrev = \"769adbfd2b9e777618b256ccabbd7ff663815a3f\""
     },
     "verification": {
       "status": "indexed-external",
@@ -292,15 +292,15 @@
   },
   {
     "slug": "lean-solana-kit",
-    "packageName": "MidTermDev/lean-solana-kit",
+    "packageName": "Lean-Client/lean-solana-kit",
     "version": "v0.2.0",
     "tier": "ecosystem",
     "category": "svm-model",
     "summary": "Write Solana programs in Lean and prove them: proven building blocks, the lsk CLI (new, build, test, prove, deploy, verify) and automatic proofs that the compiled sBPF refines the Lean source for programs within the prover's reach.",
     "license": "Apache-2.0",
     "repository": {
-      "url": "https://github.com/MidTermDev/lean-solana-kit",
-      "owner": "MidTermDev",
+      "url": "https://github.com/Lean-Client/lean-solana-kit",
+      "owner": "Lean-Client",
       "repo": "lean-solana-kit",
       "defaultBranch": "main"
     },
@@ -324,8 +324,8 @@
       "useCase": "Programs written in Lean and compiled to sBPF by lean-svm. Bytecode proofs cover account checks, arithmetic, account data and System or SPL Token calls (under two runtime assumptions stated in the theorem) for small programs; most loops and large programs are tested, not proven."
     },
     "install": {
-      "cli": "git clone --branch v0.2.0 https://github.com/MidTermDev/lean-solana-kit.git && export PATH=\"$PWD/lean-solana-kit/bin:$PATH\" && lsk new hello && cd hello && lsk test && lsk prove",
-      "lakeRequire": "[[require]]\nname = \"lean-solana-kit\"\ngit = \"https://github.com/MidTermDev/lean-solana-kit\"\nrev = \"v0.2.0\""
+      "cli": "git clone --branch v0.2.0 https://github.com/Lean-Client/lean-solana-kit.git && export PATH=\"$PWD/lean-solana-kit/bin:$PATH\" && lsk new hello && cd hello && lsk test && lsk prove",
+      "lakeRequire": "[[require]]\nname = \"lean-solana-kit\"\ngit = \"https://github.com/Lean-Client/lean-solana-kit\"\nrev = \"v0.2.0\""
     },
     "verification": {
       "status": "indexed-external",
@@ -707,10 +707,10 @@
   {
     "slug": "clawd-lean-solana-client",
     "packageName": "Solizardking/lean-solana-client",
-    "version": "4c7dda094d4a808161ee871fc455442a492436b7",
+    "version": "f11302363071717f720c2be8205988d62705264b",
     "tier": "ecosystem",
     "category": "svm-model",
-    "summary": "Lean 4 Solana client with its own Lean to x86-64 compiler: QUIC/TPU sending, gossip, a Merkle shred parser tested on real Agave 4.4.2 shreds and a vote-transaction encoder. In development; no mainnet voting.",
+    "summary": "Experimental Lean 4 Solana research client with its own Lean to x86-64 compiler: QUIC/TPU sending, gossip, a Merkle shred parser and receipt CLI tested on Agave 4.4.2 fixtures, and a vote-transaction encoder. Not a production validator.",
     "license": "MIT",
     "repository": {
       "url": "https://github.com/Solizardking/lean-solana-client",
@@ -738,12 +738,12 @@
       "useCase": "Build Solana client tooling in Lean 4 (TPU sending, gossip, shred parsing, vote transactions) and test it against real Agave shred fixtures. The repository also has a read-only Python script that checks a deployed program's ELF hash and upgrade authority against pinned values."
     },
     "install": {
-      "cli": "git clone https://github.com/Solizardking/lean-solana-client.git && cd lean-solana-client && git checkout 4c7dda094d4a808161ee871fc455442a492436b7 && lake build",
-      "lakeRequire": "[[require]]\nname = \"lsc\"\ngit = \"https://github.com/Solizardking/lean-solana-client\"\nrev = \"4c7dda094d4a808161ee871fc455442a492436b7\""
+      "cli": "git clone https://github.com/Solizardking/lean-solana-client.git && cd lean-solana-client && git checkout f11302363071717f720c2be8205988d62705264b && lake build",
+      "lakeRequire": "[[require]]\nname = \"lsc\"\ngit = \"https://github.com/Solizardking/lean-solana-client\"\nrev = \"f11302363071717f720c2be8205988d62705264b\""
     },
     "verification": {
       "status": "indexed-external",
-      "note": "Metadata and lean-toolchain read from the GitHub repository. lake build builds the lsc compiler (Main and Lsc); the Poc and Metaplex libraries are not default targets and are not in the kernel check. The program attestation tool is Python (scripts/attest_programs.py), not Lean."
+      "note": "Pinned to f113023. lake build builds the lsc compiler (Main and Lsc); the Poc and Metaplex libraries are not default targets, and tests/launch-verifier/LaunchWitness.lean is checked on its own, so none of them is in the kernel check. Lean Directory's check under audit policy 4 on a Colab runtime (no public CI run): 32 theorems (29 named) in 8 modules, none on non-standard axioms. The shred fixtures were generated offline by Agave v4.4.2, not captured on mainnet. The program attestation tool is Python (scripts/attest_programs.py), not Lean."
     }
   },
   {
@@ -791,7 +791,7 @@
   {
     "slug": "thewatchers-pq-vault",
     "packageName": "TheTradoor/postbasis",
-    "version": "5ef1c16b94792180525cb0f5747b94c2cb10b882",
+    "version": "e7b3580ff15c0a9455ac76f52e0f7c9e436b3045",
     "tier": "ecosystem",
     "category": "vault",
     "summary": "TheWatchers experimental Solana vault in Lean 4: Falcon-512 authorization, key rotation and delayed recovery, with policy proofs and Lean/Rust differential tests. Devnet only; unaudited, without an end-to-end proof.",
@@ -822,12 +822,12 @@
       "useCase": "Study and test post-quantum SOL vault authorization, key rotation and delayed recovery in Lean, with a Rust reference and reproducible local-VM and devnet records."
     },
     "install": {
-      "cli": "git clone https://github.com/TheTradoor/postbasis.git && cd postbasis && git checkout 5ef1c16b94792180525cb0f5747b94c2cb10b882 && cd lean && lake build",
-      "lakeRequire": "[[require]]\nname = \"postbasis-policy\"\ngit = \"https://github.com/TheTradoor/postbasis\"\nsubDir = \"lean\"\nrev = \"5ef1c16b94792180525cb0f5747b94c2cb10b882\""
+      "cli": "git clone https://github.com/TheTradoor/postbasis.git && cd postbasis && git checkout e7b3580ff15c0a9455ac76f52e0f7c9e436b3045 && cd lean && lake build",
+      "lakeRequire": "[[require]]\nname = \"postbasis-policy\"\ngit = \"https://github.com/TheTradoor/postbasis\"\nsubDir = \"lean\"\nrev = \"e7b3580ff15c0a9455ac76f52e0f7c9e436b3045\""
     },
     "verification": {
       "status": "indexed-external",
-      "note": "Pinned to the v0.17.0 source commit. The Lean package is in lean/. Policy proofs depend on explicit verification facts; Falcon correctness, adapters and deployed execution are tested, not covered by an end-to-end theorem."
+      "note": "Pinned to e7b3580 (after the v0.18 and v0.19 monitoring releases); lean/ is unchanged since the v0.17.0 source commit 5ef1c16. The Lean package is in lean/. Policy proofs depend on explicit verification facts; Falcon correctness, adapters and deployed execution are tested, not covered by an end-to-end theorem. Lean Directory's check under audit policy 4 on a Colab runtime (no public CI run): 51 theorems (35 named) in 5 modules, with lean-svm 02e0974 replayed too, none on non-standard axioms."
     }
   },
   {
@@ -1361,7 +1361,7 @@
     },
     "verification": {
       "status": "indexed-external",
-      "note": "Pinned to e5773aa (tag v0.2.1); lean-svm fork wali-hu/lean-svm d2b2680 (lsk's base 0b534f9 plus the BLS12-381 syscalls as opaque functions; no bv_decide), lsk 490190a. No sorry, native_decide or custom axiom in the package. Lean Directory's check under audit policy 4 (run 49093701076) counted 656 theorems in 27 default-build modules, none on non-standard axioms. Pool: P1 to P4 are proved on the model; P4 takes proof soundness and hash binding (A1, A2) as hypotheses. The refinement R is proved for the Lean deposit and withdraw handlers, so P1 to P4 hold for every history of successful handler runs from a fresh pool account, assuming the loader's account layout, the System Transfer spec and a verifier routine that meets A3. For the deployed Groth16 routine only the frame half of A3 is proved; its answer is tested. Entrypoint routing is proved. The compiled pool.so is not proved to refine its source. Vault: V1 to V3 are proved on its Lean handlers; its bytecode refinement (Spec.Auto.vault_refines, against lsk's sBPF model, which is tested against Agave and not proven, and covering only runs that finish) is in the Proof library, which lake build does not build and Lean Directory did not check. The Groth16 circuit and the curve-syscall model are tested, not proven. Demo trusted setup: anyone can forge withdrawal proofs. docs/DEVNET.md deploys both programs to devnet, upgradeable; no address is recorded at this commit. No third-party audit."
+      "note": "Pinned to e5773aa (tag v0.2.1); lean-svm fork wali-hu/lean-svm d2b2680 (lsk's base 0b534f9 plus the BLS12-381 syscalls as opaque functions; no bv_decide), lsk 490190a. No sorry, native_decide or custom axiom in the package. Lean Directory's check under audit policy 4 (run 49093701076) counted 656 theorems in 27 default-build modules, none on non-standard axioms; a re-run on a Colab runtime at 8c1662b (documentation-only changes since the tag) gave the same counts. Pool: P1 to P4 are proved on the model; P4 takes proof soundness and hash binding (A1, A2) as hypotheses. The refinement R is proved for the Lean deposit and withdraw handlers, so P1 to P4 hold for every history of successful handler runs from a fresh pool account, assuming the loader's account layout, the System Transfer spec and a verifier routine that meets A3. For the deployed Groth16 routine only the frame half of A3 is proved; its answer is tested. Entrypoint routing is proved. The compiled pool.so is not proved to refine its source. Vault: V1 to V3 are proved on its Lean handlers; its bytecode refinement (Spec.Auto.vault_refines, against lsk's sBPF model, which is tested against Agave and not proven, and covering only runs that finish) is in the Proof library, which lake build does not build and Lean Directory did not check. The Groth16 circuit and the curve-syscall model are tested, not proven. Demo trusted setup: anyone can forge withdrawal proofs. docs/DEVNET.md, updated after the tag (8c1662b), records the v0.2.1 devnet deploy on 10 Dec: vault C4PWbJmj9SDTrJDoGzeezrEE8GaNeYFEmrU9hgrhT5zu and pool 4KZ9ExNF1ghGc8r6BUQQBgog26ESfZRQFAr9uLWte3Uk, both still upgradeable by the deployer key, with OtterSec's devnet verifier reporting both builds as e5773aa; Lean Directory did not check these on chain. No third-party audit."
     }
   },
   {
@@ -1451,7 +1451,7 @@
   {
     "slug": "ratum",
     "packageName": "JoeStrangeQ/ratum",
-    "version": "20fd84705d6d74fd1fd4e61af5c041f4e9183a0d",
+    "version": "1172db6755a7fa5a8437f69678e5ef9e1058e1f6",
     "tier": "ecosystem",
     "category": "vault",
     "summary": "Minimal SPL Token vault in Lean 4, compiled to sBPF v3 with lean-svm: init and withdraw with an optional slot timelock. A successful handler is proved to have passed its signer, owner, PDA and timelock checks. Immutable on mainnet.",
@@ -1482,12 +1482,12 @@
       "useCase": "Study or reuse a two-instruction SPL Token vault whose Lean handlers carry proofs of their authorization, timelock and PDA checks, deployed immutable on mainnet."
     },
     "install": {
-      "cli": "git clone https://github.com/JoeStrangeQ/ratum.git && cd ratum && git checkout 20fd84705d6d74fd1fd4e61af5c041f4e9183a0d && lake build",
-      "lakeRequire": "[[require]]\nname = \"ratum\"\ngit = \"https://github.com/JoeStrangeQ/ratum\"\nrev = \"20fd84705d6d74fd1fd4e61af5c041f4e9183a0d\""
+      "cli": "git clone https://github.com/JoeStrangeQ/ratum.git && cd ratum && git checkout 1172db6755a7fa5a8437f69678e5ef9e1058e1f6 && lake build",
+      "lakeRequire": "[[require]]\nname = \"ratum\"\ngit = \"https://github.com/JoeStrangeQ/ratum\"\nrev = \"1172db6755a7fa5a8437f69678e5ef9e1058e1f6\""
     },
     "verification": {
       "status": "indexed-external",
-      "note": "Pinned to 20fd847; lean-svm 2d2d362. Seven public theorems in Ratum/Proofs.lean about the Lean handlers in lean-svm's semantics: the entrypoint dispatches only Init or Withdraw; a successful Withdraw had the SPL Token program, a valid vault, the vault authority's signature, an elapsed timelock, 0 < amount <= balance, the vault's own token account, a different destination and a canonical PDA, and ends in a Token Transfer CPI; a successful Init had a signer, an uninitialized canonical PDA and a vault token account with no delegate or close authority. A vault locked until slot u64::MAX cannot be withdrawn. What the token program does with the CPI is trusted. Lean Directory's check (run 49348273882) found no non-standard axioms in 99 theorems but stopped on four [init] declarations in lean-svm 2d2d362, so there is no kernel-check record. The --certify build and the LiteSVM and fuzz tests are the author's runs. Mainnet program raTm2F2agsf3k66D9daJbbF65LcdYvopt166dasnWGe: on 14 Dec it had no upgrade authority and its 9,880-byte ELF hashed to the value in the README. No third-party audit."
+      "note": "Pinned to 1172db6; its Lean files, lakefile and lake manifest are unchanged since 20fd847 (lean-svm 2d2d362). Seven public theorems in Ratum/Proofs.lean about the Lean handlers in lean-svm's semantics: the entrypoint dispatches only Init or Withdraw; a successful Withdraw had the SPL Token program, a valid vault, the vault authority's signature, an elapsed timelock, 0 < amount <= balance, the vault's own token account, a different destination and a canonical PDA, and ends in a Token Transfer CPI; a successful Init had a signer, an uninitialized canonical PDA and a vault token account with no delegate or close authority. A vault locked until slot u64::MAX cannot be withdrawn. What the token program does with the CPI is trusted. Lean Directory's check at 20fd847 (run 49348273882) found no non-standard axioms in 99 theorems but stopped on four [init] declarations in lean-svm 2d2d362, so there is no kernel-check record. The --certify build and the LiteSVM and fuzz tests are the author's runs. Mainnet program raTm2F2agsf3k66D9daJbbF65LcdYvopt166dasnWGe: on 14 Dec it had no upgrade authority and its 9,880-byte ELF hashed to the value in the README. No third-party audit."
     }
   }
 ]

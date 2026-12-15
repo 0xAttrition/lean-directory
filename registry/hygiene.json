@@ -1,9 +1,9 @@
 {
   "clawd-lean-solana-client": {
-    "commit": "4c7dda094d4a808161ee871fc455442a492436b7",
-    "leanFiles": 151,
-    "coreLines": 16268,
-    "proofLines": 6494,
+    "commit": "f11302363071717f720c2be8205988d62705264b",
+    "leanFiles": 153,
+    "coreLines": 16365,
+    "proofLines": 6498,
     "counts": {
       "sorry": 0,
       "admit": 0,
@@ -107,20 +107,16 @@
         "heading": "7. Honest gaps",
         "file": "SLIM-PROVE-SPEED-REPORT.md",
         "line": 329,
-        "url": "https://github.com/Solizardking/lean-solana-client/blob/4c7dda094d4a808161ee871fc455442a492436b7/SLIM-PROVE-SPEED-REPORT.md#L329"
+        "url": "https://github.com/Solizardking/lean-solana-client/blob/f11302363071717f720c2be8205988d62705264b/SLIM-PROVE-SPEED-REPORT.md#L329"
       },
       {
         "heading": "Model boundary (assumptions, not proved facts)",
         "file": "aristotle/metaplex_spec.md",
         "line": 28,
-        "url": "https://github.com/Solizardking/lean-solana-client/blob/4c7dda094d4a808161ee871fc455442a492436b7/aristotle/metaplex_spec.md#L28"
+        "url": "https://github.com/Solizardking/lean-solana-client/blob/f11302363071717f720c2be8205988d62705264b/aristotle/metaplex_spec.md#L28"
       }
     ],
-    "statedCore": null,
-    "build": {
-      "ciBuildStepSeconds": 29,
-      "run": "https://github.com/kaylum54/lean-directory/actions/runs/48447712266"
-    }
+    "statedCore": null
   },
   "foundra-aura": {
     "commit": "e5a1e9665283158bc5757f0d08a34614c7763f7af4397273dca11517ca5b735c",
@@ -904,10 +900,10 @@
     }
   },
   "thewatchers-pq-vault": {
-    "commit": "5ef1c16b94792180525cb0f5747b94c2cb10b882",
-    "leanFiles": 21,
-    "coreLines": 1303,
-    "proofLines": 202,
+    "commit": "e7b3580ff15c0a9455ac76f52e0f7c9e436b3045",
+    "leanFiles": 19,
+    "coreLines": 1239,
+    "proofLines": 140,
     "counts": {
       "sorry": 0,
       "admit": 0,
@@ -926,16 +922,12 @@
     "hits": [
       {
         "token": "set_option maxRecDepth 8192",
-        "file": "lean/Postbasis/Crypto/BufferShake.lean",
+        "file": "Postbasis/Crypto/BufferShake.lean",
         "line": 3
       }
     ],
     "notProven": [],
-    "statedCore": null,
-    "build": {
-      "ciBuildStepSeconds": 217,
-      "run": "https://github.com/kaylum54/lean-directory/actions/runs/47647574975"
-    }
+    "statedCore": null
   },
   "token-swap-lean": {
     "commit": "7249bfd344e532e4c4bca34b172120218733837c",

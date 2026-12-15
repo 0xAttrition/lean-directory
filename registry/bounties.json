@@ -193,6 +193,7 @@
       "reward_buy_tx": null,
       "burn_tx": null,
       "ci_build_seconds": 217,
+      "ci_build_run": "https://github.com/kaylum54/lean-directory/actions/runs/47647574975",
       "heavy_dependencies": [
         "lean-svm"
       ],

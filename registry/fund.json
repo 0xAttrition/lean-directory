@@ -2,10 +2,10 @@
   "mint": "63SErNtBMa4oM2P2QFFu62YTzuNQCtxwBufH5rLHpump",
   "feePda": "F7rSFefv75yrJhjH5bU27DTqVaKMNzCRwrgsw68cLnN9",
   "wallet": "9tcoiUim24CRXkuNNziNU8S9pF9oANA2uV5Xs1Lu1vQu",
-  "readAt": "2026-12-15T03:23:55.281Z",
-  "walletBalance": 182034828624,
+  "readAt": "2026-12-15T10:24:06.505Z",
+  "walletBalance": 182034810542,
   "totals": {
-    "feesIn": 234063477866,
+    "feesIn": 235659222660,
     "claimed": 212785524150,
     "spentOut": 1323806936,
     "boughtLdr": 29706495802,
@@ -829,6 +829,87 @@
       "failed": false,
       "kind": "fees-in",
       "lamports": 5335807799
+    },
+    {
+      "sig": "V68etnb8ahUQysC87jDSjwU8qNCbh8qHbpHfi6v5APSSnNYY31EquJSfbtiAUvqtMgWigTDFFeQc3rRQhBhf14h",
+      "time": "2026-12-15T03:33:00.000Z",
+      "failed": false,
+      "kind": "other",
+      "lamports": 0
+    },
+    {
+      "sig": "4KZBtJtU27VRpcZ1aqDFZ3YkaDRgf1URDf3xosPzQAWdfKDwsPmDQNWAttiVgcc5wud4SV9SEctjsauHK3pDB6zw",
+      "time": "2026-12-15T09:01:20.000Z",
+      "failed": false,
+      "kind": "payout",
+      "lamports": 10001,
+      "tokens": "592333795887",
+      "bounty": "b-030",
+      "payer": "FLBqDDGmgv3dsbGxepa7jp24jA1s7veURE69XAsVc7op"
+    },
+    {
+      "sig": "61j6rWa1WxMd3jGRXxynbNvXTS7RYsQBJLajVe9gz48Sw1QBsZ8csDQkUkHjoa7QqrDyoioq9hKV3BhK7M2babiF",
+      "time": "2026-12-15T09:03:19.000Z",
+      "failed": false,
+      "kind": "payout",
+      "lamports": 10001,
+      "tokens": "484842524646",
+      "bounty": "b-031",
+      "payer": "FLBqDDGmgv3dsbGxepa7jp24jA1s7veURE69XAsVc7op"
+    },
+    {
+      "sig": "58L4vdMThLUoeeUtZsszaGiU1UaVttz4fMVMNcMxLGs8Mqqrk6Bc8rGxKvXH9hZZb67kvGq6qoaUtHK6Pyjm2uME",
+      "time": "2026-12-15T09:04:59.000Z",
+      "failed": false,
+      "kind": "sponsor",
+      "lamports": 772350
+    },
+    {
+      "sig": "4Bd9mGCafRkdYTBntwfqLxhkDFjNpCZb1Fv4kkTwtDv6W94UM3ehZ7DwCtNNBKQzi2vpz9KUmcczcJ5dPqQctdia",
+      "time": "2026-12-15T09:05:00.000Z",
+      "failed": false,
+      "kind": "payout",
+      "lamports": 10001,
+      "tokens": "699809575776",
+      "bounty": "b-033",
+      "payer": "FLBqDDGmgv3dsbGxepa7jp24jA1s7veURE69XAsVc7op"
+    },
+    {
+      "sig": "3YEijjeTsb2EyXyyPceKafrdGdTT4B2UDicQr1T2ik1hvwExku6mFXV3hwQXD1ZohDE7GVdc4LN7fsPViBoyeUhh",
+      "time": "2026-12-15T09:05:02.000Z",
+      "failed": false,
+      "kind": "delegate_burn",
+      "lamports": 10000,
+      "tokens": "592333795887",
+      "bounty": "b-030",
+      "payer": "FLBqDDGmgv3dsbGxepa7jp24jA1s7veURE69XAsVc7op"
+    },
+    {
+      "sig": "2GK1w7R2UM6JqoyAwwMc4JNkVYoGsMNeaD97CeaGFihkgkBTeuacwo9DKeufacAZcDj8eP1VCjKXGeHX5a3M315M",
+      "time": "2026-12-15T09:05:04.000Z",
+      "failed": false,
+      "kind": "delegate_burn",
+      "lamports": 10000,
+      "tokens": "484842524646",
+      "bounty": "b-031",
+      "payer": "FLBqDDGmgv3dsbGxepa7jp24jA1s7veURE69XAsVc7op"
+    },
+    {
+      "sig": "491ypBX9iqqBbyrkutv3g9M2B761zh5WSSyZynwpfs4fv9rGfoBZ7pRvwxsgiKdZu9sn95QbVbGr1DZZ9ypP5msc",
+      "time": "2026-12-15T09:05:06.000Z",
+      "failed": false,
+      "kind": "delegate_burn",
+      "lamports": 10000,
+      "tokens": "699809575776",
+      "bounty": "b-033",
+      "payer": "FLBqDDGmgv3dsbGxepa7jp24jA1s7veURE69XAsVc7op"
+    },
+    {
+      "sig": "4FDa6hy7qrbCpFY4pwCrCCiQVJrnPSRwEeEsH7RJ7LrfMP7gijLoMpibFC7ofr47rjcPcxjQ6GFN9YKXFdAvPhgy",
+      "time": "2026-12-15T09:57:05.000Z",
+      "failed": false,
+      "kind": "fees-in",
+      "lamports": 1595744794
     }
   ]
 }
