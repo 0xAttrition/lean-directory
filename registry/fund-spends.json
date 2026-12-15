@@ -112,7 +112,7 @@
       "date": "2026-12-13",
       "kind": "out",
       "bounty": "b-rehearsal-2",
-      "what": "Funded the escrow deploy wallet G7duBZjkuiXjW867h92FsVzNvF4RgRzB71TXQbNGjY3E with 1.2 SOL for the bounty escrow program's mainnet deploy (VgcGtHzPR83hQ9Fq1BL3zDtq9M5SXoMEhhtBgnuTbRA); that wallet is still its upgrade authority. rehearsal (operational self-test).",
+      "what": "Funded the escrow deploy wallet G7duBZjkuiXjW867h92FsVzNvF4RgRzB71TXQbNGjY3E with 1.2 SOL for the bounty escrow program's mainnet deploy (VgcGtHzPR83hQ9Fq1BL3zDtq9M5SXoMEhhtBgnuTbRA); its upgrade authority, and the verifier's, moved to the fund wallet 9tcoiUim24CRXkuNNziNU8S9pF9oANA2uV5Xs1Lu1vQu on 13 Dec 2026 (ESCROW-MAINNET.md step 4; neither is final). rehearsal (operational self-test).",
       "receipt": null
     },
     {

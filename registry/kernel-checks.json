@@ -341,5 +341,55 @@
     ],
     "run": "https://github.com/kaylum54/lean-directory/actions/runs/48178331391",
     "scope": "These counts are for the fork's root package, which is mostly upstream lean-svm. The transfer-hook proofs in verification/ are a separate Lake project and were not built in this check."
+  },
+  "zaplabs-formal": {
+    "repo": "legend-2134/zaplabs-security",
+    "ref": "f85bde9c6d957c9f48fc6d811030455fe409bdfc",
+    "subdir": "formal",
+    "commit": "f85bde9c6d957c9f48fc6d811030455fe409bdfc",
+    "toolchain": "leanprover/lean4:v4.36.0",
+    "policy": 4,
+    "digest": "dae0f64b6f2a1df4f0638c89ba6632a31e1f892a6de92eef1da462249a7fc6a6",
+    "exempt": [],
+    "dependencies": [],
+    "checkedModules": 8,
+    "checkedAt": "2026-12-14T02:56:54.559Z",
+    "modules": 8,
+    "theorems": 392,
+    "named": 157,
+    "census": [
+      {
+        "axioms": [],
+        "theorems": 71
+      },
+      {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "theorems": 29
+      },
+      {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "theorems": 34
+      },
+      {
+        "axioms": [
+          "propext"
+        ],
+        "theorems": 23
+      }
+    ],
+    "ok": true,
+    "axioms": [
+      "propext",
+      "Quot.sound",
+      "Classical.choice"
+    ],
+    "run": "https://github.com/kaylum54/lean-directory/actions/runs/49201765358"
   }
 }

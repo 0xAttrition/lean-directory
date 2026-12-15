@@ -1363,5 +1363,131 @@
       "status": "indexed-external",
       "note": "Pinned to e5773aa (tag v0.2.1); lean-svm fork wali-hu/lean-svm d2b2680 (lsk's base 0b534f9 plus the BLS12-381 syscalls as opaque functions; no bv_decide), lsk 490190a. No sorry, native_decide or custom axiom in the package. Lean Directory's check under audit policy 4 (run 49093701076) counted 656 theorems in 27 default-build modules, none on non-standard axioms. Pool: P1 to P4 are proved on the model; P4 takes proof soundness and hash binding (A1, A2) as hypotheses. The refinement R is proved for the Lean deposit and withdraw handlers, so P1 to P4 hold for every history of successful handler runs from a fresh pool account, assuming the loader's account layout, the System Transfer spec and a verifier routine that meets A3. For the deployed Groth16 routine only the frame half of A3 is proved; its answer is tested. Entrypoint routing is proved. The compiled pool.so is not proved to refine its source. Vault: V1 to V3 are proved on its Lean handlers; its bytecode refinement (Spec.Auto.vault_refines, against lsk's sBPF model, which is tested against Agave and not proven, and covering only runs that finish) is in the Proof library, which lake build does not build and Lean Directory did not check. The Groth16 circuit and the curve-syscall model are tested, not proven. Demo trusted setup: anyone can forge withdrawal proofs. docs/DEVNET.md deploys both programs to devnet, upgradeable; no address is recorded at this commit. No third-party audit."
     }
+  },
+  {
+    "slug": "zaplabs-formal",
+    "packageName": "legend-2134/zaplabs-security",
+    "version": "f85bde9c6d957c9f48fc6d811030455fe409bdfc",
+    "tier": "ecosystem",
+    "category": "vault",
+    "summary": "Lean 4 models of the ZapLabs Solana programs around Meteora DLMM: the vault's SOL settlement split and caller rules, its config timelock, crank and swap-ingress price-floor arithmetic. About models of the Rust source, not the bytecode.",
+    "license": "MIT",
+    "repository": {
+      "url": "https://github.com/legend-2134/zaplabs-security",
+      "owner": "legend-2134",
+      "repo": "zaplabs-security",
+      "defaultBranch": "main"
+    },
+    "github": {
+      "stars": 0,
+      "language": "Lean",
+      "pushedAt": "2026-12-12T19:55:35Z",
+      "indexedAt": "2026-12-14T00:00:00Z"
+    },
+    "lean": {
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "rootModule": "ZapLabs",
+      "requiresMathlib": false
+    },
+    "solana": {
+      "programs": [
+        "Meteora DLMM",
+        "System",
+        "SPL-Token"
+      ],
+      "useCase": "Check or reuse integer-exact Lean models of a live vault: how settled SOL splits between owner and treasury, who may call settlement, and the swap-ingress price floor. Pure arithmetic is differentially tested against the Rust."
+    },
+    "install": {
+      "cli": "git clone https://github.com/legend-2134/zaplabs-security.git && cd zaplabs-security && git checkout f85bde9c6d957c9f48fc6d811030455fe409bdfc && cd formal && lake build",
+      "lakeRequire": "[[require]]\nname = \"zaplabs-formal\"\ngit = \"https://github.com/legend-2134/zaplabs-security\"\nsubDir = \"formal\"\nrev = \"f85bde9c6d957c9f48fc6d811030455fe409bdfc\""
+    },
+    "verification": {
+      "status": "indexed-external",
+      "note": "Pinned to f85bde9; the Lean package is formal/ (MIT, core Lean, no dependencies). Its theorems are about hand-written models of the Rust source of three deployed programs and one staged one; account ownership, PDA derivation and CPIs are assumed, not proved, except that the staged autonomous-LP model also covers its account binding and the Meteora CPIs it builds. The pure arithmetic is differentially tested against the Rust (the author's run). Lean Directory's check (run 49201765358) counted 392 theorems in 8 modules, none on non-standard axioms. This listing makes no claim about any deployed program. formal/bytecode-proofs in the same repository is AGPL-3.0 and not part of this listing. No third-party audit."
+    }
+  },
+  {
+    "slug": "offcurve",
+    "packageName": "augustesirois/offcurve",
+    "version": "f3ee2b73fa8a618ef79af5c2402931d473818509",
+    "tier": "ecosystem",
+    "category": "defi",
+    "summary": "OTC desk for Solana tokens, written in Lean 4 and compiled to sBPF with lean-svm. Proved on its model for every run: tokens and SOL conserved, offers stay backed, takes pay fairly, fee at most 1%, only the seller can cancel.",
+    "license": "MIT",
+    "repository": {
+      "url": "https://github.com/augustesirois/offcurve",
+      "owner": "augustesirois",
+      "repo": "offcurve",
+      "defaultBranch": "main"
+    },
+    "github": {
+      "stars": 0,
+      "language": "Lean",
+      "pushedAt": "2026-12-14T07:29:35Z",
+      "indexedAt": "2026-12-14T00:00:00Z"
+    },
+    "lean": {
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "rootModule": "Otc",
+      "requiresMathlib": false
+    },
+    "solana": {
+      "programs": [
+        "System",
+        "SPL-Token",
+        "Token-2022"
+      ],
+      "useCase": "Sell tokens at a fixed SOL price without touching a pool, or use it as a worked example of a lean-svm program whose handlers are tied to a proven model."
+    },
+    "install": {
+      "cli": "git clone https://github.com/augustesirois/offcurve.git && cd offcurve && git checkout f3ee2b73fa8a618ef79af5c2402931d473818509 && lake build",
+      "lakeRequire": "[[require]]\nname = \"otc\"\ngit = \"https://github.com/augustesirois/offcurve\"\nrev = \"f3ee2b73fa8a618ef79af5c2402931d473818509\""
+    },
+    "verification": {
+      "status": "indexed-external",
+      "note": "Pinned to f3ee2b7; lean-svm 0b534f9, lean-solana-kit v0.2.0 (490190a). No sorry, native_decide or custom axiom in the package. Lean Directory's check (run 49291086627) did not pass, because 62 lemmas inside lean-svm 0b534f9 are proved with bv_decide's native mode; all 239 named offcurve theorems rest only on propext, Quot.sound and Classical.choice, so there is no kernel-check record. The invariants are proved on a Lean model of the desk for every run from an empty start. In lean-svm's semantics, a successful take or cancel instruction is proved to move exactly what the model moves, assuming the runtime's account layout and the specs of TransferChecked, CloseAccount and System Transfer; sweep is proved whole. make, that a cancel always succeeds on chain, the mint checks and the compiled bytes are tested in LiteSVM, not proved. Mainnet program AAhcfd2SvzhgF3TTA6t9UrtBffKgD2aLmBVn9JK3r9a9: on 14 Dec its 13,656-byte ELF hashed to the README's value; it is upgradeable by one key. No third-party audit."
+    }
+  },
+  {
+    "slug": "ratum",
+    "packageName": "JoeStrangeQ/ratum",
+    "version": "20fd84705d6d74fd1fd4e61af5c041f4e9183a0d",
+    "tier": "ecosystem",
+    "category": "vault",
+    "summary": "Minimal SPL Token vault in Lean 4, compiled to sBPF v3 with lean-svm: init and withdraw with an optional slot timelock. A successful handler is proved to have passed its signer, owner, PDA and timelock checks. Immutable on mainnet.",
+    "license": "Apache-2.0",
+    "repository": {
+      "url": "https://github.com/JoeStrangeQ/ratum",
+      "owner": "JoeStrangeQ",
+      "repo": "ratum",
+      "defaultBranch": "main"
+    },
+    "github": {
+      "stars": 0,
+      "language": "Lean",
+      "pushedAt": "2026-12-14T07:58:00Z",
+      "indexedAt": "2026-12-14T00:00:00Z"
+    },
+    "lean": {
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "rootModule": "Ratum",
+      "requiresMathlib": false
+    },
+    "solana": {
+      "programs": [
+        "SPL-Token",
+        "System",
+        "sBPF"
+      ],
+      "useCase": "Study or reuse a two-instruction SPL Token vault whose Lean handlers carry proofs of their authorization, timelock and PDA checks, deployed immutable on mainnet."
+    },
+    "install": {
+      "cli": "git clone https://github.com/JoeStrangeQ/ratum.git && cd ratum && git checkout 20fd84705d6d74fd1fd4e61af5c041f4e9183a0d && lake build",
+      "lakeRequire": "[[require]]\nname = \"ratum\"\ngit = \"https://github.com/JoeStrangeQ/ratum\"\nrev = \"20fd84705d6d74fd1fd4e61af5c041f4e9183a0d\""
+    },
+    "verification": {
+      "status": "indexed-external",
+      "note": "Pinned to 20fd847; lean-svm 2d2d362. Seven public theorems in Ratum/Proofs.lean about the Lean handlers in lean-svm's semantics: the entrypoint dispatches only Init or Withdraw; a successful Withdraw had the SPL Token program, a valid vault, the vault authority's signature, an elapsed timelock, 0 < amount <= balance, the vault's own token account, a different destination and a canonical PDA, and ends in a Token Transfer CPI; a successful Init had a signer, an uninitialized canonical PDA and a vault token account with no delegate or close authority. A vault locked until slot u64::MAX cannot be withdrawn. What the token program does with the CPI is trusted. Lean Directory's check (run 49348273882) found no non-standard axioms in 99 theorems but stopped on four [init] declarations in lean-svm 2d2d362, so there is no kernel-check record. The --certify build and the LiteSVM and fuzz tests are the author's runs. Mainnet program raTm2F2agsf3k66D9daJbbF65LcdYvopt166dasnWGe: on 14 Dec it had no upgrade authority and its 9,880-byte ELF hashed to the value in the README. No third-party audit."
+    }
   }
 ]

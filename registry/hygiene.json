@@ -1133,5 +1133,157 @@
       "ciBuildStepSeconds": 237,
       "run": "https://github.com/kaylum54/lean-directory/actions/runs/48178331391"
     }
+  },
+  "zaplabs-formal": {
+    "commit": "f85bde9c6d957c9f48fc6d811030455fe409bdfc",
+    "leanFiles": 52,
+    "coreLines": 2421,
+    "proofLines": 13819,
+    "counts": {
+      "sorry": 0,
+      "admit": 0,
+      "native_decide": 0,
+      "bv_decide": 0,
+      "decide +kernel": 1424,
+      "ofReduceBool": 0,
+      "trustCompiler": 0,
+      "set_option maxHeartbeats": 0,
+      "set_option maxRecDepth": 0
+    },
+    "maxHeartbeats": [],
+    "maxRecDepth": [],
+    "hits": [
+      {
+        "token": "decide +kernel",
+        "file": "bytecode-proofs/BytecodeProofs/EndToEnd.lean",
+        "line": 134
+      },
+      {
+        "token": "decide +kernel",
+        "file": "bytecode-proofs/BytecodeProofs/Run.lean",
+        "line": 299
+      },
+      {
+        "token": "decide +kernel",
+        "file": "bytecode-proofs/BytecodeProofs/Run.lean",
+        "line": 308
+      },
+      {
+        "token": "decide +kernel",
+        "file": "bytecode-proofs/BytecodeProofs/Run.lean",
+        "line": 317
+      },
+      {
+        "token": "decide +kernel",
+        "file": "bytecode-proofs/BytecodeProofs/Step.lean",
+        "line": 138
+      },
+      {
+        "token": "decide +kernel",
+        "file": "bytecode-proofs/BytecodeProofs/Step.lean",
+        "line": 147
+      },
+      {
+        "token": "decide +kernel",
+        "file": "bytecode-proofs/BytecodeProofs/Store.lean",
+        "line": 345
+      },
+      {
+        "token": "decide +kernel",
+        "file": "bytecode-proofs/BytecodeProofs/Store.lean",
+        "line": 354
+      },
+      {
+        "token": "decide +kernel",
+        "file": "bytecode-proofs/BytecodeProofs/Store.lean",
+        "line": 370
+      },
+      {
+        "token": "decide +kernel",
+        "file": "bytecode-proofs/BytecodeProofs/U128.lean",
+        "line": 138
+      },
+      {
+        "token": "decide +kernel",
+        "file": "bytecode-proofs/BytecodeProofs/Zappol01/Code.lean",
+        "line": 17
+      },
+      {
+        "token": "decide +kernel",
+        "file": "bytecode-proofs/BytecodeProofs/Zappol01/Code.lean",
+        "line": 19
+      },
+      {
+        "token": "decide +kernel",
+        "file": "bytecode-proofs/BytecodeProofs/Zappol01/Code.lean",
+        "line": 21
+      },
+      {
+        "token": "decide +kernel",
+        "file": "bytecode-proofs/BytecodeProofs/Zappol01/Code.lean",
+        "line": 23
+      },
+      {
+        "token": "decide +kernel",
+        "file": "bytecode-proofs/BytecodeProofs/Zappol01/Code.lean",
+        "line": 25
+      },
+      {
+        "token": "decide +kernel",
+        "file": "bytecode-proofs/BytecodeProofs/Zappol01/Code.lean",
+        "line": 27
+      },
+      {
+        "token": "decide +kernel",
+        "file": "bytecode-proofs/BytecodeProofs/Zappol01/Code.lean",
+        "line": 29
+      },
+      {
+        "token": "decide +kernel",
+        "file": "bytecode-proofs/BytecodeProofs/Zappol01/Code.lean",
+        "line": 31
+      },
+      {
+        "token": "decide +kernel",
+        "file": "bytecode-proofs/BytecodeProofs/Zappol01/Code.lean",
+        "line": 33
+      },
+      {
+        "token": "decide +kernel",
+        "file": "bytecode-proofs/BytecodeProofs/Zappol01/Code.lean",
+        "line": 35
+      },
+      {
+        "token": "decide +kernel",
+        "file": "bytecode-proofs/BytecodeProofs/Zappol01/Code.lean",
+        "line": 37
+      },
+      {
+        "token": "decide +kernel",
+        "file": "bytecode-proofs/BytecodeProofs/Zappol01/Code.lean",
+        "line": 39
+      },
+      {
+        "token": "decide +kernel",
+        "file": "bytecode-proofs/BytecodeProofs/Zappol01/Code.lean",
+        "line": 41
+      },
+      {
+        "token": "decide +kernel",
+        "file": "bytecode-proofs/BytecodeProofs/Zappol01/Code.lean",
+        "line": 43
+      },
+      {
+        "token": "decide +kernel",
+        "file": "bytecode-proofs/BytecodeProofs/Zappol01/Code.lean",
+        "line": 45
+      }
+    ],
+    "notProven": [],
+    "statedCore": null,
+    "build": {
+      "ciBuildStepSeconds": 24,
+      "run": "https://github.com/kaylum54/lean-directory/actions/runs/49201765358"
+    }
   }
 }

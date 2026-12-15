@@ -4,13 +4,13 @@
   "origin": "https://lean.directory",
   "tagline": "Every Lean tool for Solana, one API.",
   "altTagline": "The permissionless API for Lean on Solana.",
-  "generatedAt": "2026-12-13T11:07:12.591Z",
+  "generatedAt": "2026-12-14T21:11:49.650Z",
   "toolchain": "leanprover/lean4:v4.36.0",
-  "registrySha256": "38e56c28dd222b664ea210a8b280007cb3eb943898e1faa2e04f75a9db937169",
+  "registrySha256": "8c4f1c67abbe1986705231b1114ffd01c4ade052f850bae670f618dafb106437",
   "stats": {
-    "totalTools": 41,
+    "totalTools": 44,
     "coreTools": 8,
-    "ecosystemTools": 33,
+    "ecosystemTools": 36,
     "communityTools": 0,
     "totalLeanFiles": 44,
     "totalTheorems": 241,
@@ -129,11 +129,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-13T11:02:09.020Z",
+        "verifiedAt": "2026-12-14T19:46:19.536Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 670,
-        "axiomAuditMs": 1455,
+        "lakeBuildMs": 388,
+        "axiomAuditMs": 3853,
         "leanFileCount": 8,
         "theoremCount": 46,
         "checkedTheoremCount": 46,
@@ -358,11 +358,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-13T11:03:25.277Z",
+        "verifiedAt": "2026-12-14T19:58:54.085Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 366,
-        "axiomAuditMs": 949,
+        "lakeBuildMs": 789,
+        "axiomAuditMs": 10157,
         "leanFileCount": 5,
         "theoremCount": 25,
         "checkedTheoremCount": 25,
@@ -537,11 +537,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-13T11:04:03.670Z",
+        "verifiedAt": "2026-12-14T21:03:33.153Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 336,
-        "axiomAuditMs": 1275,
+        "lakeBuildMs": 1240,
+        "axiomAuditMs": 1234,
         "leanFileCount": 6,
         "theoremCount": 50,
         "checkedTheoremCount": 50,
@@ -775,11 +775,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-13T11:05:11.406Z",
+        "verifiedAt": "2026-12-14T21:05:30.465Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 501,
-        "axiomAuditMs": 2170,
+        "lakeBuildMs": 356,
+        "axiomAuditMs": 1476,
         "leanFileCount": 6,
         "theoremCount": 37,
         "checkedTheoremCount": 37,
@@ -974,11 +974,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-13T11:05:34.271Z",
+        "verifiedAt": "2026-12-14T21:06:35.967Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 242,
-        "axiomAuditMs": 840,
+        "lakeBuildMs": 288,
+        "axiomAuditMs": 1275,
         "leanFileCount": 3,
         "theoremCount": 11,
         "checkedTheoremCount": 11,
@@ -1132,11 +1132,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-13T11:05:52.442Z",
+        "verifiedAt": "2026-12-14T21:08:04.688Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 329,
-        "axiomAuditMs": 1061,
+        "lakeBuildMs": 371,
+        "axiomAuditMs": 1349,
         "leanFileCount": 6,
         "theoremCount": 17,
         "checkedTheoremCount": 17,
@@ -1315,11 +1315,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-13T11:06:53.837Z",
+        "verifiedAt": "2026-12-14T21:09:10.972Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 218,
-        "axiomAuditMs": 771,
+        "lakeBuildMs": 333,
+        "axiomAuditMs": 1749,
         "leanFileCount": 4,
         "theoremCount": 24,
         "checkedTheoremCount": 24,
@@ -1497,11 +1497,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-13T11:07:12.035Z",
+        "verifiedAt": "2026-12-14T21:11:48.878Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 329,
-        "axiomAuditMs": 2110,
+        "lakeBuildMs": 378,
+        "axiomAuditMs": 1864,
         "leanFileCount": 6,
         "theoremCount": 31,
         "checkedTheoremCount": 31,
@@ -4649,6 +4649,364 @@
             "theorems": 16
           }
         ]
+      }
+    },
+    {
+      "slug": "zaplabs-formal",
+      "packageName": "legend-2134/zaplabs-security",
+      "version": "f85bde9c6d957c9f48fc6d811030455fe409bdfc",
+      "tier": "ecosystem",
+      "category": "vault",
+      "summary": "Lean 4 models of the ZapLabs Solana programs around Meteora DLMM: the vault's SOL settlement split and caller rules, its config timelock, crank and swap-ingress price-floor arithmetic. About models of the Rust source, not the bytecode.",
+      "license": "MIT",
+      "repository": {
+        "url": "https://github.com/legend-2134/zaplabs-security",
+        "owner": "legend-2134",
+        "repo": "zaplabs-security",
+        "defaultBranch": "main"
+      },
+      "github": {
+        "stars": 0,
+        "language": "Lean",
+        "pushedAt": "2026-12-12T19:55:35Z",
+        "indexedAt": "2026-12-14T00:00:00Z"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "rootModule": "ZapLabs",
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "Meteora DLMM",
+          "System",
+          "SPL-Token"
+        ],
+        "useCase": "Check or reuse integer-exact Lean models of a live vault: how settled SOL splits between owner and treasury, who may call settlement, and the swap-ingress price floor. Pure arithmetic is differentially tested against the Rust."
+      },
+      "install": {
+        "cli": "git clone https://github.com/legend-2134/zaplabs-security.git && cd zaplabs-security && git checkout f85bde9c6d957c9f48fc6d811030455fe409bdfc && cd formal && lake build",
+        "lakeRequire": "[[require]]\nname = \"zaplabs-formal\"\ngit = \"https://github.com/legend-2134/zaplabs-security\"\nsubDir = \"formal\"\nrev = \"f85bde9c6d957c9f48fc6d811030455fe409bdfc\""
+      },
+      "verification": {
+        "status": "indexed-external",
+        "note": "Pinned to f85bde9; the Lean package is formal/ (MIT, core Lean, no dependencies). Its theorems are about hand-written models of the Rust source of three deployed programs and one staged one; account ownership, PDA derivation and CPIs are assumed, not proved, except that the staged autonomous-LP model also covers its account binding and the Meteora CPIs it builds. The pure arithmetic is differentially tested against the Rust (the author's run). Lean Directory's check (run 49201765358) counted 392 theorems in 8 modules, none on non-standard axioms. This listing makes no claim about any deployed program. formal/bytecode-proofs in the same repository is AGPL-3.0 and not part of this listing. No third-party audit."
+      },
+      "kernelCheck": {
+        "repo": "legend-2134/zaplabs-security",
+        "ref": "f85bde9c6d957c9f48fc6d811030455fe409bdfc",
+        "subdir": "formal",
+        "commit": "f85bde9c6d957c9f48fc6d811030455fe409bdfc",
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "policy": 4,
+        "digest": "dae0f64b6f2a1df4f0638c89ba6632a31e1f892a6de92eef1da462249a7fc6a6",
+        "exempt": [],
+        "dependencies": [],
+        "checkedModules": 8,
+        "checkedAt": "2026-12-14T02:56:54.559Z",
+        "modules": 8,
+        "theorems": 392,
+        "named": 157,
+        "census": [
+          {
+            "axioms": [],
+            "theorems": 71
+          },
+          {
+            "axioms": [
+              "Classical.choice",
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 29
+          },
+          {
+            "axioms": [
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 34
+          },
+          {
+            "axioms": [
+              "propext"
+            ],
+            "theorems": 23
+          }
+        ],
+        "ok": true,
+        "axioms": [
+          "propext",
+          "Quot.sound",
+          "Classical.choice"
+        ],
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/49201765358"
+      },
+      "hygiene": {
+        "rule": "Every .lean file at the scanned commit is read, build output excluded. A code line is a line that is not blank once comments are removed. It counts as proof when its file is under a Verify/, Proof/ or Proofs/ folder, when its file declares only theorems, lemmas and examples, or when it belongs to a theorem, lemma or example (from that keyword to the next declaration). Every other code line counts as core.",
+        "commit": "f85bde9c6d957c9f48fc6d811030455fe409bdfc",
+        "leanFiles": 52,
+        "coreLines": 2421,
+        "proofLines": 13819,
+        "counts": {
+          "sorry": 0,
+          "admit": 0,
+          "native_decide": 0,
+          "bv_decide": 0,
+          "decide +kernel": 1424,
+          "ofReduceBool": 0,
+          "trustCompiler": 0,
+          "set_option maxHeartbeats": 0,
+          "set_option maxRecDepth": 0
+        },
+        "maxHeartbeats": [],
+        "maxRecDepth": [],
+        "hits": [
+          {
+            "token": "decide +kernel",
+            "file": "bytecode-proofs/BytecodeProofs/EndToEnd.lean",
+            "line": 134
+          },
+          {
+            "token": "decide +kernel",
+            "file": "bytecode-proofs/BytecodeProofs/Run.lean",
+            "line": 299
+          },
+          {
+            "token": "decide +kernel",
+            "file": "bytecode-proofs/BytecodeProofs/Run.lean",
+            "line": 308
+          },
+          {
+            "token": "decide +kernel",
+            "file": "bytecode-proofs/BytecodeProofs/Run.lean",
+            "line": 317
+          },
+          {
+            "token": "decide +kernel",
+            "file": "bytecode-proofs/BytecodeProofs/Step.lean",
+            "line": 138
+          },
+          {
+            "token": "decide +kernel",
+            "file": "bytecode-proofs/BytecodeProofs/Step.lean",
+            "line": 147
+          },
+          {
+            "token": "decide +kernel",
+            "file": "bytecode-proofs/BytecodeProofs/Store.lean",
+            "line": 345
+          },
+          {
+            "token": "decide +kernel",
+            "file": "bytecode-proofs/BytecodeProofs/Store.lean",
+            "line": 354
+          },
+          {
+            "token": "decide +kernel",
+            "file": "bytecode-proofs/BytecodeProofs/Store.lean",
+            "line": 370
+          },
+          {
+            "token": "decide +kernel",
+            "file": "bytecode-proofs/BytecodeProofs/U128.lean",
+            "line": 138
+          },
+          {
+            "token": "decide +kernel",
+            "file": "bytecode-proofs/BytecodeProofs/Zappol01/Code.lean",
+            "line": 17
+          },
+          {
+            "token": "decide +kernel",
+            "file": "bytecode-proofs/BytecodeProofs/Zappol01/Code.lean",
+            "line": 19
+          },
+          {
+            "token": "decide +kernel",
+            "file": "bytecode-proofs/BytecodeProofs/Zappol01/Code.lean",
+            "line": 21
+          },
+          {
+            "token": "decide +kernel",
+            "file": "bytecode-proofs/BytecodeProofs/Zappol01/Code.lean",
+            "line": 23
+          },
+          {
+            "token": "decide +kernel",
+            "file": "bytecode-proofs/BytecodeProofs/Zappol01/Code.lean",
+            "line": 25
+          },
+          {
+            "token": "decide +kernel",
+            "file": "bytecode-proofs/BytecodeProofs/Zappol01/Code.lean",
+            "line": 27
+          },
+          {
+            "token": "decide +kernel",
+            "file": "bytecode-proofs/BytecodeProofs/Zappol01/Code.lean",
+            "line": 29
+          },
+          {
+            "token": "decide +kernel",
+            "file": "bytecode-proofs/BytecodeProofs/Zappol01/Code.lean",
+            "line": 31
+          },
+          {
+            "token": "decide +kernel",
+            "file": "bytecode-proofs/BytecodeProofs/Zappol01/Code.lean",
+            "line": 33
+          },
+          {
+            "token": "decide +kernel",
+            "file": "bytecode-proofs/BytecodeProofs/Zappol01/Code.lean",
+            "line": 35
+          },
+          {
+            "token": "decide +kernel",
+            "file": "bytecode-proofs/BytecodeProofs/Zappol01/Code.lean",
+            "line": 37
+          },
+          {
+            "token": "decide +kernel",
+            "file": "bytecode-proofs/BytecodeProofs/Zappol01/Code.lean",
+            "line": 39
+          },
+          {
+            "token": "decide +kernel",
+            "file": "bytecode-proofs/BytecodeProofs/Zappol01/Code.lean",
+            "line": 41
+          },
+          {
+            "token": "decide +kernel",
+            "file": "bytecode-proofs/BytecodeProofs/Zappol01/Code.lean",
+            "line": 43
+          },
+          {
+            "token": "decide +kernel",
+            "file": "bytecode-proofs/BytecodeProofs/Zappol01/Code.lean",
+            "line": 45
+          }
+        ],
+        "notProven": [],
+        "statedCore": null,
+        "build": {
+          "slowestFile": "not measured",
+          "lakeBuild": "not measured",
+          "ciBuildStepSeconds": 24,
+          "run": "https://github.com/kaylum54/lean-directory/actions/runs/49201765358"
+        },
+        "axiomCensus": [
+          {
+            "axioms": [],
+            "theorems": 71
+          },
+          {
+            "axioms": [
+              "Classical.choice",
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 29
+          },
+          {
+            "axioms": [
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 34
+          },
+          {
+            "axioms": [
+              "propext"
+            ],
+            "theorems": 23
+          }
+        ]
+      }
+    },
+    {
+      "slug": "offcurve",
+      "packageName": "augustesirois/offcurve",
+      "version": "f3ee2b73fa8a618ef79af5c2402931d473818509",
+      "tier": "ecosystem",
+      "category": "defi",
+      "summary": "OTC desk for Solana tokens, written in Lean 4 and compiled to sBPF with lean-svm. Proved on its model for every run: tokens and SOL conserved, offers stay backed, takes pay fairly, fee at most 1%, only the seller can cancel.",
+      "license": "MIT",
+      "repository": {
+        "url": "https://github.com/augustesirois/offcurve",
+        "owner": "augustesirois",
+        "repo": "offcurve",
+        "defaultBranch": "main"
+      },
+      "github": {
+        "stars": 0,
+        "language": "Lean",
+        "pushedAt": "2026-12-14T07:29:35Z",
+        "indexedAt": "2026-12-14T00:00:00Z"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "rootModule": "Otc",
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "System",
+          "SPL-Token",
+          "Token-2022"
+        ],
+        "useCase": "Sell tokens at a fixed SOL price without touching a pool, or use it as a worked example of a lean-svm program whose handlers are tied to a proven model."
+      },
+      "install": {
+        "cli": "git clone https://github.com/augustesirois/offcurve.git && cd offcurve && git checkout f3ee2b73fa8a618ef79af5c2402931d473818509 && lake build",
+        "lakeRequire": "[[require]]\nname = \"otc\"\ngit = \"https://github.com/augustesirois/offcurve\"\nrev = \"f3ee2b73fa8a618ef79af5c2402931d473818509\""
+      },
+      "verification": {
+        "status": "indexed-external",
+        "note": "Pinned to f3ee2b7; lean-svm 0b534f9, lean-solana-kit v0.2.0 (490190a). No sorry, native_decide or custom axiom in the package. Lean Directory's check (run 49291086627) did not pass, because 62 lemmas inside lean-svm 0b534f9 are proved with bv_decide's native mode; all 239 named offcurve theorems rest only on propext, Quot.sound and Classical.choice, so there is no kernel-check record. The invariants are proved on a Lean model of the desk for every run from an empty start. In lean-svm's semantics, a successful take or cancel instruction is proved to move exactly what the model moves, assuming the runtime's account layout and the specs of TransferChecked, CloseAccount and System Transfer; sweep is proved whole. make, that a cancel always succeeds on chain, the mint checks and the compiled bytes are tested in LiteSVM, not proved. Mainnet program AAhcfd2SvzhgF3TTA6t9UrtBffKgD2aLmBVn9JK3r9a9: on 14 Dec its 13,656-byte ELF hashed to the README's value; it is upgradeable by one key. No third-party audit."
+      }
+    },
+    {
+      "slug": "ratum",
+      "packageName": "JoeStrangeQ/ratum",
+      "version": "20fd84705d6d74fd1fd4e61af5c041f4e9183a0d",
+      "tier": "ecosystem",
+      "category": "vault",
+      "summary": "Minimal SPL Token vault in Lean 4, compiled to sBPF v3 with lean-svm: init and withdraw with an optional slot timelock. A successful handler is proved to have passed its signer, owner, PDA and timelock checks. Immutable on mainnet.",
+      "license": "Apache-2.0",
+      "repository": {
+        "url": "https://github.com/JoeStrangeQ/ratum",
+        "owner": "JoeStrangeQ",
+        "repo": "ratum",
+        "defaultBranch": "main"
+      },
+      "github": {
+        "stars": 0,
+        "language": "Lean",
+        "pushedAt": "2026-12-14T07:58:00Z",
+        "indexedAt": "2026-12-14T00:00:00Z"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "rootModule": "Ratum",
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "SPL-Token",
+          "System",
+          "sBPF"
+        ],
+        "useCase": "Study or reuse a two-instruction SPL Token vault whose Lean handlers carry proofs of their authorization, timelock and PDA checks, deployed immutable on mainnet."
+      },
+      "install": {
+        "cli": "git clone https://github.com/JoeStrangeQ/ratum.git && cd ratum && git checkout 20fd84705d6d74fd1fd4e61af5c041f4e9183a0d && lake build",
+        "lakeRequire": "[[require]]\nname = \"ratum\"\ngit = \"https://github.com/JoeStrangeQ/ratum\"\nrev = \"20fd84705d6d74fd1fd4e61af5c041f4e9183a0d\""
+      },
+      "verification": {
+        "status": "indexed-external",
+        "note": "Pinned to 20fd847; lean-svm 2d2d362. Seven public theorems in Ratum/Proofs.lean about the Lean handlers in lean-svm's semantics: the entrypoint dispatches only Init or Withdraw; a successful Withdraw had the SPL Token program, a valid vault, the vault authority's signature, an elapsed timelock, 0 < amount <= balance, the vault's own token account, a different destination and a canonical PDA, and ends in a Token Transfer CPI; a successful Init had a signer, an uninitialized canonical PDA and a vault token account with no delegate or close authority. A vault locked until slot u64::MAX cannot be withdrawn. What the token program does with the CPI is trusted. Lean Directory's check (run 49348273882) found no non-standard axioms in 99 theorems but stopped on four [init] declarations in lean-svm 2d2d362, so there is no kernel-check record. The --certify build and the LiteSVM and fuzz tests are the author's runs. Mainnet program raTm2F2agsf3k66D9daJbbF65LcdYvopt166dasnWGe: on 14 Dec it had no upgrade authority and its 9,880-byte ELF hashed to the value in the README. No third-party audit."
       }
     }
   ]

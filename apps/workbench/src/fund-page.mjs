@@ -32,7 +32,7 @@ const TOTALS = [
   ['otherIn', 'Other SOL received'],
 ];
 const KINDS = { 'fees-in': 'Fees accrued', claim: 'Claimed', buy: '$LDR buy', sell: '$LDR sell', lock: '$LDR locked', escrow: '$LDR escrowed', out: 'Spend', dust: 'Dust', 'in-other': 'Other in', other: 'Other', failed: 'Failed',
-  bounty_account: 'Bounty account opened', reward_buy: 'Bounty reward bought', payout: 'Bounty paid (x402)', burn_account: 'Burn account opened', burn: '$LDR burned', burn_reserve: 'Burn reserve set aside', delegate_burn: '$LDR burned by the payout key',
+  bounty_account: 'Bounty account opened', reward_buy: 'Bounty reward bought', payout: 'Bounty paid', escrow_open: 'Bounty reward escrowed', escrow_withdraw: 'Escrowed reward returned', burn_account: 'Burn account opened', burn: '$LDR burned', burn_reserve: 'Burn reserve set aside', delegate_burn: '$LDR burned by the payout key',
   claim_and_out: 'Claimed, with money out', 'in-ldr': '$LDR received', sponsor: 'Payout sponsor spend' };
 const newestFirst = (rows) => [...rows].sort((a, b) => b.time.localeCompare(a.time));
 

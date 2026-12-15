@@ -229,3 +229,49 @@ test("the 12 Dec shape: open with its burn reserve, and the payout key's burn, a
   assert.equal(totals([open, burn]).spentOut, 2 * RENT + 5000, "the open's rent and fee are spent; the delegate burn's fee is the sponsor's");
   assert.equal(totals([open, burn]).boughtLdr, 0);
 });
+
+test("escrowed bounties: open, release (ldr_release_v1, read by signature) and withdraw are their own rows", async () => {
+  const { escrowAccounts } = await import("../fund-ledger.mjs");
+  const P = "CqsqZ8nzTPdYNM3JEdmkFX52HUkco7mqnSxmx5qxzmg6";
+  const E = Object.keys(escrowAccounts(["b-001"], P))[0];
+  assert.deepEqual(Object.values(escrowAccounts(["b-001"], P)), ["b-001"]);
+  const f = { ...FUND, escrowProgram: P, escrows: escrowAccounts(["b-001"], P) };
+  const KEEPER = "Keeper111111", VAULT = "Vault1111111", SOLVER_ATA = "SolverAta111", WALLET_ATA = "WalletAta111";
+  const bal = (i, amount, owner) => ({ accountIndex: i, owner, mint: FUND.mint, uiTokenAmount: { amount } });
+  const T = (keys, pre, post, preTokenBalances, postTokenBalances, logs) => { const t = tx(keys, pre, post, logs); Object.assign(t.meta, { preTokenBalances, postTokenBalances }); return t; };
+  const b64 = (b) => Buffer.from(b).toString("base64");
+  const u64 = (n) => { const b = Buffer.alloc(8); b.writeBigUInt64LE(BigInt(n)); return b; };
+  const k32 = (c) => Buffer.alloc(32, c);
+  const { decodeBase58 } = await import("../../packages/mint-proof/src/index.mjs");
+  const event = (tag, fields) => `Program data: ${[b64(tag), ...fields.map(b64)].join(" ")}`;
+  const release = (amount) => event("ldr_release_v1", [decodeBase58(E), Buffer.from("b-001".padEnd(32, "\0")), k32(1), k32(2), k32(3), Buffer.alloc(96), decodeBase58(FUND.mint), u64(amount), u64(0), u64(9)]);
+  const frame = (lines, prog = P) => [`Program ${prog} invoke [1]`, ...lines, `Program ${prog} success`];
+  const relTx = (logs, vaultAfter = "0") => T([KEEPER, E, VAULT, SOLVER_ATA], [5e7, 3e6, 2e6, 2e6], [5e7 - 7000, 3e6, 2e6, 2e6],
+    [bal(2, "500", E), bal(3, "0", "Solver")], [bal(2, vaultAfter, E), bal(3, String(500 - Number(vaultAfter)), "Solver")], logs);
+
+  const paid = classify(relTx(frame([release(500)])), f);
+  assert.equal(paid.kind, "payout");
+  assert.equal(paid.bounty, "b-001");
+  assert.equal(paid.tokens, "500");
+  assert.equal(paid.lamports, 7000);
+  assert.equal(paid.payer, KEEPER);
+  assert.equal(paid.proofHash, "03".repeat(32));
+  assert.equal(paid.escrow, E);
+  // The event must come from the escrow program's own frame and agree with the vault's own balance change.
+  assert.notEqual(classify(relTx(frame([release(500)], "Other1111111")), f).kind, "payout");
+  assert.notEqual(classify(relTx(frame([release(400)])), f).kind, "payout");
+
+  // open: the wallet's $LDR moves into the escrow's vault (owned by the escrow PDA, which this transaction creates)
+  const opened = classify(T([FUND.wallet, E, VAULT, WALLET_ATA], [1e9, 0, 0, 2e6], [1e9 - 6e6, 3e6, 2e6, 2e6],
+    [bal(3, "700", FUND.wallet)], [bal(2, "500", E), bal(3, "200", FUND.wallet)], frame([])), f);
+  assert.deepEqual([opened.kind, opened.bounty, opened.tokens, opened.lamports], ["escrow_open", "b-001", "500", 6e6]);
+  // withdraw: the vault goes back to the wallet's own account
+  const withdrawn = classify(T([FUND.wallet, E, VAULT, WALLET_ATA], [1e9, 3e6, 2e6, 2e6], [1e9 - 5000, 3e6, 2e6, 2e6],
+    [bal(2, "500", E), bal(3, "200", FUND.wallet)], [bal(2, "0", E), bal(3, "700", FUND.wallet)],
+    frame([event("ldr_withdraw_v1", [decodeBase58(E), Buffer.from("b-001".padEnd(32, "\0")), k32(4), decodeBase58(FUND.mint), u64(500)])])), f);
+  assert.deepEqual([withdrawn.kind, withdrawn.bounty, withdrawn.tokens], ["escrow_withdraw", "b-001", "500"]);
+  // neither moving $LDR into the escrow nor taking it back is a sell or a buy; each needs an entry
+  const rows = [opened, paid, withdrawn].map((r, i) => ({ ...r, sig: `e${i}` }));
+  assert.deepEqual(unexplained(rows, []).map((r) => r.kind), ["escrow_open", "payout", "escrow_withdraw"]);
+  assert.equal(totals(rows).spentOut, 6e6 + 5000);
+});

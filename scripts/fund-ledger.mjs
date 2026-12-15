@@ -59,13 +59,40 @@ export function bountyAccounts(ids, vault = FUND.wallet) {
 // One row per transaction that touches the fund. Amounts in lamports, from the chain's own balance changes.
 const STREAMFLOW = "strmRqUCoQUgGUan5YhzUZa6KqdzwX5L6FpUxfmKg5m";
 
-/** Streamflow's escrow for a contract: the PDA ["strm", contract] of the Streamflow program (find_program_address). */
-export function streamflowEscrow(contract) {
+/** find_program_address(seeds, program). */
+export function findPda(seeds, program) {
   for (let bump = 255; bump >= 0; bump--) {
-    const h = createHash("sha256").update(Buffer.concat([Buffer.from("strm"), decodeBase58(contract), Buffer.of(bump), decodeBase58(STREAMFLOW), Buffer.from("ProgramDerivedAddress")])).digest();
+    const h = createHash("sha256").update(Buffer.concat([...seeds, Buffer.of(bump), decodeBase58(program), Buffer.from("ProgramDerivedAddress")])).digest();
     if (!isOnCurve(h)) return encodeBase58(h);
   }
   return null;
+}
+
+/** Streamflow's escrow for a contract: the PDA ["strm", contract] of the Streamflow program. */
+export const streamflowEscrow = (contract) => findPda([Buffer.from("strm"), decodeBase58(contract)], STREAMFLOW);
+
+/** The proof-gated bounty escrow on mainnet (programs/bounty-escrow); null until Kay deploys it (docs/bounties/ESCROW-MAINNET.md). */
+export const ESCROW_PROGRAM = "VgcGtHzPR83hQ9Fq1BL3zDtq9M5SXoMEhhtBgnuTbRA"; // mainnet, deployed 13 Dec 2026 slot 480861109, sha256 253414d7...03c616
+
+/** Each bounty's escrow, PDA ["escrow", fund authority, bounty id zero-padded to 32 bytes], keyed by address. A release
+ *  touches neither the wallet nor a seeded bounty account, so the scan reads each escrow's own signatures. */
+export function escrowAccounts(ids, program, authority = FUND.wallet) {
+  const out = {};
+  for (const bounty of ids) out[findPda([Buffer.from("escrow"), decodeBase58(authority), Buffer.from(bounty.padEnd(32, "\0"))], program)] = bounty;
+  return out;
+}
+
+/** `sol_log_data` events (one base64 field per item) logged inside `program`'s own invoke frame, as arrays of Buffers. */
+export function programEvents(logs, program) {
+  const stack = [];
+  const out = [];
+  for (const l of logs) {
+    let m;
+    if ((m = /^Program (\S+) invoke \[\d+\]$/.exec(l))) stack.push(m[1]);
+    else if (/^Program \S+ (success|failed)/.test(l)) stack.pop();
+    else if ((m = /^Program data: (.*)$/.exec(l)) && stack.at(-1) === program) out.push(m[1].split(" ").map((x) => Buffer.from(x, "base64")));
+  }
+  return out;
 }
 
 export function classify(tx, f = FUND) {
@@ -92,6 +119,27 @@ export function classify(tx, f = FUND) {
   const bought = tok(tx.meta.postTokenBalances) - tok(tx.meta.preTokenBalances);
   const tokOf = (b, a) => (b || []).filter((x) => keys[x.accountIndex] === a && x.mint === f.mint).reduce((n, x) => n + BigInt(x.uiTokenAmount.amount), 0n);
   const tokDelta = (a) => tokOf(tx.meta.postTokenBalances, a) - tokOf(tx.meta.preTokenBalances, a);
+  // Escrowed bounties (programs/bounty-escrow): the vault's $LDR, by the token balances' owner (the escrow PDA). A row
+  // comes from the escrow program's own event only when the vault's own balance change agrees with it.
+  const escrows = f.escrows ?? {};
+  const ownedDelta = (o) => { const s = (b) => (b || []).filter((x) => x.owner === o && x.mint === f.mint).reduce((n, x) => n + BigInt(x.uiTokenAmount.amount), 0n); return s(tx.meta.postTokenBalances) - s(tx.meta.preTokenBalances); };
+  // One leg per escrow, so a second release in the same transaction is never hidden behind the first.
+  const escLegs = [];
+  const invoked = (tx.meta.logMessages || []).some((l) => l.startsWith(`Program ${f.escrowProgram} invoke`));
+  for (const e of Object.keys(escrows).filter((a) => f.escrowProgram && keys.includes(a))) {
+    const bounty = escrows[e], moved = ownedDelta(e);
+    const ev = programEvents(tx.meta.logMessages || [], f.escrowProgram).filter((x) => x[1]?.length === 32 && encodeBase58(x[1]) === e);
+    const rel = ev.find((x) => x[0].toString() === "ldr_release_v1" && x[8]?.length === 8);
+    const back = ev.find((x) => ["ldr_withdraw_v1", "ldr_sweep_v1"].includes(x[0].toString()) && x[5]?.length === 8);
+    const said = rel ? rel[8].readBigUInt64LE(0) : back ? back[5].readBigUInt64LE(0) : null;
+    if (rel && moved === -said) escLegs.push({ kind: "payout", lamports: -delta(keys[0]), tokens: (-moved).toString(), bounty, payer: keys[0], escrow: e, payTo: encodeBase58(rel[3]), proofHash: rel[5].toString("hex") });
+    else if (back && moved === -said) escLegs.push({ kind: "escrow_withdraw", lamports: -d, tokens: (-moved).toString(), bounty, escrow: e });
+    // An open: the escrow program ran and the wallet's own $LDR fell by exactly what the escrow's accounts gained.
+    else if (invoked && moved > 0n && bought === -moved) escLegs.push({ kind: "escrow_open", lamports: -d, tokens: moved.toString(), bounty, escrow: e });
+    // $LDR leaving the escrow that no event accounts for exactly (or a truncated log) is money out, never hidden.
+    else if (moved < 0n || said !== null) escLegs.push({ kind: "out", lamports: -d, tokens: (moved < 0n ? -moved : 0n).toString(), bounty, escrow: e, ...(said !== null && { event: said.toString(), mismatch: true }) });
+  }
+  if (escLegs.length) return { ...row, ...escLegs[0], ...(escLegs.length > 1 && { legs: escLegs.map(({ kind, bounty, tokens }) => ({ kind, bounty, tokens })) }) };
   // $LDR leaving any bounty account is never hidden by a claim or a fee distribution in the same transaction.
   const bountyDown = Object.keys(accounts).filter((a) => keys.includes(a)).reduce((n, a) => n + (tokDelta(a) < 0n ? -tokDelta(a) : 0n), 0n);
   // A bounty's reward or burn account, by its own balance changes (rent in lamports, $LDR in token balances). Every
@@ -186,7 +234,7 @@ export function totals(rows) {
   const claimedWithOut = rows.filter((r) => r.kind === "claim_and_out").reduce((n, r) => n + r.claimed, 0);
   // A failed transaction's fee is wallet SOL spent; a sponsor's (`payer`) is not, its SOL came from the wallet already.
   const walletFailed = rows.filter((r) => r.kind === "failed" && !r.payer).reduce((n, r) => n + r.lamports, 0);
-  return { feesIn: sum("fees-in"), claimed: sum("claim") + claimedWithOut, spentOut: sum("out") + sum("bounty_account") + sum("burn_account") + sum("burn") + sum("claim_and_out") + walletFailed, boughtLdr: sum("buy") + sum("reward_buy"), soldLdr: -sum("sell") || 0, otherIn: sum("in-other"), dustTxs: rows.filter((r) => r.kind === "dust").length };
+  return { feesIn: sum("fees-in"), claimed: sum("claim") + claimedWithOut, spentOut: sum("out") + sum("escrow_open") + sum("escrow_withdraw") + sum("bounty_account") + sum("burn_account") + sum("burn") + sum("claim_and_out") + walletFailed, boughtLdr: sum("buy") + sum("reward_buy"), soldLdr: -sum("sell") || 0, otherIn: sum("in-other"), dustTxs: rows.filter((r) => r.kind === "dust").length };
 }
 
 export { unexplained };
@@ -212,9 +260,10 @@ async function main() {
   const ids = ledgerIds(JSON.parse(readFileSync("registry/bounties.json", "utf8")).bounties, JSON.parse(readFileSync("registry/fund-spends.json", "utf8")).entries);
   // The payout sponsor (X402_FEE_PAYER in apps/workbench/wrangler.jsonc), once it is set.
   const sponsors = sponsorsFrom(readFileSync("apps/workbench/wrangler.jsonc", "utf8"));
-  const f = { ...FUND, accounts: bountyAccounts(ids), sponsors };
+  const escrows = ESCROW_PROGRAM ? escrowAccounts(ids, ESCROW_PROGRAM) : {};
+  const f = { ...FUND, accounts: bountyAccounts(ids), sponsors, escrowProgram: ESCROW_PROGRAM, escrows };
   const sigs = new Map();
-  for (const a of [FUND.feePda, FUND.wallet, ...Object.keys(f.accounts), ...sponsors]) {
+  for (const a of [FUND.feePda, FUND.wallet, ...Object.keys(f.accounts), ...Object.keys(escrows), ...sponsors]) {
     let before;
     for (;;) {
       const page = await rpc("getSignaturesForAddress", [a, { limit: 1000, before }]);
@@ -243,4 +292,4 @@ async function main() {
   if (missing.length) process.exit(1);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) main().catch((e) => { console.error(e.message); process.exit(1); });
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main().catch((e) => { console.error(e.message); process.exit(1); });
