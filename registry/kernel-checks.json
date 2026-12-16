@@ -134,19 +134,56 @@
     "run": "https://github.com/kaylum54/lean-directory/actions/runs/49093706244"
   },
   "geppetto": {
-    "commit": "41d90fec54d28ec3459ac7b71daa7643e7d48082",
+    "repo": "lean4kim/geppetto",
+    "ref": "12a151b041ab37df85672cb499c9ceb34a2c9f31",
+    "subdir": "",
+    "commit": "12a151b041ab37df85672cb499c9ceb34a2c9f31",
     "toolchain": "leanprover/lean4:v4.36.0",
-    "checkedAt": "2026-12-06T10:22:32.631Z",
+    "policy": 4,
+    "digest": "5d008f77f75adc6e31dac17a241674e189d6513ac82fa6e3513be664d615f132",
+    "exempt": [],
+    "dependencies": [
+      "lean-svm"
+    ],
+    "checkedModules": 68,
+    "checkedAt": "2026-12-15T12:26:19.535Z",
     "modules": 18,
     "theorems": 261,
     "named": 114,
+    "census": [
+      {
+        "axioms": [],
+        "theorems": 31
+      },
+      {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "theorems": 60
+      },
+      {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "theorems": 11
+      },
+      {
+        "axioms": [
+          "propext"
+        ],
+        "theorems": 12
+      }
+    ],
     "ok": true,
     "axioms": [
       "propext",
       "Quot.sound",
       "Classical.choice"
     ],
-    "run": "https://github.com/kaylum54/lean-directory/actions/runs/47637697451"
+    "run": null
   },
   "hedgehog-lean": {
     "commit": "9d0989480c7612c4184bbba1245c9373a3b37548",
@@ -164,19 +201,57 @@
     "run": "https://github.com/kaylum54/lean-directory/actions/runs/47631465280"
   },
   "lean-multisig": {
-    "commit": "f3c2c341ea7fbb0d828462ddba584b7a213ebbba",
+    "repo": "lean4kim/lean-multisig",
+    "ref": "cab3b6b51d72ea991d94398f19fc6fd1665a7b78",
+    "subdir": "",
+    "commit": "cab3b6b51d72ea991d94398f19fc6fd1665a7b78",
     "toolchain": "leanprover/lean4:v4.36.0",
-    "checkedAt": "2026-12-07T11:13:59.064Z",
-    "modules": 29,
+    "policy": 4,
+    "digest": "370a9e9b2392f92d8edb3a1d6b9641ebdc8b7b4c0e218f195b9f62ed7afc2443",
+    "exempt": [],
+    "dependencies": [
+      "geppetto",
+      "lean-svm"
+    ],
+    "checkedModules": 96,
+    "checkedAt": "2026-12-15T12:37:15.459Z",
+    "modules": 28,
     "theorems": 705,
-    "named": 264,
+    "named": 265,
+    "census": [
+      {
+        "axioms": [],
+        "theorems": 91
+      },
+      {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "theorems": 89
+      },
+      {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "theorems": 35
+      },
+      {
+        "axioms": [
+          "propext"
+        ],
+        "theorems": 50
+      }
+    ],
     "ok": true,
     "axioms": [
       "propext",
       "Quot.sound",
       "Classical.choice"
     ],
-    "run": "https://github.com/kaylum54/lean-directory/actions/runs/47807249316"
+    "run": null
   },
   "lean-shielded-pool": {
     "repo": "wali-hu/lean-shielded-pool",
@@ -262,19 +337,54 @@
     "run": null
   },
   "quantum-passport": {
-    "commit": "4835e05aabaa9e28988d96905c7fe9f70ed6c082",
+    "repo": "QuantumPassport/quantum-passport",
+    "ref": "035aa0abcb00e7941bf81cdd38761a5daac33a66",
+    "subdir": "lean",
+    "commit": "035aa0abcb00e7941bf81cdd38761a5daac33a66",
     "toolchain": "leanprover/lean4:v4.36.0",
-    "checkedAt": "2026-12-09T06:53:59.199Z",
+    "policy": 4,
+    "digest": "e19bf805d6ee52e73961da7fd0f34d53ae357727b34964614d2eb6f80f56653a",
+    "exempt": [],
+    "dependencies": [],
+    "checkedModules": 5,
+    "checkedAt": "2026-12-15T12:20:43.448Z",
     "modules": 5,
     "theorems": 102,
     "named": 61,
+    "census": [
+      {
+        "axioms": [],
+        "theorems": 25
+      },
+      {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "theorems": 2
+      },
+      {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "theorems": 21
+      },
+      {
+        "axioms": [
+          "propext"
+        ],
+        "theorems": 13
+      }
+    ],
     "ok": true,
     "axioms": [
       "propext",
       "Quot.sound",
       "Classical.choice"
     ],
-    "run": "https://github.com/kaylum54/lean-directory/actions/runs/48247316220"
+    "run": null
   },
   "solana-theorem": {
     "commit": "274ee4dab68e83d9b10b7dd87a62cb72f2ee5977",

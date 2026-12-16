@@ -138,6 +138,7 @@
       "reward_buy_tx": null,
       "burn_tx": null,
       "ci_build_seconds": 221,
+      "ci_build_run": "https://github.com/kaylum54/lean-directory/actions/runs/47807249316",
       "heavy_dependencies": [
         "lean-svm",
         "geppetto"

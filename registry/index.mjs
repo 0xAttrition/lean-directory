@@ -5,9 +5,9 @@ export const REGISTRY = {
   "origin": "https://lean.directory",
   "tagline": "Every Lean tool for Solana, one API.",
   "altTagline": "The permissionless API for Lean on Solana.",
-  "generatedAt": "2026-12-15T12:55:27.778Z",
+  "generatedAt": "2026-12-15T12:56:05.574Z",
   "toolchain": "leanprover/lean4:v4.36.0",
-  "registrySha256": "7f407c502808191a79f1a7867e4da89a0d1f6344e9f79a7de1edd781c252e677",
+  "registrySha256": "d07e2dbf97fdd7a1f0a0d9b401f58f3f56735b4fc4a7927dd141544fcb5525f2",
   "stats": {
     "totalTools": 44,
     "coreTools": 8,
@@ -130,11 +130,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-15T12:52:57.627Z",
+        "verifiedAt": "2026-12-15T12:53:40.484Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 207,
-        "axiomAuditMs": 1124,
+        "lakeBuildMs": 221,
+        "axiomAuditMs": 322,
         "leanFileCount": 8,
         "theoremCount": 46,
         "checkedTheoremCount": 46,
@@ -359,11 +359,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-15T12:53:20.514Z",
+        "verifiedAt": "2026-12-15T12:53:48.388Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 221,
-        "axiomAuditMs": 771,
+        "lakeBuildMs": 163,
+        "axiomAuditMs": 349,
         "leanFileCount": 5,
         "theoremCount": 25,
         "checkedTheoremCount": 25,
@@ -538,11 +538,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-15T12:53:38.575Z",
+        "verifiedAt": "2026-12-15T12:53:56.610Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 216,
-        "axiomAuditMs": 737,
+        "lakeBuildMs": 166,
+        "axiomAuditMs": 338,
         "leanFileCount": 6,
         "theoremCount": 50,
         "checkedTheoremCount": 50,
@@ -776,11 +776,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-15T12:53:59.220Z",
+        "verifiedAt": "2026-12-15T12:54:03.483Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 207,
-        "axiomAuditMs": 847,
+        "lakeBuildMs": 166,
+        "axiomAuditMs": 330,
         "leanFileCount": 6,
         "theoremCount": 37,
         "checkedTheoremCount": 37,
@@ -975,11 +975,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-15T12:54:30.977Z",
+        "verifiedAt": "2026-12-15T12:54:09.909Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 216,
-        "axiomAuditMs": 1365,
+        "lakeBuildMs": 166,
+        "axiomAuditMs": 414,
         "leanFileCount": 3,
         "theoremCount": 11,
         "checkedTheoremCount": 11,
@@ -1133,11 +1133,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-15T12:54:52.471Z",
+        "verifiedAt": "2026-12-15T12:55:53.467Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 362,
-        "axiomAuditMs": 930,
+        "lakeBuildMs": 163,
+        "axiomAuditMs": 325,
         "leanFileCount": 6,
         "theoremCount": 17,
         "checkedTheoremCount": 17,
@@ -1316,11 +1316,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-15T12:55:11.697Z",
+        "verifiedAt": "2026-12-15T12:55:58.833Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 219,
-        "axiomAuditMs": 734,
+        "lakeBuildMs": 163,
+        "axiomAuditMs": 331,
         "leanFileCount": 4,
         "theoremCount": 24,
         "checkedTheoremCount": 24,
@@ -1498,11 +1498,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-15T12:55:27.744Z",
+        "verifiedAt": "2026-12-15T12:56:05.553Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 220,
-        "axiomAuditMs": 820,
+        "lakeBuildMs": 174,
+        "axiomAuditMs": 325,
         "leanFileCount": 6,
         "theoremCount": 31,
         "checkedTheoremCount": 31,
@@ -3008,7 +3008,7 @@ export const REGISTRY = {
     {
       "slug": "geppetto",
       "packageName": "lean4kim/geppetto",
-      "version": "41d90fec54d28ec3459ac7b71daa7643e7d48082",
+      "version": "12a151b041ab37df85672cb499c9ceb34a2c9f31",
       "tier": "ecosystem",
       "category": "svm-model",
       "summary": "Zero-heap, Pinocchio-inspired Solana program framework in Lean 4, compiled to sBPF v3 through lean-svm, with built-in formal verification and Anchor IDL export.",
@@ -3040,36 +3040,71 @@ export const REGISTRY = {
         "useCase": "Build zero-heap, Pinocchio-sized sBPF v3 Solana programs in Lean 4 with compile-time capability safety, kernel-checked proofs, and Anchor JSON IDLs."
       },
       "install": {
-        "cli": "git clone https://github.com/lean4kim/geppetto.git && cd geppetto && git checkout 41d90fec54d28ec3459ac7b71daa7643e7d48082 && lake build",
-        "lakeRequire": "[[require]]\nname = \"geppetto\"\ngit = \"https://github.com/lean4kim/geppetto\"\nrev = \"41d90fec54d28ec3459ac7b71daa7643e7d48082\""
+        "cli": "git clone https://github.com/lean4kim/geppetto.git && cd geppetto && git checkout 12a151b041ab37df85672cb499c9ceb34a2c9f31 && lake build",
+        "lakeRequire": "[[require]]\nname = \"geppetto\"\ngit = \"https://github.com/lean4kim/geppetto\"\nrev = \"12a151b041ab37df85672cb499c9ceb34a2c9f31\""
       },
       "verification": {
         "status": "indexed-external",
-        "note": "Metadata and lean-toolchain read from the GitHub repository."
+        "note": "Pinned to 12a151b; lean-svm 9e17862 (native PDA and return-data syscalls). Lean Directory's check under audit policy 4 on a Colab runtime (no public CI run): 261 theorems (114 named) in 18 modules, with lean-svm replayed too, none on non-standard axioms. Metadata and lean-toolchain read from the GitHub repository."
       },
       "kernelCheck": {
-        "commit": "41d90fec54d28ec3459ac7b71daa7643e7d48082",
+        "repo": "lean4kim/geppetto",
+        "ref": "12a151b041ab37df85672cb499c9ceb34a2c9f31",
+        "subdir": "",
+        "commit": "12a151b041ab37df85672cb499c9ceb34a2c9f31",
         "toolchain": "leanprover/lean4:v4.36.0",
-        "checkedAt": "2026-12-06T10:22:32.631Z",
+        "policy": 4,
+        "digest": "5d008f77f75adc6e31dac17a241674e189d6513ac82fa6e3513be664d615f132",
+        "exempt": [],
+        "dependencies": [
+          "lean-svm"
+        ],
+        "checkedModules": 68,
+        "checkedAt": "2026-12-15T12:26:19.535Z",
         "modules": 18,
         "theorems": 261,
         "named": 114,
+        "census": [
+          {
+            "axioms": [],
+            "theorems": 31
+          },
+          {
+            "axioms": [
+              "Classical.choice",
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 60
+          },
+          {
+            "axioms": [
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 11
+          },
+          {
+            "axioms": [
+              "propext"
+            ],
+            "theorems": 12
+          }
+        ],
         "ok": true,
         "axioms": [
           "propext",
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": "https://github.com/kaylum54/lean-directory/actions/runs/47637697451",
-        "reaudit": [
-          "audit policy 1, current 4"
-        ]
+        "run": null,
+        "assertion": "maintainer"
       },
       "hygiene": {
         "rule": "Every .lean file at the scanned commit is read, build output excluded. A code line is a line that is not blank once comments are removed. It counts as proof when its file is under a Verify/, Proof/ or Proofs/ folder, when its file declares only theorems, lemmas and examples, or when it belongs to a theorem, lemma or example (from that keyword to the next declaration). Every other code line counts as core.",
-        "commit": "41d90fec54d28ec3459ac7b71daa7643e7d48082",
+        "commit": "12a151b041ab37df85672cb499c9ceb34a2c9f31",
         "leanFiles": 36,
-        "coreLines": 2843,
+        "coreLines": 2906,
         "proofLines": 2107,
         "counts": {
           "sorry": 0,
@@ -3087,13 +3122,38 @@ export const REGISTRY = {
         "hits": [],
         "notProven": [],
         "statedCore": null,
+        "axiomCensus": [
+          {
+            "axioms": [],
+            "theorems": 31
+          },
+          {
+            "axioms": [
+              "Classical.choice",
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 60
+          },
+          {
+            "axioms": [
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 11
+          },
+          {
+            "axioms": [
+              "propext"
+            ],
+            "theorems": 12
+          }
+        ],
         "build": {
           "slowestFile": "not measured",
           "lakeBuild": "not measured",
-          "ciBuildStepSeconds": 230,
-          "run": "https://github.com/kaylum54/lean-directory/actions/runs/47637697451"
-        },
-        "axiomCensus": "not measured"
+          "ciBuildStepSeconds": "not measured"
+        }
       }
     },
     {
@@ -3314,7 +3374,7 @@ export const REGISTRY = {
     {
       "slug": "lean-multisig",
       "packageName": "lean4kim/lean-multisig",
-      "version": "f3c2c341ea7fbb0d828462ddba584b7a213ebbba",
+      "version": "cab3b6b51d72ea991d94398f19fc6fd1665a7b78",
       "tier": "ecosystem",
       "category": "vault",
       "summary": "Zero-heap Solana multisig in Lean 4, compiled to sBPF v3 via lean-svm, with kernel-checked theorems about its state-machine model. The program and its Squads Protocol v4 wire compatibility are tested against the model, not proven.",
@@ -3346,37 +3406,73 @@ export const REGISTRY = {
         "useCase": "Study and test a Lean 4 model and sBPF build of Squads v4 multisig accounts, proposals, batches and spending limits."
       },
       "install": {
-        "cli": "git clone https://github.com/lean4kim/lean-multisig.git && cd lean-multisig && git checkout f3c2c341ea7fbb0d828462ddba584b7a213ebbba && lake build",
-        "lakeRequire": "[[require]]\nname = \"lean-multisig\"\ngit = \"https://github.com/lean4kim/lean-multisig\"\nrev = \"f3c2c341ea7fbb0d828462ddba584b7a213ebbba\""
+        "cli": "git clone https://github.com/lean4kim/lean-multisig.git && cd lean-multisig && git checkout cab3b6b51d72ea991d94398f19fc6fd1665a7b78 && lake build",
+        "lakeRequire": "[[require]]\nname = \"lean-multisig\"\ngit = \"https://github.com/lean4kim/lean-multisig\"\nrev = \"cab3b6b51d72ea991d94398f19fc6fd1665a7b78\""
       },
       "verification": {
         "status": "indexed-external",
-        "note": "Metadata and lean-toolchain read from the GitHub repository."
+        "note": "Pinned to cab3b6b; lean-svm 9e17862 and geppetto 12a151b. Lean Directory's check under audit policy 4 on a Colab runtime (no public CI run): 705 theorems (265 named) in 28 modules, with geppetto and lean-svm replayed too, none on non-standard axioms. Metadata and lean-toolchain read from the GitHub repository."
       },
       "kernelCheck": {
-        "commit": "f3c2c341ea7fbb0d828462ddba584b7a213ebbba",
+        "repo": "lean4kim/lean-multisig",
+        "ref": "cab3b6b51d72ea991d94398f19fc6fd1665a7b78",
+        "subdir": "",
+        "commit": "cab3b6b51d72ea991d94398f19fc6fd1665a7b78",
         "toolchain": "leanprover/lean4:v4.36.0",
-        "checkedAt": "2026-12-07T11:13:59.064Z",
-        "modules": 29,
+        "policy": 4,
+        "digest": "370a9e9b2392f92d8edb3a1d6b9641ebdc8b7b4c0e218f195b9f62ed7afc2443",
+        "exempt": [],
+        "dependencies": [
+          "geppetto",
+          "lean-svm"
+        ],
+        "checkedModules": 96,
+        "checkedAt": "2026-12-15T12:37:15.459Z",
+        "modules": 28,
         "theorems": 705,
-        "named": 264,
+        "named": 265,
+        "census": [
+          {
+            "axioms": [],
+            "theorems": 91
+          },
+          {
+            "axioms": [
+              "Classical.choice",
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 89
+          },
+          {
+            "axioms": [
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 35
+          },
+          {
+            "axioms": [
+              "propext"
+            ],
+            "theorems": 50
+          }
+        ],
         "ok": true,
         "axioms": [
           "propext",
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": "https://github.com/kaylum54/lean-directory/actions/runs/47807249316",
-        "reaudit": [
-          "audit policy 1, current 4"
-        ]
+        "run": null,
+        "assertion": "maintainer"
       },
       "hygiene": {
         "rule": "Every .lean file at the scanned commit is read, build output excluded. A code line is a line that is not blank once comments are removed. It counts as proof when its file is under a Verify/, Proof/ or Proofs/ folder, when its file declares only theorems, lemmas and examples, or when it belongs to a theorem, lemma or example (from that keyword to the next declaration). Every other code line counts as core.",
-        "commit": "f3c2c341ea7fbb0d828462ddba584b7a213ebbba",
-        "leanFiles": 33,
-        "coreLines": 6237,
-        "proofLines": 2894,
+        "commit": "cab3b6b51d72ea991d94398f19fc6fd1665a7b78",
+        "leanFiles": 32,
+        "coreLines": 5732,
+        "proofLines": 3137,
         "counts": {
           "sorry": 0,
           "admit": 0,
@@ -3414,6 +3510,11 @@ export const REGISTRY = {
           {
             "token": "bv_decide",
             "file": "LeanMultisig/Program/Verify.lean",
+            "line": 1197
+          },
+          {
+            "token": "bv_decide",
+            "file": "LeanMultisig/Program/Verify.lean",
             "line": 1198
           },
           {
@@ -3424,17 +3525,12 @@ export const REGISTRY = {
           {
             "token": "bv_decide",
             "file": "LeanMultisig/Program/Verify.lean",
-            "line": 1200
+            "line": 1425
           },
           {
             "token": "bv_decide",
             "file": "LeanMultisig/Program/Verify.lean",
-            "line": 1426
-          },
-          {
-            "token": "bv_decide",
-            "file": "LeanMultisig/Program/Verify.lean",
-            "line": 1973
+            "line": 1972
           },
           {
             "token": "native_decide",
@@ -3499,13 +3595,38 @@ export const REGISTRY = {
         ],
         "notProven": [],
         "statedCore": null,
+        "axiomCensus": [
+          {
+            "axioms": [],
+            "theorems": 91
+          },
+          {
+            "axioms": [
+              "Classical.choice",
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 89
+          },
+          {
+            "axioms": [
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 35
+          },
+          {
+            "axioms": [
+              "propext"
+            ],
+            "theorems": 50
+          }
+        ],
         "build": {
           "slowestFile": "not measured",
           "lakeBuild": "not measured",
-          "ciBuildStepSeconds": 221,
-          "run": "https://github.com/kaylum54/lean-directory/actions/runs/47807249316"
-        },
-        "axiomCensus": "not measured"
+          "ciBuildStepSeconds": "not measured"
+        }
       }
     },
     {
@@ -4010,7 +4131,7 @@ export const REGISTRY = {
     {
       "slug": "quantum-passport",
       "packageName": "QuantumPassport/quantum-passport",
-      "version": "4835e05aabaa9e28988d96905c7fe9f70ed6c082",
+      "version": "035aa0abcb00e7941bf81cdd38761a5daac33a66",
       "tier": "ecosystem",
       "category": "cryptography",
       "summary": "Lean 4 proofs about a model of Quantum Passport's TypeScript indexer for a memo-based post-quantum key registry (no on-chain program): stable passport numbers, latest commit current, injective commitment encoding.",
@@ -4042,34 +4163,67 @@ export const REGISTRY = {
         "useCase": "Check the rules a memo-based post-quantum key registry on Solana follows, or reuse its numbering and commitment proofs for a registry of your own."
       },
       "install": {
-        "cli": "git clone https://github.com/QuantumPassport/quantum-passport.git && cd quantum-passport && git checkout 4835e05aabaa9e28988d96905c7fe9f70ed6c082 && cd lean && lake build",
-        "lakeRequire": "[[require]]\nname = \"QuantumPassport\"\ngit = \"https://github.com/QuantumPassport/quantum-passport\"\nrev = \"4835e05aabaa9e28988d96905c7fe9f70ed6c082\"\nsubDir = \"lean\""
+        "cli": "git clone https://github.com/QuantumPassport/quantum-passport.git && cd quantum-passport && git checkout 035aa0abcb00e7941bf81cdd38761a5daac33a66 && cd lean && lake build",
+        "lakeRequire": "[[require]]\nname = \"QuantumPassport\"\ngit = \"https://github.com/QuantumPassport/quantum-passport\"\nrev = \"035aa0abcb00e7941bf81cdd38761a5daac33a66\"\nsubDir = \"lean\""
       },
       "verification": {
         "status": "indexed-external",
-        "note": "Metadata and lean-toolchain read from the GitHub repository. The Lean package is in lean/ (Lean 4 core, no Mathlib); the repository's CI builds it and fails on sorry, native_decide or any axiom beyond propext, Quot.sound and Classical.choice. The proofs cover a Lean model of the TypeScript registry fold, commitment encoding and signature normalization, checked against the code by constant and example tests. Reading chain data is not modelled. root_binding concludes \"same keys or the hash has a collision\", which any 32-byte hash satisfies, so it does not by itself state collision resistance."
+        "note": "Pinned to 035aa0a. Metadata and lean-toolchain read from the GitHub repository. The Lean package is in lean/ (Lean 4 core, no Mathlib); the repository's CI builds it and fails on sorry, native_decide or any axiom beyond propext, Quot.sound and Classical.choice. The proofs cover a Lean model of the TypeScript registry fold, commitment encoding and signature normalization, checked against the code by constant and example tests. Reading chain data is not modelled. root_binding concludes \"same keys or the hash has a collision\", which any 32-byte hash satisfies, so it does not by itself state collision resistance. Lean Directory's check under audit policy 4 on a Colab runtime (no public CI run): 102 theorems (61 named) in 5 modules, none on non-standard axioms."
       },
       "kernelCheck": {
-        "commit": "4835e05aabaa9e28988d96905c7fe9f70ed6c082",
+        "repo": "QuantumPassport/quantum-passport",
+        "ref": "035aa0abcb00e7941bf81cdd38761a5daac33a66",
+        "subdir": "lean",
+        "commit": "035aa0abcb00e7941bf81cdd38761a5daac33a66",
         "toolchain": "leanprover/lean4:v4.36.0",
-        "checkedAt": "2026-12-09T06:53:59.199Z",
+        "policy": 4,
+        "digest": "e19bf805d6ee52e73961da7fd0f34d53ae357727b34964614d2eb6f80f56653a",
+        "exempt": [],
+        "dependencies": [],
+        "checkedModules": 5,
+        "checkedAt": "2026-12-15T12:20:43.448Z",
         "modules": 5,
         "theorems": 102,
         "named": 61,
+        "census": [
+          {
+            "axioms": [],
+            "theorems": 25
+          },
+          {
+            "axioms": [
+              "Classical.choice",
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 2
+          },
+          {
+            "axioms": [
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 21
+          },
+          {
+            "axioms": [
+              "propext"
+            ],
+            "theorems": 13
+          }
+        ],
         "ok": true,
         "axioms": [
           "propext",
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": "https://github.com/kaylum54/lean-directory/actions/runs/48247316220",
-        "reaudit": [
-          "audit policy 1, current 4"
-        ]
+        "run": null,
+        "assertion": "maintainer"
       },
       "hygiene": {
         "rule": "Every .lean file at the scanned commit is read, build output excluded. A code line is a line that is not blank once comments are removed. It counts as proof when its file is under a Verify/, Proof/ or Proofs/ folder, when its file declares only theorems, lemmas and examples, or when it belongs to a theorem, lemma or example (from that keyword to the next declaration). Every other code line counts as core.",
-        "commit": "4835e05aabaa9e28988d96905c7fe9f70ed6c082",
+        "commit": "035aa0abcb00e7941bf81cdd38761a5daac33a66",
         "leanFiles": 6,
         "coreLines": 88,
         "proofLines": 351,
@@ -4089,26 +4243,45 @@ export const REGISTRY = {
         "hits": [],
         "notProven": [
           {
-            "heading": "Limitations",
-            "file": "docs/security.md",
-            "line": 40,
-            "url": "https://github.com/QuantumPassport/quantum-passport/blob/4835e05aabaa9e28988d96905c7fe9f70ed6c082/docs/security.md#L40"
-          },
-          {
             "heading": "What is not proved",
-            "file": "lean/README.md",
+            "file": "README.md",
             "line": 54,
-            "url": "https://github.com/QuantumPassport/quantum-passport/blob/4835e05aabaa9e28988d96905c7fe9f70ed6c082/lean/README.md#L54"
+            "url": null
           }
         ],
         "statedCore": null,
+        "axiomCensus": [
+          {
+            "axioms": [],
+            "theorems": 25
+          },
+          {
+            "axioms": [
+              "Classical.choice",
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 2
+          },
+          {
+            "axioms": [
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 21
+          },
+          {
+            "axioms": [
+              "propext"
+            ],
+            "theorems": 13
+          }
+        ],
         "build": {
           "slowestFile": "not measured",
           "lakeBuild": "not measured",
-          "ciBuildStepSeconds": 14,
-          "run": "https://github.com/kaylum54/lean-directory/actions/runs/48247316220"
-        },
-        "axiomCensus": "not measured"
+          "ciBuildStepSeconds": "not measured"
+        }
       }
     },
     {

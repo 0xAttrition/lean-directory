@@ -871,7 +871,7 @@
   {
     "slug": "geppetto",
     "packageName": "lean4kim/geppetto",
-    "version": "41d90fec54d28ec3459ac7b71daa7643e7d48082",
+    "version": "12a151b041ab37df85672cb499c9ceb34a2c9f31",
     "tier": "ecosystem",
     "category": "svm-model",
     "summary": "Zero-heap, Pinocchio-inspired Solana program framework in Lean 4, compiled to sBPF v3 through lean-svm, with built-in formal verification and Anchor IDL export.",
@@ -903,12 +903,12 @@
       "useCase": "Build zero-heap, Pinocchio-sized sBPF v3 Solana programs in Lean 4 with compile-time capability safety, kernel-checked proofs, and Anchor JSON IDLs."
     },
     "install": {
-      "cli": "git clone https://github.com/lean4kim/geppetto.git && cd geppetto && git checkout 41d90fec54d28ec3459ac7b71daa7643e7d48082 && lake build",
-      "lakeRequire": "[[require]]\nname = \"geppetto\"\ngit = \"https://github.com/lean4kim/geppetto\"\nrev = \"41d90fec54d28ec3459ac7b71daa7643e7d48082\""
+      "cli": "git clone https://github.com/lean4kim/geppetto.git && cd geppetto && git checkout 12a151b041ab37df85672cb499c9ceb34a2c9f31 && lake build",
+      "lakeRequire": "[[require]]\nname = \"geppetto\"\ngit = \"https://github.com/lean4kim/geppetto\"\nrev = \"12a151b041ab37df85672cb499c9ceb34a2c9f31\""
     },
     "verification": {
       "status": "indexed-external",
-      "note": "Metadata and lean-toolchain read from the GitHub repository."
+      "note": "Pinned to 12a151b; lean-svm 9e17862 (native PDA and return-data syscalls). Lean Directory's check under audit policy 4 on a Colab runtime (no public CI run): 261 theorems (114 named) in 18 modules, with lean-svm replayed too, none on non-standard axioms. Metadata and lean-toolchain read from the GitHub repository."
     }
   },
   {
@@ -996,7 +996,7 @@
   {
     "slug": "lean-multisig",
     "packageName": "lean4kim/lean-multisig",
-    "version": "f3c2c341ea7fbb0d828462ddba584b7a213ebbba",
+    "version": "cab3b6b51d72ea991d94398f19fc6fd1665a7b78",
     "tier": "ecosystem",
     "category": "vault",
     "summary": "Zero-heap Solana multisig in Lean 4, compiled to sBPF v3 via lean-svm, with kernel-checked theorems about its state-machine model. The program and its Squads Protocol v4 wire compatibility are tested against the model, not proven.",
@@ -1028,12 +1028,12 @@
       "useCase": "Study and test a Lean 4 model and sBPF build of Squads v4 multisig accounts, proposals, batches and spending limits."
     },
     "install": {
-      "cli": "git clone https://github.com/lean4kim/lean-multisig.git && cd lean-multisig && git checkout f3c2c341ea7fbb0d828462ddba584b7a213ebbba && lake build",
-      "lakeRequire": "[[require]]\nname = \"lean-multisig\"\ngit = \"https://github.com/lean4kim/lean-multisig\"\nrev = \"f3c2c341ea7fbb0d828462ddba584b7a213ebbba\""
+      "cli": "git clone https://github.com/lean4kim/lean-multisig.git && cd lean-multisig && git checkout cab3b6b51d72ea991d94398f19fc6fd1665a7b78 && lake build",
+      "lakeRequire": "[[require]]\nname = \"lean-multisig\"\ngit = \"https://github.com/lean4kim/lean-multisig\"\nrev = \"cab3b6b51d72ea991d94398f19fc6fd1665a7b78\""
     },
     "verification": {
       "status": "indexed-external",
-      "note": "Metadata and lean-toolchain read from the GitHub repository."
+      "note": "Pinned to cab3b6b; lean-svm 9e17862 and geppetto 12a151b. Lean Directory's check under audit policy 4 on a Colab runtime (no public CI run): 705 theorems (265 named) in 28 modules, with geppetto and lean-svm replayed too, none on non-standard axioms. Metadata and lean-toolchain read from the GitHub repository."
     }
   },
   {
@@ -1200,7 +1200,7 @@
   {
     "slug": "quantum-passport",
     "packageName": "QuantumPassport/quantum-passport",
-    "version": "4835e05aabaa9e28988d96905c7fe9f70ed6c082",
+    "version": "035aa0abcb00e7941bf81cdd38761a5daac33a66",
     "tier": "ecosystem",
     "category": "cryptography",
     "summary": "Lean 4 proofs about a model of Quantum Passport's TypeScript indexer for a memo-based post-quantum key registry (no on-chain program): stable passport numbers, latest commit current, injective commitment encoding.",
@@ -1232,12 +1232,12 @@
       "useCase": "Check the rules a memo-based post-quantum key registry on Solana follows, or reuse its numbering and commitment proofs for a registry of your own."
     },
     "install": {
-      "cli": "git clone https://github.com/QuantumPassport/quantum-passport.git && cd quantum-passport && git checkout 4835e05aabaa9e28988d96905c7fe9f70ed6c082 && cd lean && lake build",
-      "lakeRequire": "[[require]]\nname = \"QuantumPassport\"\ngit = \"https://github.com/QuantumPassport/quantum-passport\"\nrev = \"4835e05aabaa9e28988d96905c7fe9f70ed6c082\"\nsubDir = \"lean\""
+      "cli": "git clone https://github.com/QuantumPassport/quantum-passport.git && cd quantum-passport && git checkout 035aa0abcb00e7941bf81cdd38761a5daac33a66 && cd lean && lake build",
+      "lakeRequire": "[[require]]\nname = \"QuantumPassport\"\ngit = \"https://github.com/QuantumPassport/quantum-passport\"\nrev = \"035aa0abcb00e7941bf81cdd38761a5daac33a66\"\nsubDir = \"lean\""
     },
     "verification": {
       "status": "indexed-external",
-      "note": "Metadata and lean-toolchain read from the GitHub repository. The Lean package is in lean/ (Lean 4 core, no Mathlib); the repository's CI builds it and fails on sorry, native_decide or any axiom beyond propext, Quot.sound and Classical.choice. The proofs cover a Lean model of the TypeScript registry fold, commitment encoding and signature normalization, checked against the code by constant and example tests. Reading chain data is not modelled. root_binding concludes \"same keys or the hash has a collision\", which any 32-byte hash satisfies, so it does not by itself state collision resistance."
+      "note": "Pinned to 035aa0a. Metadata and lean-toolchain read from the GitHub repository. The Lean package is in lean/ (Lean 4 core, no Mathlib); the repository's CI builds it and fails on sorry, native_decide or any axiom beyond propext, Quot.sound and Classical.choice. The proofs cover a Lean model of the TypeScript registry fold, commitment encoding and signature normalization, checked against the code by constant and example tests. Reading chain data is not modelled. root_binding concludes \"same keys or the hash has a collision\", which any 32-byte hash satisfies, so it does not by itself state collision resistance. Lean Directory's check under audit policy 4 on a Colab runtime (no public CI run): 102 theorems (61 named) in 5 modules, none on non-standard axioms."
     }
   },
   {
