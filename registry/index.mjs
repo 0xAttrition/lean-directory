@@ -5,9 +5,9 @@ export const REGISTRY = {
   "origin": "https://lean.directory",
   "tagline": "Every Lean tool for Solana, one API.",
   "altTagline": "The permissionless API for Lean on Solana.",
-  "generatedAt": "2026-12-15T12:56:05.574Z",
+  "generatedAt": "2026-12-16T07:50:52.562Z",
   "toolchain": "leanprover/lean4:v4.36.0",
-  "registrySha256": "d07e2dbf97fdd7a1f0a0d9b401f58f3f56735b4fc4a7927dd141544fcb5525f2",
+  "registrySha256": "abbabdf6b1d367fda89fd2d7ee8785a7f9206d81f36ea988e132796371c305a7",
   "stats": {
     "totalTools": 44,
     "coreTools": 8,
@@ -130,15 +130,15 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-15T12:53:40.484Z",
+        "verifiedAt": "2026-12-16T07:48:06.234Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 221,
-        "axiomAuditMs": 322,
+        "lakeBuildMs": 769,
+        "axiomAuditMs": 2683,
         "leanFileCount": 8,
         "theoremCount": 46,
         "checkedTheoremCount": 46,
-        "auditPolicy": 4,
+        "auditPolicy": 5,
         "sorryCount": 0,
         "customAxiomCount": 0,
         "axioms": [
@@ -359,15 +359,15 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-15T12:53:48.388Z",
+        "verifiedAt": "2026-12-16T07:48:38.239Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 163,
-        "axiomAuditMs": 349,
+        "lakeBuildMs": 208,
+        "axiomAuditMs": 971,
         "leanFileCount": 5,
         "theoremCount": 25,
         "checkedTheoremCount": 25,
-        "auditPolicy": 4,
+        "auditPolicy": 5,
         "sorryCount": 0,
         "customAxiomCount": 0,
         "axioms": [
@@ -538,15 +538,15 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-15T12:53:56.610Z",
+        "verifiedAt": "2026-12-16T07:49:01.360Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 166,
-        "axiomAuditMs": 338,
+        "lakeBuildMs": 310,
+        "axiomAuditMs": 705,
         "leanFileCount": 6,
         "theoremCount": 50,
         "checkedTheoremCount": 50,
-        "auditPolicy": 4,
+        "auditPolicy": 5,
         "sorryCount": 0,
         "customAxiomCount": 0,
         "axioms": [
@@ -776,15 +776,15 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-15T12:54:03.483Z",
+        "verifiedAt": "2026-12-16T07:49:17.349Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 166,
-        "axiomAuditMs": 330,
+        "lakeBuildMs": 327,
+        "axiomAuditMs": 901,
         "leanFileCount": 6,
         "theoremCount": 37,
         "checkedTheoremCount": 37,
-        "auditPolicy": 4,
+        "auditPolicy": 5,
         "sorryCount": 0,
         "customAxiomCount": 0,
         "axioms": [
@@ -975,15 +975,15 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-15T12:54:09.909Z",
+        "verifiedAt": "2026-12-16T07:49:35.465Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 166,
-        "axiomAuditMs": 414,
+        "lakeBuildMs": 200,
+        "axiomAuditMs": 600,
         "leanFileCount": 3,
         "theoremCount": 11,
         "checkedTheoremCount": 11,
-        "auditPolicy": 4,
+        "auditPolicy": 5,
         "sorryCount": 0,
         "customAxiomCount": 0,
         "axioms": [
@@ -1133,15 +1133,15 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-15T12:55:53.467Z",
+        "verifiedAt": "2026-12-16T07:49:56.473Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 163,
-        "axiomAuditMs": 325,
+        "lakeBuildMs": 197,
+        "axiomAuditMs": 904,
         "leanFileCount": 6,
         "theoremCount": 17,
         "checkedTheoremCount": 17,
-        "auditPolicy": 4,
+        "auditPolicy": 5,
         "sorryCount": 0,
         "customAxiomCount": 0,
         "axioms": [
@@ -1316,15 +1316,15 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-15T12:55:58.833Z",
+        "verifiedAt": "2026-12-16T07:50:18.343Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 163,
-        "axiomAuditMs": 331,
+        "lakeBuildMs": 210,
+        "axiomAuditMs": 1075,
         "leanFileCount": 4,
         "theoremCount": 24,
         "checkedTheoremCount": 24,
-        "auditPolicy": 4,
+        "auditPolicy": 5,
         "sorryCount": 0,
         "customAxiomCount": 0,
         "axioms": [
@@ -1498,15 +1498,15 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-15T12:56:05.553Z",
+        "verifiedAt": "2026-12-16T07:50:51.839Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 174,
-        "axiomAuditMs": 325,
+        "lakeBuildMs": 336,
+        "axiomAuditMs": 892,
         "leanFileCount": 6,
         "theoremCount": 31,
         "checkedTheoremCount": 31,
-        "auditPolicy": 4,
+        "auditPolicy": 5,
         "sorryCount": 0,
         "customAxiomCount": 0,
         "axioms": [
@@ -2311,7 +2311,10 @@ export const REGISTRY = {
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": "https://github.com/kaylum54/lean-directory/actions/runs/49093706244"
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/49093706244",
+        "reaudit": [
+          "audit policy 4, current 5"
+        ]
       },
       "hygiene": {
         "rule": "Every .lean file at the scanned commit is read, build output excluded. A code line is a line that is not blank once comments are removed. It counts as proof when its file is under a Verify/, Proof/ or Proofs/ folder, when its file declares only theorems, lemmas and examples, or when it belongs to a theorem, lemma or example (from that keyword to the next declaration). Every other code line counts as core.",
@@ -2530,6 +2533,9 @@ export const REGISTRY = {
           "Classical.choice"
         ],
         "run": null,
+        "reaudit": [
+          "audit policy 4, current 5"
+        ],
         "assertion": "maintainer"
       },
       "hygiene": {
@@ -2734,7 +2740,7 @@ export const REGISTRY = {
         ],
         "run": "https://github.com/kaylum54/lean-directory/actions/runs/47631465280",
         "reaudit": [
-          "audit policy 1, current 4"
+          "audit policy 1, current 5"
         ]
       },
       "hygiene": {
@@ -2860,6 +2866,9 @@ export const REGISTRY = {
           "Classical.choice"
         ],
         "run": null,
+        "reaudit": [
+          "audit policy 4, current 5"
+        ],
         "assertion": "maintainer"
       },
       "hygiene": {
@@ -2971,7 +2980,7 @@ export const REGISTRY = {
         ],
         "run": "https://github.com/kaylum54/lean-directory/actions/runs/47720215833",
         "reaudit": [
-          "audit policy 1, current 4"
+          "audit policy 1, current 5"
         ]
       },
       "hygiene": {
@@ -3098,6 +3107,9 @@ export const REGISTRY = {
           "Classical.choice"
         ],
         "run": null,
+        "reaudit": [
+          "audit policy 4, current 5"
+        ],
         "assertion": "maintainer"
       },
       "hygiene": {
@@ -3210,7 +3222,7 @@ export const REGISTRY = {
         ],
         "run": null,
         "reaudit": [
-          "audit policy 1, current 4"
+          "audit policy 1, current 5"
         ],
         "assertion": "maintainer"
       },
@@ -3318,7 +3330,7 @@ export const REGISTRY = {
         ],
         "run": "https://github.com/kaylum54/lean-directory/actions/runs/47913377070",
         "reaudit": [
-          "audit policy 1, current 4"
+          "audit policy 1, current 5"
         ]
       },
       "hygiene": {
@@ -3465,6 +3477,9 @@ export const REGISTRY = {
           "Classical.choice"
         ],
         "run": null,
+        "reaudit": [
+          "audit policy 4, current 5"
+        ],
         "assertion": "maintainer"
       },
       "hygiene": {
@@ -3683,7 +3698,7 @@ export const REGISTRY = {
         ],
         "run": "https://github.com/kaylum54/lean-directory/actions/runs/47987631053",
         "reaudit": [
-          "audit policy 1, current 4"
+          "audit policy 1, current 5"
         ]
       },
       "hygiene": {
@@ -3773,7 +3788,7 @@ export const REGISTRY = {
         ],
         "run": "https://github.com/kaylum54/lean-directory/actions/runs/48059230382",
         "reaudit": [
-          "audit policy 1, current 4"
+          "audit policy 1, current 5"
         ]
       },
       "hygiene": {
@@ -3859,7 +3874,7 @@ export const REGISTRY = {
         ],
         "run": "https://github.com/kaylum54/lean-directory/actions/runs/48087303980",
         "reaudit": [
-          "audit policy 1, current 4"
+          "audit policy 1, current 5"
         ]
       },
       "hygiene": {
@@ -3949,7 +3964,7 @@ export const REGISTRY = {
         "run": "https://github.com/kaylum54/lean-directory/actions/runs/48178331391",
         "scope": "These counts are for the fork's root package, which is mostly upstream lean-svm. The transfer-hook proofs in verification/ are a separate Lake project and were not built in this check.",
         "reaudit": [
-          "audit policy 1, current 4"
+          "audit policy 1, current 5"
         ]
       },
       "hygiene": {
@@ -4219,6 +4234,9 @@ export const REGISTRY = {
           "Classical.choice"
         ],
         "run": null,
+        "reaudit": [
+          "audit policy 4, current 5"
+        ],
         "assertion": "maintainer"
       },
       "hygiene": {
@@ -4338,7 +4356,7 @@ export const REGISTRY = {
         ],
         "run": "https://github.com/kaylum54/lean-directory/actions/runs/48250199407",
         "reaudit": [
-          "audit policy 1, current 4"
+          "audit policy 1, current 5"
         ]
       },
       "hygiene": {
@@ -4438,7 +4456,7 @@ export const REGISTRY = {
         ],
         "run": "https://github.com/kaylum54/lean-directory/actions/runs/48447701554",
         "reaudit": [
-          "audit policy 2, current 4"
+          "audit policy 2, current 5"
         ]
       },
       "hygiene": {
@@ -4690,7 +4708,10 @@ export const REGISTRY = {
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": "https://github.com/kaylum54/lean-directory/actions/runs/49093701076"
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/49093701076",
+        "reaudit": [
+          "audit policy 4, current 5"
+        ]
       },
       "hygiene": {
         "rule": "Every .lean file at the scanned commit is read, build output excluded. A code line is a line that is not blank once comments are removed. It counts as proof when its file is under a Verify/, Proof/ or Proofs/ folder, when its file declares only theorems, lemmas and examples, or when it belongs to a theorem, lemma or example (from that keyword to the next declaration). Every other code line counts as core.",
@@ -4996,7 +5017,10 @@ export const REGISTRY = {
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": "https://github.com/kaylum54/lean-directory/actions/runs/49201765358"
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/49201765358",
+        "reaudit": [
+          "audit policy 4, current 5"
+        ]
       },
       "hygiene": {
         "rule": "Every .lean file at the scanned commit is read, build output excluded. A code line is a line that is not blank once comments are removed. It counts as proof when its file is under a Verify/, Proof/ or Proofs/ folder, when its file declares only theorems, lemmas and examples, or when it belongs to a theorem, lemma or example (from that keyword to the next declaration). Every other code line counts as core.",

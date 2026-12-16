@@ -195,14 +195,15 @@ export function verifyPackage(manifest) {
     throw new Error(`lake build failed for ${manifest.slug}:\n${buildRes.stderr || buildRes.stdout}`);
   }
 
-  // The declaration policy listings get (audit-listing.mjs): every declaration's axioms, all [init] code refused,
+  // The declaration policy listings get (audit-listing.mjs): every declaration's axioms, [init] code refused unless it
+  // only registers an extension (policy 5),
   // then leanchecker replays each module, since #print axioms trusts what the elaborator added
   // (debug.skipKernelTC fools it). The source scan above stays as a second check, not as the declaration inventory.
   // It imports with initializers off, so it runs before the plain import below, which would run them.
   const decl = audit(pkgDir);
   if (!decl.replay.ok) throw new Error(`Kernel replay (leanchecker) failed for ${manifest.slug} on ${decl.replay.failedModule} (exit ${decl.replay.exitCode}):\n${decl.replay.log}`);
   if (!decl.ok) {
-    const why = [...decl.bad.map((b) => `${b.theorem} uses ${b.axiom}`), ...decl.init.map((d) => `${d} is [init] code`), ...decl.dup.map((d) => `${d} is in two folders`), ...decl.unresolved.map((d) => `${d} is not from this build`), ...decl.odd.map((d) => `module ${JSON.stringify(d)} has an odd name`), ...decl.malformed.map((d) => `audit output did not parse: ${JSON.stringify(d.slice(0, 200))}`)];
+    const why = [...decl.bad.map((b) => `${b.theorem} uses ${b.axiom}`), ...decl.init.map((d) => `[init] ${d}`), ...decl.hookBad.map((h) => `hook ${h.decl} (${h.ext}): ${h.why}`), ...decl.partBad.map((p) => `module parts of ${p.module}: ${p.why}`), ...decl.dup.map((d) => `${d} is in two folders`), ...decl.unresolved.map((d) => `${d} is not from this build`), ...decl.odd.map((d) => `module ${JSON.stringify(d)} has an odd name`), ...decl.malformed.map((d) => `audit output did not parse: ${JSON.stringify(d.slice(0, 200))}`)];
     throw new Error(`Declaration audit failed for ${manifest.slug}:\n${why.join('\n')}`);
   }
 

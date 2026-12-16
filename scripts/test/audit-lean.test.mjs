@@ -77,9 +77,11 @@ describe('audit on a real Lean build', { skip: SKIP }, () => {
   test('the audit inventories the [init] declaration without running it, and audits and replays the dependency', () => {
     const { res, outs } = auditLogged(artifact('untrusted', 'dep', [{ name: 'dep', type: 'git', url: 'https://github.com/x/dep', rev: REV }]));
     assert.equal(outs.some((o) => o.out.includes('LD-INIT-RAN')), false, outs.map((o) => o.out).join('\n---\n'));
-    // policy 3: attribute setup (register_simp_attr, register_label_attr) is refused like the plain initialize
-    assert.equal(res.init.length, 4, JSON.stringify(res.init));
-    assert.equal(res.init.filter((d) => d.includes('PocAttr')).length, 3, JSON.stringify(res.init));
+    // policy 5: register_simp_attr's simp set only registers and is accepted; its simproc set, register_label_attr
+    // and the plain initialize are refused
+    assert.equal(res.init.length, 3, JSON.stringify(res.init));
+    assert.equal(res.init.filter((d) => d.includes('PocAttr')).length, 2, JSON.stringify(res.init));
+    assert.deepEqual(res.initOk.map((x) => x.registers), [['Lean.Meta.registerSimpAttr']], JSON.stringify(res.initOk));
     assert.ok(res.init.some((d) => /initFn/.test(d) && !d.includes('PocAttr')), JSON.stringify(res.init));
     // the dependency's unused sorry is found, and its module is replayed
     assert.deepEqual(res.bad, [{ theorem: 'Dep.bad', axiom: 'sorryAx' }]);

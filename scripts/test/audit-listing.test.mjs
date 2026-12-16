@@ -9,12 +9,13 @@ import { audit, auditSource, oleanDigest, packageDirs, parseAudit, TRUSTED_DEPS 
 const NONCE = 'ab'.repeat(16);
 
 const hx = (s) => Buffer.from(s, 'utf8').toString('hex');
-/** The program's output (policy 3) from readable lines: `LDBAD n name axiom`, `LDINIT n name`, `LDDUP n name`,
- *  `LDAX n a,b|-`, `LDMOD n c module\troot\tpath`, closed by `LDAUDIT n theorems=T named=N`. Names are hex-encoded,
- *  missing LDAX lines are padded with "-" up to N, and LDAUDIT gets the counts of what was emitted. */
+/** The program's output (policy 5) from readable lines: `LDBAD n name axiom`, `LDINIT n name\twhy`, `LDDUP n name`,
+ *  `LDINITOK n name f,g`, `LDAX n a,b|-`, `LDMOD n c module\troot\tpath`, `LDHOOK n ext decl key 0|1`, `LDHOOKBAD n ext\tdecl\twhy`,
+ *  `LDPART n module\twhy`, closed by `LDAUDIT n theorems=T named=N`.
+ *  Names are hex-encoded, missing LDAX lines are padded with "-" up to N, and LDAUDIT gets the counts of what was emitted. */
 function v3(text, n = NONCE) {
   const out = [];
-  const count = { LDBAD: 0, LDINIT: 0, LDMOD: 0, LDDUP: 0, LDAX: 0 };
+  const count = { LDBAD: 0, LDINIT: 0, LDINITOK: 0, LDMOD: 0, LDDUP: 0, LDAX: 0, LDHOOK: 0, LDHOOKBAD: 0, LDPART: 0 };
   let audit = null;
   for (const line of text.split('\n')) {
     const [tag, nonce, ...rest] = line.split(' ');
@@ -23,17 +24,21 @@ function v3(text, n = NONCE) {
     count[tag]++;
     if (tag === 'LDMOD') { const [m, root, path] = rest.slice(1).join(' ').split('\t'); out.push(`LDMOD ${n} ${rest[0]} ${hx(m)} ${hx(root)} ${hx(path)}`); }
     else if (tag === 'LDAX') out.push(`LDAX ${n} ${rest[0] === '-' ? '-' : rest[0].split(',').map(hx).join(',')}`);
+    else if (tag === 'LDINIT') out.push(`LDINIT ${n} ${rest.join(' ').split('\t').map(hx).join(' ')}`);
+    else if (tag === 'LDINITOK') out.push(`LDINITOK ${n} ${hx(rest[0])} ${rest[1].split(',').map(hx).join(',')}`);
+    else if (tag === 'LDHOOK') out.push(`LDHOOK ${n} ${rest.slice(0, 3).map(hx).join(' ')} ${rest[3]}`);
+    else if (tag === 'LDHOOKBAD' || tag === 'LDPART') out.push(`${tag} ${n} ${rest.join(' ').split('\t').map(hx).join(' ')}`);
     else out.push(`${tag} ${n} ${rest.map(hx).join(' ')}`);
   }
   if (!audit) return out.join('\n');
   for (; count.LDAX < Number(audit[2]); count.LDAX++) out.push(`LDAX ${n} -`);
-  out.push(`LDAUDIT ${n} theorems=${audit[1]} named=${audit[2]} bad=${count.LDBAD} init=${count.LDINIT} mods=${count.LDMOD} dup=${count.LDDUP}`);
+  out.push(`LDAUDIT ${n} theorems=${audit[1]} named=${audit[2]} bad=${count.LDBAD} init=${count.LDINIT} mods=${count.LDMOD} dup=${count.LDDUP} initok=${count.LDINITOK} hook=${count.LDHOOK} hookbad=${count.LDHOOKBAD} part=${count.LDPART}`);
   return out.join('\n');
 }
 
 test('every audit marker carries the nonce, and [init] declarations are reported from the environment', () => {
   const src = auditSource(NONCE, ['A']);
-  for (const tag of ['LDAUDIT', 'LDBAD', 'LDINIT', 'LDMOD', 'LDDUP', 'LDAX']) assert.ok(src.includes(`s!"${tag} ${NONCE} `), tag);
+  for (const tag of ['LDAUDIT', 'LDBAD', 'LDINIT', 'LDINITOK', 'LDMOD', 'LDDUP', 'LDAX', 'LDHOOK', 'LDHOOKBAD', 'LDPART']) assert.ok(src.includes(`s!"${tag} ${NONCE} `), tag);
   // The inventory is what Lean's runInitAttrs would run on import: regular and IR entries, plus builtin ones.
   assert.match(src, /regularInitAttr\.ext\.getModuleEntries env i/);
   assert.match(src, /regularInitAttr\.ext\.getModuleIREntries env i/);
@@ -87,23 +92,24 @@ test('audit passes a clean repo only after leanchecker replays every module, sou
   assert.deepEqual(calls.find(([b]) => !/leanchecker/.test(b))[1], ['--stdin', '--run']);
 });
 
-test('audit refuses a module that declares [init] code', () => {
-  const { res } = fakeAudit((n) => `LDINIT ${n} Poc.Init.initFn\nLDAUDIT ${n} theorems=1 named=1`);
+test('audit refuses a module that declares [init] code, and says why', () => {
+  const { res } = fakeAudit((n) => `LDINIT ${n} Poc.Init.initFn\tnot a chain of registration calls\nLDAUDIT ${n} theorems=1 named=1`);
   assert.equal(res.ok, false);
-  assert.deepEqual(res.init, ['Poc.Init.initFn']);
+  assert.deepEqual(res.init, ['Poc.Init.initFn: not a chain of registration calls']);
+  assert.deepEqual(res.initOk, []);
 });
 
 // M4 (11 Dec audit): the registrar exception read the kernel value, but import runs the compiled code, which
-// implemented_by, extern or a forged IR entry can swap. Policy 3 refuses every [init], attribute setup included.
-test('attribute setup is [init] code like any other and is refused', () => {
+// implemented_by, extern or a forged IR entry can swap. Policy 5 reads both: the kernel value and the IR import runs.
+test('an [init] the program refuses fails the audit, and the program runs nothing', () => {
   const src = auditSource('0'.repeat(32), ['Poc']);
   assert.doesNotMatch(src, /ldRegistrars|ldAttrSetup|LDATTR/);
   assert.ok(!/IO\.Process/.test(src));
   // the program prints only its own marker lines, each with the nonce
   for (const l of src.split('\n').filter((x) => x.includes('IO.println'))) assert.match(l, /IO\.println s!"LD[A-Z]+ 0{32} /, l);
-  const { res } = fakeAudit((n) => `LDINIT ${n} ext._@.Poc.1._hyg.3\nLDAUDIT ${n} theorems=1 named=1`);
+  const { res } = fakeAudit((n) => `LDINIT ${n} ext._@.Poc.1._hyg.3\tIO.FS.writeFile has effects or reads an Environment\nLDAUDIT ${n} theorems=1 named=1`);
   assert.equal(res.ok, false);
-  assert.deepEqual(res.init, ['ext._@.Poc.1._hyg.3']);
+  assert.deepEqual(res.init, ['ext._@.Poc.1._hyg.3: IO.FS.writeFile has effects or reads an Environment']);
 });
 
 test('audit fails when leanchecker rejects a module (a debug.skipKernelTC proof)', () => {
@@ -131,6 +137,31 @@ test('audit refuses a summary from a lean run that failed, was killed or did not
   }
 });
 
+// Policy 5 (16 Dec 2026): an [init] that only registers an extension is accepted and named with what it registers.
+test('an accepted initializer passes the audit and is listed with its registration functions', () => {
+  const { res } = fakeAudit((n) => `LDINITOK ${n} Poc.Init.ext Lean.registerSimpleScopedEnvExtension,Lean.registerBuiltinAttribute\nLDAUDIT ${n} theorems=1 named=1`);
+  assert.equal(res.ok, true);
+  assert.deepEqual(res.init, []);
+  assert.deepEqual(res.initOk, [{ decl: 'Poc.Init.ext', registers: ['Lean.registerSimpleScopedEnvExtension', 'Lean.registerBuiltinAttribute'] }]);
+  // an accepted line that LDAUDIT does not count fails, like any other marker
+  const hidden = parseAudit(`LDINITOK ${NONCE} ${hx('x')} ${hx('Lean.registerSimpleScopedEnvExtension')}\nLDAUDIT ${NONCE} theorems=0 named=0 bad=0 init=0 mods=0 dup=0 initok=0 hook=0 hookbad=0 part=0`, NONCE);
+  assert.ok(hidden.malformed.length, JSON.stringify(hidden));
+  // per-module runs keep accepted initializers too
+  const per = fakeAudit((n, input) => (combined(input) ? failures['exit 1'](`LDAUDIT ${n} theorems=2 named=2`) : `LDINITOK ${n} Poc.Init.ext Lean.registerSimpleScopedEnvExtension\nLDAUDIT ${n} theorems=1 named=1`));
+  assert.equal(per.res.perModule, true);
+  assert.deepEqual(per.res.initOk, [{ decl: 'Poc.Init.ext', registers: ['Lean.registerSimpleScopedEnvExtension'] }]);
+});
+
+test('the program accepts only regular [init] entries, reads each one, and allows four registration calls', () => {
+  const src = auditSource(NONCE, ['Poc']);
+  assert.match(src, /^def ldRegs : List Name := \[`Lean\.registerSimpleScopedEnvExtension, `Lean\.registerBuiltinAttribute, `Lean\.Meta\.mkSimpAttr, `Lean\.Meta\.registerSimpAttr\]$/m);
+  // IR-only entries, and those only in a `module` file's exported or server part, are refused without a look;
+  // builtin_initialize always is, from every part
+  assert.match(src, /for \(decl, fn\) in reg \+\+ \(regularInitAttr\.ext\.getModuleIREntries env i \+\+ ldCast \(Name × Name\) \(ldRaw xs regularInitAttr\.ext\.name\)\)\.filter/);
+  assert.match(src, /if reg\.contains \(decl, fn\) then ldInit env chk dup impl xir decl fn else \.error "an \[init\] entry found only in the IR, or the exported or server part"/);
+  assert.match(src, /for \(decl, _\) in builtinInitAttr\.ext\.getModuleEntries env i \+\+ builtinInitAttr\.ext\.getModuleIREntries env i \+\+ ldCast \(Name × Name\) \(ldRaw xs builtinInitAttr\.ext\.name\) do\n +nInit := nInit \+ 1/);
+});
+
 test('a failed combined run falls back to per-module runs, and every per-module run must exit cleanly', () => {
   for (const [why, fail] of Object.entries(failures)) {
     const { res } = fakeAudit((n, input) => (combined(input) ? fail(`LDAUDIT ${n} theorems=2 named=2`) : `LDAX ${n} propext\nLDAUDIT ${n} theorems=1 named=1`));
@@ -155,7 +186,7 @@ test('the audit template checks axioms on every declaration but counts only theo
   assert.ok(at(/LDINIT/) < filter, 'init check runs before the theorem-only filter');
   assert.ok(at(/n := n \+ 1/) > filter && at(/pub := pub \+ 1/) > filter, 'counters stay theorem-only');
   // Valid on v4.36 and nightly: per-module constNames, typed counters, no isInternal filter on the axiom walk.
-  assert.match(src, /for name in env\.header\.moduleData\[i\]!\.constNames do/);
+  assert.match(src, /for name in env\.header\.moduleData\[i\]!\.constNames, ci in env\.header\.moduleData\[i\]!\.constants do/);
   assert.match(src, /let mut n : Nat := 0/);
   assert.match(src, /let mut pub : Nat := 0/);
   assert.doesNotMatch(lines.slice(0, filter).join('\n'), /isInternal/);
@@ -201,7 +232,7 @@ test('the parser reports a bad axiom on a def, an axiom or a private declaration
     `LDAUDIT ${NONCE} theorems=0 named=0`,
   ].join('\n');
   assert.deepEqual(parseAudit(v3(out), NONCE), {
-    theorems: 0, named: 0, init: [], mods: [], dup: [], census: [], malformed: [],
+    theorems: 0, named: 0, init: [], initOk: [], mods: [], dup: [], census: [], hooks: [], hookBad: [], partBad: [], malformed: [],
     bad: [{ theorem: 'Poc.helper', axiom: 'sorryAx' }, { theorem: 'Poc.myAxiom', axiom: 'Poc.myAxiom' }, { theorem: '_private.Poc.0.Poc.hidden', axiom: 'sorryAx' }],
   });
   const { res } = fakeAudit((n) => `LDBAD ${n} Poc.myAxiom Poc.myAxiom\nLDAUDIT ${n} theorems=0 named=0`);
@@ -272,7 +303,7 @@ test('the program prints the closure with each module\'s folder and audits only 
   assert.ok(src.includes('IO.println s!"LDDUP ' + NONCE + ' {ldN m}"'));
   const lines = src.split('\n');
   const at = (re) => lines.findIndex((l) => re.test(l));
-  assert.ok(at(/unless checked do continue/) < at(/regularInitAttr\.ext\.getModuleEntries/), 'init and axiom checks follow the folder check');
+  assert.ok(at(/unless checked do continue/) < at(/let reg := regularInitAttr\.ext\.getModuleEntries env i/), 'init and axiom checks follow the folder check');
   assert.ok(at(/unless ldMods\.contains m do continue/) > at(/ldAxioms env name/), 'only the listing\'s own theorems are counted');
   const out = `LDMOD ${NONCE} 1 Poc\t/b\t/b/Poc.olean\nLDMOD ${NONCE} 0 Init.Prelude\t/sys/lib/lean\t/sys/lib/lean/Init/Prelude.olean\nLDDUP ${NONCE} Foo\nLDAUDIT ${NONCE} theorems=1 named=1`;
   const p = parseAudit(v3(out), NONCE);
@@ -348,7 +379,7 @@ test('a leanchecker crash gets one --fresh retry, which must pass', () => {
 test('a bad axiom with a newline or » in its name is read and fails the audit', () => {
   const weird = '\n»';
   const line = `LDBAD ${NONCE} ${hx('Weird.visible')} ${hx(weird)}`;
-  const p = parseAudit(`${line}\nLDAX ${NONCE} ${hx(weird)}\nLDAUDIT ${NONCE} theorems=1 named=1 bad=1 init=0 mods=0 dup=0`, NONCE);
+  const p = parseAudit(`${line}\nLDAX ${NONCE} ${hx(weird)}\nLDAUDIT ${NONCE} theorems=1 named=1 bad=1 init=0 mods=0 dup=0 initok=0 hook=0 hookbad=0 part=0`, NONCE);
   assert.deepEqual(p.bad, [{ theorem: 'Weird.visible', axiom: weird }]);
   assert.deepEqual(p.census, [{ axioms: [weird], theorems: 1 }]);
   assert.deepEqual(p.malformed, []);
@@ -358,7 +389,7 @@ test('a bad axiom with a newline or » in its name is read and fails the audit',
 
 test('a nonce line that does not parse, or a marker count LDAUDIT does not match, fails the audit', () => {
   // the pre-fix wire format: a raw name with a newline, as the old program printed it
-  const raw = `LDBAD ${NONCE} Weird.visible \n»\nLDAUDIT ${NONCE} theorems=1 named=0 bad=1 init=0 mods=0 dup=0`;
+  const raw = `LDBAD ${NONCE} Weird.visible \n»\nLDAUDIT ${NONCE} theorems=1 named=0 bad=1 init=0 mods=0 dup=0 initok=0 hook=0 hookbad=0 part=0`;
   const p = parseAudit(raw, NONCE);
   assert.deepEqual(p.bad, []);
   assert.equal(p.malformed.length, 2, JSON.stringify(p.malformed)); // the unparsable line and the bad= count
@@ -366,7 +397,7 @@ test('a nonce line that does not parse, or a marker count LDAUDIT does not match
   assert.equal(res.ok, false);
   assert.ok(res.malformed.length > 0);
   // a hidden marker: LDAUDIT says one init, none was read
-  assert.ok(parseAudit(`LDAUDIT ${NONCE} theorems=0 named=0 bad=0 init=1 mods=0 dup=0`, NONCE).malformed.length);
+  assert.ok(parseAudit(`LDAUDIT ${NONCE} theorems=0 named=0 bad=0 init=1 mods=0 dup=0 initok=0 hook=0 hookbad=0 part=0`, NONCE).malformed.length);
   // two LDAUDIT lines: no summary
   assert.equal(parseAudit(v3(`LDAUDIT ${NONCE} theorems=0 named=0`) + '\n' + v3(`LDAUDIT ${NONCE} theorems=0 named=0`), NONCE), null);
 });
@@ -410,4 +441,17 @@ test('packageDirs finds a dependency built under its manifest subDir, and ignore
   } finally {
     rmSync(repo, { recursive: true, force: true });
   }
+});
+
+// Policy 5, review of 16 Dec 2026: every hook entry is listed in the receipt; a refused hook or module part fails it.
+test('hooks are listed in the receipt, and a refused hook or module part fails the audit', () => {
+  const listed = fakeAudit((n) => `LDHOOK ${n} Lean.Elab.macroAttribute Poc.myMacro Poc.mySyntax 1\nLDAUDIT ${n} theorems=1 named=1`).res;
+  assert.equal(listed.ok, true);
+  assert.deepEqual(listed.hooks, [{ ext: 'Lean.Elab.macroAttribute', decl: 'Poc.myMacro', key: 'Poc.mySyntax', own: true }]);
+  const hook = fakeAudit((n) => `LDHOOK ${n} Lean.Elab.macroAttribute Poc.evil Lean.Parser.Tactic.decide 0\nLDHOOKBAD ${n} Lean.Elab.macroAttribute\tPoc.evil\tPoc.evil would run on Lean.Parser.Tactic.decide\nLDAUDIT ${n} theorems=1 named=1`).res;
+  assert.equal(hook.ok, false);
+  assert.deepEqual(hook.hookBad, [{ ext: 'Lean.Elab.macroAttribute', decl: 'Poc.evil', why: 'Poc.evil would run on Lean.Parser.Tactic.decide' }]);
+  const part = fakeAudit((n) => `LDPART ${n} Poc\tPoc.f differs from the private part\nLDAUDIT ${n} theorems=1 named=1`).res;
+  assert.equal(part.ok, false);
+  assert.deepEqual(part.partBad, [{ module: 'Poc', why: 'Poc.f differs from the private part' }]);
 });

@@ -15,8 +15,9 @@ run-name: ${{ inputs.slug && format('Re-check {0} at {1}', inputs.slug, inputs.r
 #   runs the audit program, which loads the built .olean files with importModules (loadExts := false),
 #   so no [init] code runs, and `leanchecker` replays without loading extensions either. The .olean
 #   files themselves were written in job "build", where the repository's code did run.
-# - Coverage (audit policy 4): every module the listing imports is audited for [init] code (all of it
-#   refused) and axioms (a checked module that declares propext, Quot.sound or Classical.choice itself
+# - Coverage (audit policy 5): every module the listing imports is audited for [init] code (refused
+#   unless it only registers an extension through four toolchain functions, read in its kernel value
+#   and in its IR; see audit-listing.mjs) and axioms (a checked module that declares propext, Quot.sound or Classical.choice itself
 #   fails; so do `prelude` sources and toolchains older than MIN_TOOLCHAIN), and every .olean of the listing and of each untrusted package is replayed by
 #   leanchecker, imported or not. Exempt: the Lean toolchain, and a TRUSTED_DEPS package only when its
 #   manifest rev is pinned there and its .olean files hash to that rev's pinned digest (none are pinned
@@ -106,7 +107,7 @@ jobs:
           # Path dependencies and a lakeRequire name the lakefile does not use break every fresh clone: refuse them first.
           node scripts/audit-listing.mjs lakefile "$w" "$NAME"
           tc="$(tr -d '[:space:]' < "$w/lean-toolchain")"
-          # A leanprover/lean4 release no older than MIN_TOOLCHAIN: the listing picks the lean and leanchecker that audit it.
+          # A leanprover/lean4 release from MIN_TOOLCHAIN to MAX_TOOLCHAIN: the listing picks the lean and leanchecker that audit it.
           node scripts/audit-listing.mjs toolchain "$tc"
           echo "commit=$(git -C "$src" rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "toolchain=$tc" >> "$GITHUB_OUTPUT"
