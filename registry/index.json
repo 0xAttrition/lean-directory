@@ -4,9 +4,9 @@
   "origin": "https://lean.directory",
   "tagline": "Every Lean tool for Solana, one API.",
   "altTagline": "The permissionless API for Lean on Solana.",
-  "generatedAt": "2026-12-17T06:17:02.258Z",
+  "generatedAt": "2026-12-17T06:34:56.549Z",
   "toolchain": "leanprover/lean4:v4.36.0",
-  "registrySha256": "fc27a62cd9074a61b25d6daa2780f96096ffb96cfe9dc2936f1b3d8efa03c787",
+  "registrySha256": "220ad74b8716e97fbf65e3b3a79bab938594b214a71d565e9109ecf9b7f10d32",
   "stats": {
     "totalTools": 45,
     "coreTools": 8,
@@ -129,11 +129,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-17T06:15:03.380Z",
+        "verifiedAt": "2026-12-17T06:30:12.329Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 312,
-        "axiomAuditMs": 996,
+        "lakeBuildMs": 201,
+        "axiomAuditMs": 1360,
         "leanFileCount": 8,
         "theoremCount": 46,
         "checkedTheoremCount": 46,
@@ -358,11 +358,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-17T06:15:25.843Z",
+        "verifiedAt": "2026-12-17T06:30:48.587Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 227,
-        "axiomAuditMs": 802,
+        "lakeBuildMs": 237,
+        "axiomAuditMs": 2393,
         "leanFileCount": 5,
         "theoremCount": 25,
         "checkedTheoremCount": 25,
@@ -537,11 +537,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-17T06:15:42.055Z",
+        "verifiedAt": "2026-12-17T06:32:00.613Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 208,
-        "axiomAuditMs": 841,
+        "lakeBuildMs": 488,
+        "axiomAuditMs": 3619,
         "leanFileCount": 6,
         "theoremCount": 50,
         "checkedTheoremCount": 50,
@@ -775,11 +775,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-17T06:16:01.565Z",
+        "verifiedAt": "2026-12-17T06:33:08.663Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 1019,
-        "axiomAuditMs": 1475,
+        "lakeBuildMs": 524,
+        "axiomAuditMs": 4578,
         "leanFileCount": 6,
         "theoremCount": 37,
         "checkedTheoremCount": 37,
@@ -974,11 +974,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-17T06:16:27.272Z",
+        "verifiedAt": "2026-12-17T06:33:50.612Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 441,
-        "axiomAuditMs": 569,
+        "lakeBuildMs": 493,
+        "axiomAuditMs": 1373,
         "leanFileCount": 3,
         "theoremCount": 11,
         "checkedTheoremCount": 11,
@@ -1132,11 +1132,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-17T06:16:38.945Z",
+        "verifiedAt": "2026-12-17T06:34:14.879Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 304,
-        "axiomAuditMs": 577,
+        "lakeBuildMs": 232,
+        "axiomAuditMs": 1490,
         "leanFileCount": 6,
         "theoremCount": 17,
         "checkedTheoremCount": 17,
@@ -1315,11 +1315,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-17T06:16:50.518Z",
+        "verifiedAt": "2026-12-17T06:34:39.354Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 205,
-        "axiomAuditMs": 561,
+        "lakeBuildMs": 258,
+        "axiomAuditMs": 993,
         "leanFileCount": 4,
         "theoremCount": 24,
         "checkedTheoremCount": 24,
@@ -1497,11 +1497,11 @@
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-17T06:17:02.238Z",
+        "verifiedAt": "2026-12-17T06:34:56.463Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 191,
-        "axiomAuditMs": 671,
+        "lakeBuildMs": 228,
+        "axiomAuditMs": 816,
         "leanFileCount": 6,
         "theoremCount": 31,
         "checkedTheoremCount": 31,
@@ -5381,6 +5381,195 @@
           "Classical.choice"
         ],
         "run": "https://github.com/kaylum54/lean-directory/actions/runs/49988898225"
+      },
+      "hygiene": {
+        "rule": "Every .lean file at the scanned commit is read, build output excluded. A code line is a line that is not blank once comments are removed. It counts as proof when its file is under a Verify/, Proof/ or Proofs/ folder, when its file declares only theorems, lemmas and examples, or when it belongs to a theorem, lemma or example (from that keyword to the next declaration). Every other code line counts as core.",
+        "commit": "6d4f54c65115553ce9601732e913017802f7e418",
+        "leanFiles": 13,
+        "coreLines": 962,
+        "proofLines": 435,
+        "counts": {
+          "sorry": 0,
+          "admit": 0,
+          "native_decide": 0,
+          "bv_decide": 0,
+          "decide +kernel": 40,
+          "ofReduceBool": 0,
+          "trustCompiler": 0,
+          "set_option maxHeartbeats": 0,
+          "set_option maxRecDepth": 0
+        },
+        "maxHeartbeats": [],
+        "maxRecDepth": [],
+        "hits": [
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/EscrowControls.lean",
+            "line": 53
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/EscrowControls.lean",
+            "line": 57
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/EscrowControls.lean",
+            "line": 61
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/EscrowControls.lean",
+            "line": 64
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/EscrowControls.lean",
+            "line": 68
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/EscrowControls.lean",
+            "line": 72
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/EscrowControls.lean",
+            "line": 76
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/EscrowControls.lean",
+            "line": 83
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/EscrowControls.lean",
+            "line": 87
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/EscrowControls.lean",
+            "line": 91
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/EscrowControls.lean",
+            "line": 95
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/IntentControls.lean",
+            "line": 44
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/IntentControls.lean",
+            "line": 47
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/IntentControls.lean",
+            "line": 52
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/IntentControls.lean",
+            "line": 57
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/IntentControls.lean",
+            "line": 62
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/IntentControls.lean",
+            "line": 65
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/IntentControls.lean",
+            "line": 68
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/IntentControls.lean",
+            "line": 72
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/IntentControls.lean",
+            "line": 77
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/IntentControls.lean",
+            "line": 80
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/IntentControls.lean",
+            "line": 83
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/IntentControls.lean",
+            "line": 86
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/IntentControls.lean",
+            "line": 93
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/IntentControls.lean",
+            "line": 97
+          }
+        ],
+        "notProven": [
+          {
+            "heading": "Not proven",
+            "file": "PROOFS.md",
+            "line": 51,
+            "url": "https://github.com/kaylum54/lean-guard/blob/6d4f54c65115553ce9601732e913017802f7e418/PROOFS.md#L51"
+          }
+        ],
+        "statedCore": null,
+        "build": {
+          "slowestFile": "not measured",
+          "lakeBuild": "not measured",
+          "ciBuildStepSeconds": 32,
+          "run": "https://github.com/kaylum54/lean-directory/actions/runs/49988898225"
+        },
+        "axiomCensus": [
+          {
+            "axioms": [],
+            "theorems": 161
+          },
+          {
+            "axioms": [
+              "Classical.choice",
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 82
+          },
+          {
+            "axioms": [
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 26
+          },
+          {
+            "axioms": [
+              "propext"
+            ],
+            "theorems": 90
+          }
+        ]
       }
     }
   ]
