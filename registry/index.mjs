@@ -5,13 +5,13 @@ export const REGISTRY = {
   "origin": "https://lean.directory",
   "tagline": "Every Lean tool for Solana, one API.",
   "altTagline": "The permissionless API for Lean on Solana.",
-  "generatedAt": "2026-12-16T07:50:52.562Z",
+  "generatedAt": "2026-12-17T06:34:56.549Z",
   "toolchain": "leanprover/lean4:v4.36.0",
-  "registrySha256": "abbabdf6b1d367fda89fd2d7ee8785a7f9206d81f36ea988e132796371c305a7",
+  "registrySha256": "220ad74b8716e97fbf65e3b3a79bab938594b214a71d565e9109ecf9b7f10d32",
   "stats": {
-    "totalTools": 44,
+    "totalTools": 45,
     "coreTools": 8,
-    "ecosystemTools": 36,
+    "ecosystemTools": 37,
     "communityTools": 0,
     "totalLeanFiles": 44,
     "totalTheorems": 241,
@@ -130,11 +130,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-16T07:48:06.234Z",
+        "verifiedAt": "2026-12-17T06:30:12.329Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 769,
-        "axiomAuditMs": 2683,
+        "lakeBuildMs": 201,
+        "axiomAuditMs": 1360,
         "leanFileCount": 8,
         "theoremCount": 46,
         "checkedTheoremCount": 46,
@@ -359,11 +359,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-16T07:48:38.239Z",
+        "verifiedAt": "2026-12-17T06:30:48.587Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 208,
-        "axiomAuditMs": 971,
+        "lakeBuildMs": 237,
+        "axiomAuditMs": 2393,
         "leanFileCount": 5,
         "theoremCount": 25,
         "checkedTheoremCount": 25,
@@ -538,11 +538,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-16T07:49:01.360Z",
+        "verifiedAt": "2026-12-17T06:32:00.613Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 310,
-        "axiomAuditMs": 705,
+        "lakeBuildMs": 488,
+        "axiomAuditMs": 3619,
         "leanFileCount": 6,
         "theoremCount": 50,
         "checkedTheoremCount": 50,
@@ -776,11 +776,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-16T07:49:17.349Z",
+        "verifiedAt": "2026-12-17T06:33:08.663Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 327,
-        "axiomAuditMs": 901,
+        "lakeBuildMs": 524,
+        "axiomAuditMs": 4578,
         "leanFileCount": 6,
         "theoremCount": 37,
         "checkedTheoremCount": 37,
@@ -975,11 +975,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-16T07:49:35.465Z",
+        "verifiedAt": "2026-12-17T06:33:50.612Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 200,
-        "axiomAuditMs": 600,
+        "lakeBuildMs": 493,
+        "axiomAuditMs": 1373,
         "leanFileCount": 3,
         "theoremCount": 11,
         "checkedTheoremCount": 11,
@@ -1133,11 +1133,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-16T07:49:56.473Z",
+        "verifiedAt": "2026-12-17T06:34:14.879Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 197,
-        "axiomAuditMs": 904,
+        "lakeBuildMs": 232,
+        "axiomAuditMs": 1490,
         "leanFileCount": 6,
         "theoremCount": 17,
         "checkedTheoremCount": 17,
@@ -1316,11 +1316,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-16T07:50:18.343Z",
+        "verifiedAt": "2026-12-17T06:34:39.354Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 210,
-        "axiomAuditMs": 1075,
+        "lakeBuildMs": 258,
+        "axiomAuditMs": 993,
         "leanFileCount": 4,
         "theoremCount": 24,
         "checkedTheoremCount": 24,
@@ -1498,11 +1498,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-16T07:50:51.839Z",
+        "verifiedAt": "2026-12-17T06:34:56.463Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 336,
-        "axiomAuditMs": 892,
+        "lakeBuildMs": 228,
+        "axiomAuditMs": 816,
         "leanFileCount": 6,
         "theoremCount": 31,
         "checkedTheoremCount": 31,
@@ -5287,6 +5287,290 @@ export const REGISTRY = {
       "verification": {
         "status": "indexed-external",
         "note": "Pinned to 1172db6; its Lean files, lakefile and lake manifest are unchanged since 20fd847 (lean-svm 2d2d362). Seven public theorems in Ratum/Proofs.lean about the Lean handlers in lean-svm's semantics: the entrypoint dispatches only Init or Withdraw; a successful Withdraw had the SPL Token program, a valid vault, the vault authority's signature, an elapsed timelock, 0 < amount <= balance, the vault's own token account, a different destination and a canonical PDA, and ends in a Token Transfer CPI; a successful Init had a signer, an uninitialized canonical PDA and a vault token account with no delegate or close authority. A vault locked until slot u64::MAX cannot be withdrawn. What the token program does with the CPI is trusted. Lean Directory's check at 20fd847 (run 49348273882) found no non-standard axioms in 99 theorems but stopped on four [init] declarations in lean-svm 2d2d362, so there is no kernel-check record. The --certify build and the LiteSVM and fuzz tests are the author's runs. Mainnet program raTm2F2agsf3k66D9daJbbF65LcdYvopt166dasnWGe: on 14 Dec it had no upgrade authority and its 9,880-byte ELF hashed to the value in the README. No third-party audit."
+      }
+    },
+    {
+      "slug": "lean-guard",
+      "packageName": "kaylum54/lean-guard",
+      "version": "6d4f54c65115553ce9601732e913017802f7e418",
+      "tier": "ecosystem",
+      "category": "agent",
+      "summary": "Transaction checker for AI agent wallets on Solana, in Lean 4: the agent signs only if the checker accepts the exact transaction bytes, and theorems state what an accepted transaction can contain.",
+      "license": "MIT",
+      "repository": {
+        "url": "https://github.com/kaylum54/lean-guard",
+        "owner": "kaylum54",
+        "repo": "lean-guard",
+        "defaultBranch": "main"
+      },
+      "github": {
+        "stars": 0,
+        "language": "Lean",
+        "pushedAt": "2026-12-17T05:47:24Z",
+        "indexedAt": "2026-12-17T00:00:00Z"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "rootModule": "LeanGuard",
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "System",
+          "SPL-Token",
+          "Token-2022",
+          "Associated-Token-Account",
+          "Memo",
+          "Compute-Budget"
+        ],
+        "useCase": "Put a proved check between an AI agent and its wallet: direct SOL and token transfers, burns, ATA creates and memos within allowlists and caps, with everything else rejected."
+      },
+      "install": {
+        "cli": "git clone https://github.com/kaylum54/lean-guard.git && cd lean-guard && git checkout 6d4f54c65115553ce9601732e913017802f7e418 && lake build",
+        "lakeRequire": "[[require]]\nname = \"lean-guard\"\ngit = \"https://github.com/kaylum54/lean-guard\"\nrev = \"6d4f54c65115553ce9601732e913017802f7e418\""
+      },
+      "verification": {
+        "status": "indexed-external",
+        "note": "Pinned to 6d4f54c. Built and maintained by Lean Directory. The theorems cover the Lean checker over a documented transaction subset (README, What v0 accepts); the TypeScript wiring that calls it is tested, not proved."
+      },
+      "kernelCheck": {
+        "repo": "kaylum54/lean-guard",
+        "ref": "6d4f54c65115553ce9601732e913017802f7e418",
+        "subdir": "",
+        "commit": "6d4f54c65115553ce9601732e913017802f7e418",
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "policy": 5,
+        "digest": "d1bb11092eadc3df8348ce6cb5e08a6f3aabf73da7a32a80f3c31e2b68c9f5ba",
+        "exempt": [],
+        "dependencies": [],
+        "checkedModules": 12,
+        "checkedAt": "2026-12-17T06:07:04.149Z",
+        "modules": 12,
+        "theorems": 624,
+        "named": 359,
+        "census": [
+          {
+            "axioms": [],
+            "theorems": 161
+          },
+          {
+            "axioms": [
+              "Classical.choice",
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 82
+          },
+          {
+            "axioms": [
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 26
+          },
+          {
+            "axioms": [
+              "propext"
+            ],
+            "theorems": 90
+          }
+        ],
+        "ok": true,
+        "axioms": [
+          "propext",
+          "Quot.sound",
+          "Classical.choice"
+        ],
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/49988898225"
+      },
+      "hygiene": {
+        "rule": "Every .lean file at the scanned commit is read, build output excluded. A code line is a line that is not blank once comments are removed. It counts as proof when its file is under a Verify/, Proof/ or Proofs/ folder, when its file declares only theorems, lemmas and examples, or when it belongs to a theorem, lemma or example (from that keyword to the next declaration). Every other code line counts as core.",
+        "commit": "6d4f54c65115553ce9601732e913017802f7e418",
+        "leanFiles": 13,
+        "coreLines": 962,
+        "proofLines": 435,
+        "counts": {
+          "sorry": 0,
+          "admit": 0,
+          "native_decide": 0,
+          "bv_decide": 0,
+          "decide +kernel": 40,
+          "ofReduceBool": 0,
+          "trustCompiler": 0,
+          "set_option maxHeartbeats": 0,
+          "set_option maxRecDepth": 0
+        },
+        "maxHeartbeats": [],
+        "maxRecDepth": [],
+        "hits": [
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/EscrowControls.lean",
+            "line": 53
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/EscrowControls.lean",
+            "line": 57
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/EscrowControls.lean",
+            "line": 61
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/EscrowControls.lean",
+            "line": 64
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/EscrowControls.lean",
+            "line": 68
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/EscrowControls.lean",
+            "line": 72
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/EscrowControls.lean",
+            "line": 76
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/EscrowControls.lean",
+            "line": 83
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/EscrowControls.lean",
+            "line": 87
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/EscrowControls.lean",
+            "line": 91
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/EscrowControls.lean",
+            "line": 95
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/IntentControls.lean",
+            "line": 44
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/IntentControls.lean",
+            "line": 47
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/IntentControls.lean",
+            "line": 52
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/IntentControls.lean",
+            "line": 57
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/IntentControls.lean",
+            "line": 62
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/IntentControls.lean",
+            "line": 65
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/IntentControls.lean",
+            "line": 68
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/IntentControls.lean",
+            "line": 72
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/IntentControls.lean",
+            "line": 77
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/IntentControls.lean",
+            "line": 80
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/IntentControls.lean",
+            "line": 83
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/IntentControls.lean",
+            "line": 86
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/IntentControls.lean",
+            "line": 93
+          },
+          {
+            "token": "decide +kernel",
+            "file": "LeanGuard/IntentControls.lean",
+            "line": 97
+          }
+        ],
+        "notProven": [
+          {
+            "heading": "Not proven",
+            "file": "PROOFS.md",
+            "line": 51,
+            "url": "https://github.com/kaylum54/lean-guard/blob/6d4f54c65115553ce9601732e913017802f7e418/PROOFS.md#L51"
+          }
+        ],
+        "statedCore": null,
+        "build": {
+          "slowestFile": "not measured",
+          "lakeBuild": "not measured",
+          "ciBuildStepSeconds": 32,
+          "run": "https://github.com/kaylum54/lean-directory/actions/runs/49988898225"
+        },
+        "axiomCensus": [
+          {
+            "axioms": [],
+            "theorems": 161
+          },
+          {
+            "axioms": [
+              "Classical.choice",
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 82
+          },
+          {
+            "axioms": [
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 26
+          },
+          {
+            "axioms": [
+              "propext"
+            ],
+            "theorems": 90
+          }
+        ]
       }
     }
   ]

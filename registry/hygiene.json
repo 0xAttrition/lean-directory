@@ -277,6 +277,165 @@
       "run": "https://github.com/kaylum54/lean-directory/actions/runs/47631465280"
     }
   },
+  "lean-guard": {
+    "commit": "6d4f54c65115553ce9601732e913017802f7e418",
+    "leanFiles": 13,
+    "coreLines": 962,
+    "proofLines": 435,
+    "counts": {
+      "sorry": 0,
+      "admit": 0,
+      "native_decide": 0,
+      "bv_decide": 0,
+      "decide +kernel": 40,
+      "ofReduceBool": 0,
+      "trustCompiler": 0,
+      "set_option maxHeartbeats": 0,
+      "set_option maxRecDepth": 0
+    },
+    "maxHeartbeats": [],
+    "maxRecDepth": [],
+    "hits": [
+      {
+        "token": "decide +kernel",
+        "file": "LeanGuard/EscrowControls.lean",
+        "line": 53
+      },
+      {
+        "token": "decide +kernel",
+        "file": "LeanGuard/EscrowControls.lean",
+        "line": 57
+      },
+      {
+        "token": "decide +kernel",
+        "file": "LeanGuard/EscrowControls.lean",
+        "line": 61
+      },
+      {
+        "token": "decide +kernel",
+        "file": "LeanGuard/EscrowControls.lean",
+        "line": 64
+      },
+      {
+        "token": "decide +kernel",
+        "file": "LeanGuard/EscrowControls.lean",
+        "line": 68
+      },
+      {
+        "token": "decide +kernel",
+        "file": "LeanGuard/EscrowControls.lean",
+        "line": 72
+      },
+      {
+        "token": "decide +kernel",
+        "file": "LeanGuard/EscrowControls.lean",
+        "line": 76
+      },
+      {
+        "token": "decide +kernel",
+        "file": "LeanGuard/EscrowControls.lean",
+        "line": 83
+      },
+      {
+        "token": "decide +kernel",
+        "file": "LeanGuard/EscrowControls.lean",
+        "line": 87
+      },
+      {
+        "token": "decide +kernel",
+        "file": "LeanGuard/EscrowControls.lean",
+        "line": 91
+      },
+      {
+        "token": "decide +kernel",
+        "file": "LeanGuard/EscrowControls.lean",
+        "line": 95
+      },
+      {
+        "token": "decide +kernel",
+        "file": "LeanGuard/IntentControls.lean",
+        "line": 44
+      },
+      {
+        "token": "decide +kernel",
+        "file": "LeanGuard/IntentControls.lean",
+        "line": 47
+      },
+      {
+        "token": "decide +kernel",
+        "file": "LeanGuard/IntentControls.lean",
+        "line": 52
+      },
+      {
+        "token": "decide +kernel",
+        "file": "LeanGuard/IntentControls.lean",
+        "line": 57
+      },
+      {
+        "token": "decide +kernel",
+        "file": "LeanGuard/IntentControls.lean",
+        "line": 62
+      },
+      {
+        "token": "decide +kernel",
+        "file": "LeanGuard/IntentControls.lean",
+        "line": 65
+      },
+      {
+        "token": "decide +kernel",
+        "file": "LeanGuard/IntentControls.lean",
+        "line": 68
+      },
+      {
+        "token": "decide +kernel",
+        "file": "LeanGuard/IntentControls.lean",
+        "line": 72
+      },
+      {
+        "token": "decide +kernel",
+        "file": "LeanGuard/IntentControls.lean",
+        "line": 77
+      },
+      {
+        "token": "decide +kernel",
+        "file": "LeanGuard/IntentControls.lean",
+        "line": 80
+      },
+      {
+        "token": "decide +kernel",
+        "file": "LeanGuard/IntentControls.lean",
+        "line": 83
+      },
+      {
+        "token": "decide +kernel",
+        "file": "LeanGuard/IntentControls.lean",
+        "line": 86
+      },
+      {
+        "token": "decide +kernel",
+        "file": "LeanGuard/IntentControls.lean",
+        "line": 93
+      },
+      {
+        "token": "decide +kernel",
+        "file": "LeanGuard/IntentControls.lean",
+        "line": 97
+      }
+    ],
+    "notProven": [
+      {
+        "heading": "Not proven",
+        "file": "PROOFS.md",
+        "line": 51,
+        "url": "https://github.com/kaylum54/lean-guard/blob/6d4f54c65115553ce9601732e913017802f7e418/PROOFS.md#L51"
+      }
+    ],
+    "statedCore": null,
+    "build": {
+      "ciBuildStepSeconds": 32,
+      "run": "https://github.com/kaylum54/lean-directory/actions/runs/49988898225"
+    }
+  },
   "lean-multisig": {
     "commit": "cab3b6b51d72ea991d94398f19fc6fd1665a7b78",
     "leanFiles": 32,

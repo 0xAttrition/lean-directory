@@ -1489,5 +1489,50 @@
       "status": "indexed-external",
       "note": "Pinned to 1172db6; its Lean files, lakefile and lake manifest are unchanged since 20fd847 (lean-svm 2d2d362). Seven public theorems in Ratum/Proofs.lean about the Lean handlers in lean-svm's semantics: the entrypoint dispatches only Init or Withdraw; a successful Withdraw had the SPL Token program, a valid vault, the vault authority's signature, an elapsed timelock, 0 < amount <= balance, the vault's own token account, a different destination and a canonical PDA, and ends in a Token Transfer CPI; a successful Init had a signer, an uninitialized canonical PDA and a vault token account with no delegate or close authority. A vault locked until slot u64::MAX cannot be withdrawn. What the token program does with the CPI is trusted. Lean Directory's check at 20fd847 (run 49348273882) found no non-standard axioms in 99 theorems but stopped on four [init] declarations in lean-svm 2d2d362, so there is no kernel-check record. The --certify build and the LiteSVM and fuzz tests are the author's runs. Mainnet program raTm2F2agsf3k66D9daJbbF65LcdYvopt166dasnWGe: on 14 Dec it had no upgrade authority and its 9,880-byte ELF hashed to the value in the README. No third-party audit."
     }
+  },
+  {
+    "slug": "lean-guard",
+    "packageName": "kaylum54/lean-guard",
+    "version": "6d4f54c65115553ce9601732e913017802f7e418",
+    "tier": "ecosystem",
+    "category": "agent",
+    "summary": "Transaction checker for AI agent wallets on Solana, in Lean 4: the agent signs only if the checker accepts the exact transaction bytes, and theorems state what an accepted transaction can contain.",
+    "license": "MIT",
+    "repository": {
+      "url": "https://github.com/kaylum54/lean-guard",
+      "owner": "kaylum54",
+      "repo": "lean-guard",
+      "defaultBranch": "main"
+    },
+    "github": {
+      "stars": 0,
+      "language": "Lean",
+      "pushedAt": "2026-12-17T05:47:24Z",
+      "indexedAt": "2026-12-17T00:00:00Z"
+    },
+    "lean": {
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "rootModule": "LeanGuard",
+      "requiresMathlib": false
+    },
+    "solana": {
+      "programs": [
+        "System",
+        "SPL-Token",
+        "Token-2022",
+        "Associated-Token-Account",
+        "Memo",
+        "Compute-Budget"
+      ],
+      "useCase": "Put a proved check between an AI agent and its wallet: direct SOL and token transfers, burns, ATA creates and memos within allowlists and caps, with everything else rejected."
+    },
+    "install": {
+      "cli": "git clone https://github.com/kaylum54/lean-guard.git && cd lean-guard && git checkout 6d4f54c65115553ce9601732e913017802f7e418 && lake build",
+      "lakeRequire": "[[require]]\nname = \"lean-guard\"\ngit = \"https://github.com/kaylum54/lean-guard\"\nrev = \"6d4f54c65115553ce9601732e913017802f7e418\""
+    },
+    "verification": {
+      "status": "indexed-external",
+      "note": "Pinned to 6d4f54c. Built and maintained by Lean Directory. The theorems cover the Lean checker over a documented transaction subset (README, What v0 accepts); the TypeScript wiring that calls it is tested, not proved."
+    }
   }
 ]

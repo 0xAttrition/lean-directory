@@ -200,6 +200,56 @@
     ],
     "run": "https://github.com/kaylum54/lean-directory/actions/runs/47631465280"
   },
+  "lean-guard": {
+    "repo": "kaylum54/lean-guard",
+    "ref": "6d4f54c65115553ce9601732e913017802f7e418",
+    "subdir": "",
+    "commit": "6d4f54c65115553ce9601732e913017802f7e418",
+    "toolchain": "leanprover/lean4:v4.36.0",
+    "policy": 5,
+    "digest": "d1bb11092eadc3df8348ce6cb5e08a6f3aabf73da7a32a80f3c31e2b68c9f5ba",
+    "exempt": [],
+    "dependencies": [],
+    "checkedModules": 12,
+    "checkedAt": "2026-12-17T06:07:04.149Z",
+    "modules": 12,
+    "theorems": 624,
+    "named": 359,
+    "census": [
+      {
+        "axioms": [],
+        "theorems": 161
+      },
+      {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "theorems": 82
+      },
+      {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "theorems": 26
+      },
+      {
+        "axioms": [
+          "propext"
+        ],
+        "theorems": 90
+      }
+    ],
+    "ok": true,
+    "axioms": [
+      "propext",
+      "Quot.sound",
+      "Classical.choice"
+    ],
+    "run": "https://github.com/kaylum54/lean-directory/actions/runs/49988898225"
+  },
   "lean-multisig": {
     "repo": "lean4kim/lean-multisig",
     "ref": "cab3b6b51d72ea991d94398f19fc6fd1665a7b78",
