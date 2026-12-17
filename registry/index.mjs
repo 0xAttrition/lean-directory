@@ -5,13 +5,13 @@ export const REGISTRY = {
   "origin": "https://lean.directory",
   "tagline": "Every Lean tool for Solana, one API.",
   "altTagline": "The permissionless API for Lean on Solana.",
-  "generatedAt": "2026-12-16T07:50:52.562Z",
+  "generatedAt": "2026-12-17T06:04:44.914Z",
   "toolchain": "leanprover/lean4:v4.36.0",
-  "registrySha256": "abbabdf6b1d367fda89fd2d7ee8785a7f9206d81f36ea988e132796371c305a7",
+  "registrySha256": "28f85f549ae4ec117fef7665f6ed428005fa4ffd7a47f86dad2222088add9f23",
   "stats": {
-    "totalTools": 44,
+    "totalTools": 45,
     "coreTools": 8,
-    "ecosystemTools": 36,
+    "ecosystemTools": 37,
     "communityTools": 0,
     "totalLeanFiles": 44,
     "totalTheorems": 241,
@@ -130,11 +130,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-16T07:48:06.234Z",
+        "verifiedAt": "2026-12-17T06:02:05.387Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 769,
-        "axiomAuditMs": 2683,
+        "lakeBuildMs": 332,
+        "axiomAuditMs": 1113,
         "leanFileCount": 8,
         "theoremCount": 46,
         "checkedTheoremCount": 46,
@@ -359,11 +359,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-16T07:48:38.239Z",
+        "verifiedAt": "2026-12-17T06:02:26.643Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 208,
-        "axiomAuditMs": 971,
+        "lakeBuildMs": 221,
+        "axiomAuditMs": 838,
         "leanFileCount": 5,
         "theoremCount": 25,
         "checkedTheoremCount": 25,
@@ -538,11 +538,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-16T07:49:01.360Z",
+        "verifiedAt": "2026-12-17T06:02:50.609Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 310,
-        "axiomAuditMs": 705,
+        "lakeBuildMs": 338,
+        "axiomAuditMs": 833,
         "leanFileCount": 6,
         "theoremCount": 50,
         "checkedTheoremCount": 50,
@@ -776,11 +776,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-16T07:49:17.349Z",
+        "verifiedAt": "2026-12-17T06:03:17.574Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 327,
-        "axiomAuditMs": 901,
+        "lakeBuildMs": 352,
+        "axiomAuditMs": 997,
         "leanFileCount": 6,
         "theoremCount": 37,
         "checkedTheoremCount": 37,
@@ -975,11 +975,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-16T07:49:35.465Z",
+        "verifiedAt": "2026-12-17T06:03:29.570Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 200,
-        "axiomAuditMs": 600,
+        "lakeBuildMs": 198,
+        "axiomAuditMs": 890,
         "leanFileCount": 3,
         "theoremCount": 11,
         "checkedTheoremCount": 11,
@@ -1133,11 +1133,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-16T07:49:56.473Z",
+        "verifiedAt": "2026-12-17T06:03:47.266Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 197,
-        "axiomAuditMs": 904,
+        "lakeBuildMs": 346,
+        "axiomAuditMs": 1258,
         "leanFileCount": 6,
         "theoremCount": 17,
         "checkedTheoremCount": 17,
@@ -1316,11 +1316,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-16T07:50:18.343Z",
+        "verifiedAt": "2026-12-17T06:04:13.948Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 210,
-        "axiomAuditMs": 1075,
+        "lakeBuildMs": 360,
+        "axiomAuditMs": 996,
         "leanFileCount": 4,
         "theoremCount": 24,
         "checkedTheoremCount": 24,
@@ -1498,11 +1498,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-16T07:50:51.839Z",
+        "verifiedAt": "2026-12-17T06:04:44.876Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 336,
-        "axiomAuditMs": 892,
+        "lakeBuildMs": 261,
+        "axiomAuditMs": 3114,
         "leanFileCount": 6,
         "theoremCount": 31,
         "checkedTheoremCount": 31,
@@ -5287,6 +5287,51 @@ export const REGISTRY = {
       "verification": {
         "status": "indexed-external",
         "note": "Pinned to 1172db6; its Lean files, lakefile and lake manifest are unchanged since 20fd847 (lean-svm 2d2d362). Seven public theorems in Ratum/Proofs.lean about the Lean handlers in lean-svm's semantics: the entrypoint dispatches only Init or Withdraw; a successful Withdraw had the SPL Token program, a valid vault, the vault authority's signature, an elapsed timelock, 0 < amount <= balance, the vault's own token account, a different destination and a canonical PDA, and ends in a Token Transfer CPI; a successful Init had a signer, an uninitialized canonical PDA and a vault token account with no delegate or close authority. A vault locked until slot u64::MAX cannot be withdrawn. What the token program does with the CPI is trusted. Lean Directory's check at 20fd847 (run 49348273882) found no non-standard axioms in 99 theorems but stopped on four [init] declarations in lean-svm 2d2d362, so there is no kernel-check record. The --certify build and the LiteSVM and fuzz tests are the author's runs. Mainnet program raTm2F2agsf3k66D9daJbbF65LcdYvopt166dasnWGe: on 14 Dec it had no upgrade authority and its 9,880-byte ELF hashed to the value in the README. No third-party audit."
+      }
+    },
+    {
+      "slug": "lean-guard",
+      "packageName": "kaylum54/lean-guard",
+      "version": "6d4f54c65115553ce9601732e913017802f7e418",
+      "tier": "ecosystem",
+      "category": "agent",
+      "summary": "Transaction checker for AI agent wallets on Solana, in Lean 4: the agent signs only if the checker accepts the exact transaction bytes, and theorems state what an accepted transaction can contain.",
+      "license": "MIT",
+      "repository": {
+        "url": "https://github.com/kaylum54/lean-guard",
+        "owner": "kaylum54",
+        "repo": "lean-guard",
+        "defaultBranch": "main"
+      },
+      "github": {
+        "stars": 0,
+        "language": "Lean",
+        "pushedAt": "2026-12-17T05:47:24Z",
+        "indexedAt": "2026-12-17T00:00:00Z"
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.36.0",
+        "rootModule": "LeanGuard",
+        "requiresMathlib": false
+      },
+      "solana": {
+        "programs": [
+          "System",
+          "SPL-Token",
+          "Token-2022",
+          "Associated-Token-Account",
+          "Memo",
+          "Compute-Budget"
+        ],
+        "useCase": "Put a proved check between an AI agent and its wallet: direct SOL and token transfers, burns, ATA creates and memos within allowlists and caps, with everything else rejected."
+      },
+      "install": {
+        "cli": "git clone https://github.com/kaylum54/lean-guard.git && cd lean-guard && git checkout 6d4f54c65115553ce9601732e913017802f7e418 && lake build",
+        "lakeRequire": "[[require]]\nname = \"lean-guard\"\ngit = \"https://github.com/kaylum54/lean-guard\"\nrev = \"6d4f54c65115553ce9601732e913017802f7e418\""
+      },
+      "verification": {
+        "status": "indexed-external",
+        "note": "Pinned to 6d4f54c. Built and maintained by Lean Directory. The theorems cover the Lean checker over a documented transaction subset (README, What v0 accepts); the TypeScript wiring that calls it is tested, not proved."
       }
     }
   ]
