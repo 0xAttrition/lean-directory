@@ -112,9 +112,9 @@ test('BR-4: during the beta the bot calls an outsider\'s proof "eligible" and te
   const outsider = { pr: 5, userId: 777, login: 'outsider', pushedAt: '2026-12-13T07:00:00Z', accountCreatedAt: '2026-12-10T00:00:00Z', ok: true };
   const member = { pr: 7, userId: 4242, login: 'member', pushedAt: '2026-12-13T08:00:00Z', accountCreatedAt: '2025-01-01T00:00:00Z', ok: true };
   const now = Date.parse('2026-12-13T09:00:00Z');
-  const d = (pr, st) => ({ repo: 'kaylum54/lean-directory', runId: 1, pr, sha: 'a'.repeat(40), bounty: { id: 'b-001', status: 'open', commit: B1.commit, statementSha256: 'b'.repeat(64), bountySha256: 'e'.repeat(64) }, gate: 'success', target: 'success', audit: 'success', verdict: { ok: true, id: 'b-001', checks: ['target_artifact', 'payout', 'header', 'forbidden', 'axioms', 'type', 'replay'].map((name) => ({ name, ok: true })), record: { statementSha256: 'b'.repeat(64), bountySha256: 'e'.repeat(64) } }, standing: st });
-  const toOutsider = render(d(5, standing([outsider, member], 5, now)));
-  const toMember = render(d(7, standing([outsider, member], 7, now)));
+  const d = (pr, st) => ({ repo: 'kaylum54/lean-directory', runId: 1, pr, pushedAt: (pr === 5 ? outsider : member).pushedAt, sha: 'a'.repeat(40), bounty: { id: 'b-001', status: 'open', commit: B1.commit, statementSha256: 'b'.repeat(64), bountySha256: 'e'.repeat(64) }, gate: 'success', target: 'success', audit: 'success', verdict: { ok: true, id: 'b-001', checks: ['target_artifact', 'payout', 'header', 'forbidden', 'axioms', 'type', 'replay'].map((name) => ({ name, ok: true })), record: { statementSha256: 'b'.repeat(64), bountySha256: 'e'.repeat(64) } }, standing: st });
+  const toOutsider = render(d(5, standing([outsider, member], 5, now, null, null)));
+  const toMember = render(d(7, standing([outsider, member], 7, now, null, null)));
   assert.doesNotMatch(toOutsider, /earliest passing eligible proof/, 'an account outside the cohort (and 3 days old) is told its proof is eligible');
   assert.doesNotMatch(toMember, /Pull request 5 is ahead/, 'the cohort member, who is the only payable proof, is told an outsider is ahead');
 });

@@ -73,7 +73,7 @@ test('recordFromGitHub refuses: extra files, a failed or missing audit, a closed
 test('refusals at signing: no review, another PR, a young account, outside the cohort, a changed reward, a repeat', () => withKey(async ({ key }) => {
   const gh = fakeGitHub();
   const record = await recordFromGitHub({ pr: 7, bounties, api: gh.api, fetchImpl: gh.fetchImpl, payToCheck: okPayTo });
-  const sign = (over) => signRecord({ record, bounties, key, reviewed: '7', cohort: new Set([4242]), payToCheck: okPayTo, ...over });
+  const sign = (over) => signRecord({ record, bounties, key, reviewed: '7', cohort: new Set([4242]), payToCheck: okPayTo, opensAt: null, ...over });
   await assert.rejects(sign({ reviewed: undefined }), /--reviewed must name the pull request/);
   await assert.rejects(sign({ reviewed: '8' }), /--reviewed must name/);
   await assert.rejects(sign({ record: { ...record, accountCreatedAt: '2026-11-20T00:00:00Z' }, opensAt: '2026-01-01T00:00:00Z' }), /under 30 days old/);
@@ -89,7 +89,7 @@ test('refusals at signing: no review, another PR, a young account, outside the c
 test('rule 10 during the beta: a cohort member is signed whatever the account age, and no one outside the cohort is (not even with --open)', () => withKey(async ({ key }) => {
   const gh = fakeGitHub();
   const record = { ...(await recordFromGitHub({ pr: 7, bounties, api: gh.api, fetchImpl: gh.fetchImpl, payToCheck: okPayTo })), accountCreatedAt: '2026-12-11T00:00:00Z' };
-  const sign = (over) => signRecord({ record, bounties, key, reviewed: '7', cohort: new Set([4242]), payToCheck: okPayTo, ...over });
+  const sign = (over) => signRecord({ record, bounties, key, reviewed: '7', cohort: new Set([4242]), payToCheck: okPayTo, opensAt: null, ...over });
   assert.equal((await sign()).userId, 4242, 'the default is the beta period: a 1-day-old cohort account is signed');
   await assert.rejects(sign({ cohort: null }), /not in the beta cohort/);
   await assert.rejects(sign({ cohort: new Set([1]) }), /not in the beta cohort/);
@@ -100,7 +100,7 @@ test('the public opening: a non-cohort proof pushed in the beta is signed only o
   const gh = fakeGitHub();
   const record = await recordFromGitHub({ pr: 7, bounties, api: gh.api, fetchImpl: gh.fetchImpl, payToCheck: okPayTo });
   const opensAt = new Date(Date.parse(record.pushedAt) + 86_400_000).toISOString().replace('.000Z', 'Z');
-  const sign = (over) => signRecord({ record, bounties, key, reviewed: '7', cohort: new Set([1]), payToCheck: okPayTo, ...over });
+  const sign = (over) => signRecord({ record, bounties, key, reviewed: '7', cohort: new Set([1]), payToCheck: okPayTo, opensAt: null, ...over });
   await assert.rejects(sign(), /not in the beta cohort/);
   const s = await sign({ opensAt });
   assert.equal(s.pushedAt, opensAt, 'ranks from the opening, never ahead of a beta proof');
