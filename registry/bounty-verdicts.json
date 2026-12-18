@@ -453,6 +453,24 @@
       "sig": "bq/bK0pYfAVoyt6PwaWZdEgfn3WytHlAsBwBcWBxHp/CNn3Ejjw2aDJ7nv5czJ55eUfI6Mw8lgbC/k7h7OzlBw=="
     },
     {
+      "accountCreatedAt": "2024-02-12T09:14:40Z",
+      "amount": "794274071475",
+      "bounty": "b-012",
+      "checkedAt": "2026-12-18T12:33:14Z",
+      "commit": "b5e6c17aceb4559225ced3b3f941b77a1463f12d",
+      "decimals": 6,
+      "login": "Lexa499",
+      "mint": "63SErNtBMa4oM2P2QFFu62YTzuNQCtxwBufH5rLHpump",
+      "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+      "payTo": "2w1fYS5eTdiReVBuwMY98w5qe7qCDnSdr9J83NJVRu5p",
+      "pr": 354,
+      "proofSha256": "5e681f26e85b9e96c424e924c030d07d1c973130a8ae6dba829e4d9f77587db0",
+      "proofUrl": "https://raw.githubusercontent.com/kaylum54/lean-directory/b5e6c17aceb4559225ced3b3f941b77a1463f12d/bounties/b-012/Proof.lean",
+      "pushedAt": "2026-12-18T12:24:37Z",
+      "userId": 159767187,
+      "sig": "4mRQ6XXQcph6s6xnIGa5kvVjBKRhhtj98P7z6fHRUh9VIM8H+/OT4ygBpUsbv0HtmCcygXtLDcIL2gtGsB8MDw=="
+    },
+    {
       "accountCreatedAt": "2026-11-04T11:27:27Z",
       "amount": "790366782808",
       "bounty": "b-013",
@@ -469,6 +487,24 @@
       "pushedAt": "2026-12-18T10:13:49Z",
       "userId": 352405430,
       "sig": "uNAlceu5rDwzsvFR1FiQlIbXJY9Q786cI/N3Yolk2eqPP7tLcssYvgnXYEHIJxMon3ua0J/TXTaGOwZC7RUbCw=="
+    },
+    {
+      "accountCreatedAt": "2025-01-17T13:52:41Z",
+      "amount": "790366782808",
+      "bounty": "b-013",
+      "checkedAt": "2026-12-18T11:13:29Z",
+      "commit": "b6ca07302a9a463dee9f740b1716fbb240dbea00",
+      "decimals": 6,
+      "login": "bebek22-jpg",
+      "mint": "63SErNtBMa4oM2P2QFFu62YTzuNQCtxwBufH5rLHpump",
+      "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+      "payTo": "89NJzTaykhYQjej45WsmSUirFPTvVapLq4crZRTqCq4H",
+      "pr": 177,
+      "proofSha256": "613dffcc791efc7d891956d97048db04a8d8ed8e6c13e4ec1fd14892d0ec5b1f",
+      "proofUrl": "https://raw.githubusercontent.com/kaylum54/lean-directory/b6ca07302a9a463dee9f740b1716fbb240dbea00/bounties/b-013/Proof.lean",
+      "pushedAt": "2026-12-18T10:15:42Z",
+      "userId": 195456061,
+      "sig": "4LCg3XHUDBPmfYkbI+6X+DE3LA2bEy6ZSeWJ9Mb/ztk0IYFYZDUbCSvMEiC5wEaChvy4FotiI0X9ln7OLwEfDg=="
     },
     {
       "accountCreatedAt": "2025-01-17T13:52:41Z",
