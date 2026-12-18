@@ -43,6 +43,10 @@ export async function bountyFacts(b) {
     theorem: theoremOf(b),
     // sha256 of the UTF-8 bytes of the statement field exactly as /v1/bounties/:id returns it
     statement_sha256: pub ? await sha256(b.statement) : null,
+    // Only on bounties that trust native_decide lemmas (fund policy, 17 Dec 2026), so other briefs stay byte for byte.
+    ...(b.trusted_native_modules && { trusted_native_modules: b.trusted_native_modules }),
+    ...(b.trusted_native_axioms && { trusted_native_axioms: b.trusted_native_axioms }),
+    ...(b.trusted_native_digest && { trusted_native_digest: b.trusted_native_digest }),
     ci_build_seconds: b.ci_build_seconds ?? null,
     heavy_dependencies: b.heavy_dependencies ?? null,
     reward_buy_tx: b.reward_buy_tx ?? null,
@@ -60,11 +64,11 @@ export async function bountyDetail(b) {
  *  proof is judged by its own push time (inBeta in scripts/check-bounty.mjs): one pushed before this instant is paid
  *  only to a hand-vetted cohort member, with no account age rule (rule 10); one pushed at or after it falls under rule 10.
  *  sign-verdict, the payout agent, preflight and the PR comment all read it. Set it once, to the announced opening. */
-export const PUBLIC_OPENS_AT = null;
+export const PUBLIC_OPENS_AT = '2026-12-18T10:00:00Z'; // Kay, 18 Dec 2026
 /** True while the beta runs (no opening instant yet). */
 export const BETA_PERIOD = PUBLIC_OPENS_AT === null;
 /** The beta decision, word for word as registry/fund-policy.md "Dated decisions" has it. */
-export const BETA = 'Beta first: the first batch of bounties is worked by an approved beta cohort; beta applications have closed, and the bounties open to everyone on a date announced on /fund.';
+export const BETA = 'Beta first: the first batch of bounties is worked by an approved beta cohort; beta applications have closed, and the bounties open to everyone at 10:00 UTC on 18 Dec 2026.';
 /** How to tell whether the installed lean-solana has the bounty commands (`bounty --help` prints generic help either way). */
 export const CLI_PROBE = 'Run `npx lean-solana bounty list`: if it exits non-zero or prints `Unknown`, your lean-solana has no bounty commands, so check by hand.';
 /** What each status means for a solver deciding whether to work a bounty (fund-policy.md rules 3 and 8). */
@@ -126,8 +130,12 @@ const depsLine = (d) => (d == null
     ? `- Heavy dependencies: ${d.join(', ')}${d.includes('mathlib') ? '. Run `lake exe cache get` before `lake build` to download Mathlib\'s built files, as the checker does; the rest is' : ','} built from source by \`lake build\`. These are large builds; on a small machine use a CI runner or a larger machine.`
     : '- Heavy dependencies: none.');
 
+/** What a bounty with trusted_native_modules says on its page (fund policy, 17 Dec 2026). */
+export const trustsCompiler = (b) => `This bounty trusts Lean's compiler for the \`native_decide\` lemmas of ${b.trusted_native_modules.map((m) => `\`${m}\``).join(', ')} at commit \`${b.commit}\`: a proof may rest on the \`<decl>._native.native_decide.ax_<n>\` axioms declared in those modules, and on no other. Proof.lean itself still may not use \`native_decide\` or any construct the rules forbid.`;
+
 export async function bountyBrief(b) {
   const facts = await bountyFacts(b);
+  const tn = b.trusted_native_modules?.length > 0;
   const dir = b.package_dir && b.package_dir !== '.' ? b.package_dir : '';
   const hints = b.hints ?? [];
   return `${frontMatter(facts)}
@@ -145,7 +153,7 @@ ${depsLine(facts.heavy_dependencies)}
 - Repository: ${b.repo} at commit \`${b.commit}\`
 - Lean package folder: \`${dir || '.'}\`
 - Toolchain: \`${b.toolchain ?? 'see lean-toolchain in the package folder'}\`
-- Theorem: \`${facts.theorem}\`
+- Theorem: \`${facts.theorem}\`${tn ? `\n- Trusted compiler: ${trustsCompiler(b)}` : ''}
 
 ## Set up
 \`\`\`sh
@@ -171,7 +179,7 @@ lake env lean Proof.lean
 cp Proof.lean Axioms.lean && echo '#print axioms ${facts.theorem}' >> Axioms.lean
 lake env lean Axioms.lean
 \`\`\`
-The last command must list only standard axioms (${AXIOMS}). Keep \`#print\` out of Proof.lean: the check rejects it. Delete Axioms.lean afterwards; submit only Proof.lean.
+The last command must list only standard axioms (${AXIOMS})${tn ? ' and `._native.native_decide.ax_` axioms declared in the trusted modules above' : ''}. Keep \`#print\` out of Proof.lean: the check rejects it. Delete Axioms.lean afterwards; submit only Proof.lean.
 
 ## Rules
 ${rulesMd()}

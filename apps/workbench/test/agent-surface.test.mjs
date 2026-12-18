@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import worker from '../src/worker.mjs';
-import { BOUNTIES, FUND, renderBountiesPage, renderBountyPage, renderBountyMd, renderFundPage, fundPayload } from '../src/fund-page.mjs';
+import { BOUNTIES, FUND, renderBountiesPage, renderBountyPage, renderBountyMd, renderFundPage, fundPayload, purposeOf } from '../src/fund-page.mjs';
 import { FUND_POLICY } from '../../../registry/fund-policy.mjs';
 
 const get = (path, init) => worker.fetch(new Request(`https://lean.directory${path}`, init), {});
@@ -99,7 +99,7 @@ test('every open brief has front matter an agent can parse, a status line, hints
     assert.ok(body.includes('at most 3 bounties in any rolling 7 days') && body.includes('72 hours') && body.includes('30 days'), b.id);
     assert.ok(body.includes('https://lean.directory/fund-policy.md'), b.id);
     for (const h of b.hints) assert.ok(body.includes(`${b.repo}/blob/${b.commit}/${h.file}#L${h.line}`), `${b.id} ${h.name}`);
-    assert.ok(body.includes(`took ${b.ci_build_seconds} seconds`), b.id);
+    assert.ok(body.includes(b.ci_build_seconds == null ? 'Build time: not measured yet.' : `took ${b.ci_build_seconds} seconds`), b.id);
     if (b.heavy_dependencies.includes('mathlib')) assert.ok(body.includes('Run `lake exe cache get` before `lake build`'), b.id);
     assert.ok(!body.includes('undefined') && !/\bnull\b/.test(body), b.id);
   }
@@ -123,7 +123,7 @@ test('/bounties.md carries the agent loop, the rules inline and every bounty wit
   assert.match(res.headers.get('content-type'), /^text\/markdown/);
   const md = await (await renderBountyMd(undefined, DATA)).text();
   for (const s of ['## How an agent works a bounty', '## Rules', 'never invent one', 'https://lean.directory/fund-policy.md']) assert.ok(md.includes(s), s);
-  for (const b of OPEN) assert.ok(md.includes(`- ${b.id} (`) && md.includes(`tier ${b.tier}`) && md.includes(`CI build ${b.ci_build_seconds} s`), b.id);
+  for (const b of OPEN) assert.ok(md.includes(`- ${b.id} (`) && md.includes(`tier ${b.tier}`) && (b.ci_build_seconds == null || md.includes(`CI build ${b.ci_build_seconds} s`)), b.id);
 });
 
 test('upcoming and unknown ids answer a Markdown 404 that links the open list', async () => {
@@ -173,7 +173,7 @@ test('open bounties carry tier, hints, heavy dependencies and the measured CI bu
 test('each open bounty page shows its tier, CI build time, heavy dependencies and hints', async () => {
   for (const b of OPEN) {
     const html = await (await renderBountyPage(b.id, DATA)).text();
-    assert.ok(html.includes(`<span class="tp-k">CI build</span><span class="tp-v">${b.ci_build_seconds} seconds`), b.id);
+    assert.ok(html.includes(`<span class="tp-k">CI build</span><span class="tp-v">${b.ci_build_seconds == null ? 'Not measured yet' : `${b.ci_build_seconds} seconds`}`), b.id);
     assert.ok(html.includes(`Heavy dependencies</span><span class="tp-v">${b.heavy_dependencies.join(', ') || 'None'}<`), b.id);
     assert.ok(html.includes(`Tier</span><span class="tp-v">${{ S: 'Small', M: 'Medium', L: 'Large' }[b.tier]}<`), b.id);
     for (const h of b.hints) assert.ok(html.includes(`<code>${h.name}</code>`), `${b.id} ${h.name}`);
@@ -184,7 +184,8 @@ test('/fund labels $LDR buys not tied to a bounty apart from bounty buys', async
   const f = fundPayload();
   const selfTestBuys = f.rows.filter((r) => r.kind === 'buy' && r.selfTest).reduce((s, r) => s + r.lamports, 0);
   // Real reward buys (b-029..b-033 from 13 Dec 2026) are the buy rows a registry bounty names as its reward_buy_tx.
-  const rewardSigs = new Set(BOUNTIES.bounties.map((b) => b.reward_buy_tx).filter(Boolean));
+  // plus every buy the spends ledger tags with a bounty and purpose open (b-034 has 4, 17 Dec 2026)
+  const rewardSigs = new Set(FUND.rows.filter((r) => r.kind === 'buy' && purposeOf(BOUNTIES.bounties)(r.sig) === 'bountyReward').map((r) => r.sig));
   const rewardBuys = FUND.rows.filter((r) => r.kind === 'buy' && rewardSigs.has(r.sig)).reduce((s, r) => s + r.lamports, 0);
   const buy = FUND.rows.find((r) => r.kind === 'buy' && !rewardSigs.has(r.sig) && !f.rows.find((x) => x.sig === r.sig).selfTest);
   const allBuys = FUND.rows.filter((r) => r.kind === 'buy').reduce((s, r) => s + r.lamports, 0) - selfTestBuys - rewardBuys;

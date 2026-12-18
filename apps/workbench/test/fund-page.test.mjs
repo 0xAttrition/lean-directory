@@ -176,7 +176,8 @@ test('/bounties tabs are links to panels that work without JS, with rows linking
     const row = html.slice(html.indexOf(`href="/bounties/${b.id}"`), html.indexOf('</a></li>', html.indexOf(`href="/bounties/${b.id}"`)));
     assert.ok(row.length > 0, b.id);
     // the row is HTML: a title with an apostrophe (b-033, "pool's favour") is there as &#39;
-    for (const s of [esc(b.title), b.listing, `Tier ${TIER[b.tier]}`, reward(b), 'Beta batch']) assert.ok(row.includes(s), `${b.id} ${s}`);
+    for (const s of [esc(b.title), b.listing, `Tier ${TIER[b.tier]}`, reward(b)]) assert.ok(row.includes(s), `${b.id} ${s}`);
+    assert.ok(!row.includes('Beta batch'), `${b.id}: no beta label once the opening is set`);
   }
   // opening next: title, listing and tier only, no page link and no reward
   const next = html.slice(html.indexOf('id="next"'), html.indexOf('id="paid"'));
@@ -185,7 +186,10 @@ test('/bounties tabs are links to panels that work without JS, with rows linking
     assert.ok(!next.includes(`href="/bounties/${b.id}"`), b.id);
   }
   assert.ok(!next.includes('$LDR worth'));
-  assert.ok(html.includes('None yet. A paid bounty moves here with its pull request, check run, payout and burn transactions.'));
+  const paid = html.slice(html.indexOf('id="paid"'));
+  const paidIds = BOUNTIES.bounties.filter((b) => b.status === 'paid');
+  if (!paidIds.length) assert.ok(paid.includes('None yet. A paid bounty moves here'));
+  for (const b of paidIds) assert.ok(paid.includes(b.paid_tx) && paid.includes(b.burn_tx), `${b.id} payout and burn in the Paid tab`);
   const core = html.slice(html.indexOf('id="core-h"'), html.indexOf('id="claim-h"'));
   assert.ok(core.includes('SPL Token') && !core.includes('$LDR') && !core.includes('theorem'));
   for (const s of ['/bounties.md', '/llms.txt', 'list_bounties', 'get_bounty', 'npx lean-solana bounty check &lt;id&gt;']) assert.ok(html.includes(s), s);

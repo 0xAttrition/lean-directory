@@ -73,7 +73,12 @@ export function render(d) {
   const by = ' (reported by the run)';
   const outcome = (c) => (!c ? 'not reached' : c.ok === true ? 'pass' : c.skipped ? 'skipped' : 'fail');
   const axioms = check('axioms');
-  const axiomList = Array.isArray(axioms?.axioms) ? axioms.axioms.slice(0, 12).map((a) => code(a, 60)).join(', ') || 'none' : null;
+  // The audit prints an empty AXIOMS line when the proof uses no standard axiom, parsed as null: that is `none`, not "not reached".
+  const axiomList = !axioms ? null : Array.isArray(axioms.axioms) ? axioms.axioms.slice(0, 12).map((a) => code(a, 60)).join(', ') || 'none' : 'none';
+  // Compiler trust stays on the public record (fund policy, 17 Dec 2026).
+  const tMods = (Array.isArray(axioms?.trustedModules?.modules) ? axioms.trustedModules.modules : []).filter((m) => m?.present).slice(0, 8).map((m) => code(m.module, 60));
+  const trustedNote = Array.isArray(axioms?.trusted) && axioms.trusted.length
+    ? `, and ${axioms.trusted.length} native_decide axioms trusted from ${tMods.join(', ') || 'the bounty\'s trusted modules'} (Lean's compiler is trusted for them)` : '';
   const failed = checks.find((c) => c.ok === false);
   const pinned = HEX40.test(d.bounty?.commit ?? '') ? d.bounty.commit.slice(0, 7) : null;
   const st = d.standing ?? { kind: 'failing' };
@@ -104,7 +109,7 @@ export function render(d) {
     `- Registry entry (target repo, pinned commit, toolchain): ${!v ? 'not reached' : entryOk ? 'match' : 'no match'}${v ? by : ''}`,
     `- Build at pinned commit${pinned ? ` ${code(pinned)}` : ''}: ${job(d.target)}`,
     `- Kernel replay: ${outcome(check('replay'))}${v ? by : ''}`,
-    `- Axioms used: ${axiomList ?? 'not reached'}${axiomList ? by : ''}`,
+    `- Axioms used: ${axiomList ?? 'not reached'}${axiomList ? `${trustedNote}${by}` : ''}`,
     `- Pushed at: ${code(iso(d.pushedAt) ?? 'unknown')} (GitHub's first check suite for the head commit)`,
     `- Solver: ${code(d.login ?? 'unknown', 40)}`,
   ];
@@ -174,7 +179,7 @@ export function unzipOne(zip, name, max) {
 
 // The run's bounty-verdict artifact, read only after the run and pull request checks: listed size at most 1 MiB, the
 // download capped, one verdict.json entry inflated to at most 1 MiB, then parsed. Any failure is "no verdict" (FAIL).
-function readVerdict(repo, runId) {
+export function readVerdict(repo, runId) {
   const list = gh([`repos/${repo}/actions/runs/${runId}/artifacts?name=bounty-verdict&per_page=10`])?.artifacts ?? [];
   const a = list.filter((x) => x?.name === 'bounty-verdict');
   if (a.length !== 1 || a[0].expired || !(Number(a[0].size_in_bytes) <= VERDICT_MAX) || !/^\d+$/.test(String(a[0].id))) return null;

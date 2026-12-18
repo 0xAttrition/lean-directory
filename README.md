@@ -185,7 +185,7 @@ Lean file and theorem totals for the eight libraries: 44 files, 241 theorems. Le
 
 ## Ecosystem index (`tier: "ecosystem"`)
 
-External GitHub projects listed in `registry/ecosystem.json` with `verification.status: "indexed-external"`. They are not built or audited here. Details in [`docs/ECOSYSTEM-TOOLS.md`](./docs/ECOSYSTEM-TOOLS.md), live list at `/v1/tools?tier=ecosystem` (36 listings on 15 Dec 2026). Examples:
+External GitHub projects listed in `registry/ecosystem.json` with `verification.status: "indexed-external"`. They are not built or audited here. Details in [`docs/ECOSYSTEM-TOOLS.md`](./docs/ECOSYSTEM-TOOLS.md), live list at `/v1/tools?tier=ecosystem` (37 listings on 17 Dec 2026). Examples:
 
 - Solana runtime and clients: `solana-foundation/leanprover-solanalib`, `QEDGen/qedsvm`, `Lean-Client/lean-Solana-client`, `Lean-Client/lean-solana-kit`, `dennj/solana-lean`
 - Rust-to-Lean pipelines: `AeneasVerif/aeneas`, `AeneasVerif/charon`, `Certora/lusterna`, `QEDGen/solana-skills`

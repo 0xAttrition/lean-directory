@@ -61,7 +61,7 @@ const modLines = (n, mods) => mods.map(([m, c, root, path]) => `LDMOD ${n} ${c ?
 /** A fake built repo and a fake lean/leanchecker. `lean` answers leanOut(nonce, source, lib): stdout text (exit 0) or a whole
  *  spawnSync result; text gets the closure lines for the listing's own modules first unless it prints its own LDMOD lines.
  *  setup(repo) may add dependency folders and a lake-manifest.json before the audit runs. */
-function fakeAudit(leanOut, checkerStatus = () => 0, setup = () => {}, trusted = {}) {
+function fakeAudit(leanOut, checkerStatus = () => 0, setup = () => {}, trusted = {}, subject = null) {
   const repo = mkdtempSync(join(tmpdir(), 'ld-fake-audit-'));
   try {
     const lib = join(repo, '.lake', 'build', 'lib', 'lean');
@@ -79,7 +79,7 @@ function fakeAudit(leanOut, checkerStatus = () => 0, setup = () => {}, trusted =
       const withMods = (t) => v3(/LDMOD/.test(t) ? t : `${own}\n${t}`, nonce);
       return typeof r === 'string' ? { status: 0, stdout: withMods(r), stderr: '' } : { ...r, stdout: withMods(r.stdout ?? '') };
     };
-    return { res: audit(repo, spawn, trusted), calls, repo };
+    return { res: audit(repo, spawn, trusted, subject), calls, repo };
   } finally {
     rmSync(repo, { recursive: true, force: true });
   }
@@ -450,8 +450,82 @@ test('hooks are listed in the receipt, and a refused hook or module part fails t
   assert.deepEqual(listed.hooks, [{ ext: 'Lean.Elab.macroAttribute', decl: 'Poc.myMacro', key: 'Poc.mySyntax', own: true }]);
   const hook = fakeAudit((n) => `LDHOOK ${n} Lean.Elab.macroAttribute Poc.evil Lean.Parser.Tactic.decide 0\nLDHOOKBAD ${n} Lean.Elab.macroAttribute\tPoc.evil\tPoc.evil would run on Lean.Parser.Tactic.decide\nLDAUDIT ${n} theorems=1 named=1`).res;
   assert.equal(hook.ok, false);
-  assert.deepEqual(hook.hookBad, [{ ext: 'Lean.Elab.macroAttribute', decl: 'Poc.evil', why: 'Poc.evil would run on Lean.Parser.Tactic.decide' }]);
+  assert.deepEqual(hook.hookBad, [{ module: 'Poc', key: 'Lean.Parser.Tactic.decide', ext: 'Lean.Elab.macroAttribute', decl: 'Poc.evil', why: 'Poc.evil would run on Lean.Parser.Tactic.decide' }]);
   const part = fakeAudit((n) => `LDPART ${n} Poc\tPoc.f differs from the private part\nLDAUDIT ${n} theorems=1 named=1`).res;
   assert.equal(part.ok, false);
   assert.deepEqual(part.partBad, [{ module: 'Poc', why: 'Poc.f differs from the private part' }]);
+});
+
+// Kay's decision of 18 Dec 2026: policy 5 accepts the 8 hooks it refused in lean-svm b271b4c and percolator-lean d272de1
+// (lean-svm's two raw tactic parsers and the formatter and parenthesizer entries generated for them), and nothing else.
+const LSVM = { repo: 'aeyakovenko/lean-svm', ref: 'b271b4cd9c4e62fa1c414496928742a26bd81976', subdir: '', commit: 'b271b4cd9c4e62fa1c414496928742a26bd81976' };
+const PERC = { repo: 'aeyakovenko/percolator-lean', ref: 'd272de1eea2fc87ce8c232e624ba2d0e67f7a2b2', subdir: '', commit: 'd272de1eea2fc87ce8c232e624ba2d0e67f7a2b2' };
+const FMT = 'Lean.PrettyPrinter.mkCombinatorFormatterAttribute';
+const PAR = 'Lean.PrettyPrinter.mkCombinatorParenthesizerAttribute';
+const ONE = '1 entries of an extension that runs the declarations they name in the importer';
+/** One module's raw-parser hooks as the program prints them: LDHOOK and LDHOOKBAD for each parser, then the two refused extensions. */
+const rawHooks = (n, ns, decls, combinators = 1) => [
+  ...decls.flatMap((d) => [`LDHOOK ${n} Lean.Parser.parserExtension ${ns}.${d} tactic 0`, `LDHOOKBAD ${n} Lean.Parser.parserExtension\t${ns}.${d}\t${ns}.${d} names a parser by an expression`]),
+  ...[FMT, PAR].flatMap((x) => [`LDHOOK ${n} ${x} ${x} ${x} 0`, `LDHOOKBAD ${n} ${x}\t${x}\t${combinators} entries of an extension that runs the declarations they name in the importer`]),
+];
+const TX = ['LeanSVM.Verify.TxForward', ['tacticSvm_tx_step_Dirty_', '«tacticSvm_tx_step_Dirty_Using[_,,]»']];
+const CA = ['LeanSVM.Verify.ConstructiveAuto', ['tacticSvm_constructive_tx_Dirty_', '«tacticSvm_constructive_tx_Dirty_Using[_,,]»']];
+/** The fake program's output: the listing's own modules, then each [module, decls, extra lines, combinator count, namespace] with its hooks. */
+const leanSvmOut = (blocks) => (n, _src, lib) => [
+  modLines(n, [['Poc.Init', true, lib, join(lib, 'Poc', 'Init.olean')], ['Poc', true, lib, join(lib, 'Poc.olean')]]),
+  ...blocks.flatMap(([m, decls, extra = [], comb = 1, ns = m]) => [modLines(n, [[m, true, lib, join(lib, `${m}.olean`)]]), ...rawHooks(n, ns, decls, comb), ...extra.map((l) => l.replaceAll('$N', n))]),
+  `LDAUDIT ${n} theorems=1 named=1`,
+].join('\n');
+
+test('the 8 lean-svm raw-parser hooks are listed and accepted at lean-svm b271b4c and percolator-lean d272de1', () => {
+  for (const subject of [LSVM, PERC]) {
+    const { res } = fakeAudit(leanSvmOut([TX, CA]), () => 0, () => {}, {}, subject);
+    assert.equal(res.ok, true, JSON.stringify(res.hookBad));
+    assert.deepEqual(res.hookBad, []);
+    assert.equal(res.hookAccepted.length, 8);
+    assert.deepEqual(res.hookAccepted.map((h) => `${h.module} ${h.decl}`).sort(), [
+      ...TX[1].map((d) => `${TX[0]} ${TX[0]}.${d}`), `${TX[0]} ${FMT}`, `${TX[0]} ${PAR}`,
+      ...CA[1].map((d) => `${CA[0]} ${CA[0]}.${d}`), `${CA[0]} ${FMT}`, `${CA[0]} ${PAR}`,
+    ].sort());
+    for (const h of res.hookAccepted) assert.match(h.accepted, /18 Dec 2026.*not proved pure/);
+    // still listed as hooks (LDHOOK)
+    assert.equal(res.hooks.length, 8);
+  }
+  // Without a subject (build-registry, a local run with no env) the same output is refused.
+  assert.equal(fakeAudit(leanSvmOut([TX, CA])).res.hookBad.length, 8);
+});
+
+test('a raw parser not in the accepted list is still refused at the pinned commit', () => {
+  const { res } = fakeAudit(leanSvmOut([[TX[0], [...TX[1], 'tacticSvm_evil']], CA]), () => 0, () => {}, {}, LSVM);
+  assert.equal(res.ok, false);
+  assert.deepEqual(res.hookBad.map((h) => h.decl), ['LeanSVM.Verify.TxForward.tacticSvm_evil']);
+  assert.equal(res.hookAccepted.length, 8);
+  // a second combinator formatter in an accepted module changes the count, so it is refused too
+  const two = fakeAudit(leanSvmOut([[...TX, [], 2], CA]), () => 0, () => {}, {}, LSVM).res;
+  assert.equal(two.ok, false);
+  // all or nothing: with one of the 8 missing, none is accepted
+  assert.equal(two.hookBad.length, 8);
+  assert.deepEqual(two.hookAccepted, []);
+  // any other refusal (a different reason for an accepted name) stays refused
+  const other = fakeAudit(leanSvmOut([[TX[0], [], [`LDHOOK $N Lean.Parser.parserExtension ${TX[0]}.${TX[1][0]} tactic 0`, `LDHOOKBAD $N Lean.Parser.parserExtension\t${TX[0]}.${TX[1][0]}\t${TX[0]}.${TX[1][0]} names Evil.p as a parser, which is not a toolchain parser`]]]), () => 0, () => {}, {}, LSVM).res;
+  assert.equal(other.ok, false);
+  assert.ok(other.hookBad.some((h) => /Evil\.p/.test(h.why)));
+  assert.deepEqual(other.hookAccepted, []);
+});
+
+test('the same hooks in another module, another repository or another commit are still refused', () => {
+  // the same declaration names, printed under a different module
+  const moved = fakeAudit(leanSvmOut([['Poc.Evil', TX[1], [], 1, TX[0]], CA]), () => 0, () => {}, {}, LSVM).res;
+  assert.equal(moved.ok, false);
+  assert.deepEqual(moved.hookBad.map((h) => h.module).filter((m) => m === 'Poc.Evil'), Array(4).fill('Poc.Evil'));
+  assert.deepEqual(moved.hookAccepted, []);
+  // the right module and names, but another commit, repository, ref or folder
+  const head = 'dcc14c13734c3cc4e7ff2becce2551c82c13dd92';
+  for (const subject of [{ ...LSVM, ref: head, commit: head }, { ...LSVM, commit: head }, { ...LSVM, ref: head }, { ...LSVM, ref: 'main' },
+    { ...LSVM, repo: 'attacker/lean-svm' }, { ...LSVM, repo: 'aeyakovenko/percolator-lean' }, { ...PERC, commit: LSVM.commit, ref: LSVM.ref }, { ...LSVM, subdir: 'x' }, { ...LSVM, commit: undefined }]) {
+    const { res } = fakeAudit(leanSvmOut([TX, CA]), () => 0, () => {}, {}, subject);
+    assert.equal(res.ok, false, JSON.stringify(subject));
+    assert.equal(res.hookBad.length, 8, JSON.stringify(subject));
+    assert.deepEqual(res.hookAccepted, []);
+  }
 });

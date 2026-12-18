@@ -149,7 +149,7 @@ const HASH_CMD = /^(eval\w*|exit|print|check\w*|reduce|guard\w*|synth|help|lint|
 const WORDS = [
   [/\bsorry\w*/, 'sorry'],
   [/\badmit\b/, 'admit'],
-  [/\bnative\w*|\bofReduce\w*|\b[rR]educe(?:Bool|Nat)\b|\btrustCompiler\b/, 'compiled evaluation (native_decide and the like)'],
+  [/\bnative\w*|\bofReduce\w*|\b[rR]educe(?:Bool|Nat)\b|\btrustCompiler\b|\bbv_(?:decide|check)\b/, 'compiled evaluation (native_decide, bv_decide and the like)'],
   [/\baxiom\b/, 'a new axiom'],
   [/\b(implemented_by|extern|unsafe|opaque|partial)\b/, 'an implemented_by, extern, unsafe, opaque or partial declaration'],
   [/\bdebug\.\w+/, 'a debug option'],
@@ -289,6 +289,9 @@ export function openBounty(bounties, id) {
   const b = (bounties?.bounties ?? []).find((x) => x.id === id);
   if (!b) return { error: `unknown bounty ${id}` };
   if (!['open', 'in-progress'].includes(b.status)) return { error: `${id} is ${b.status}, not open` };
+  // An open bounty that trusts native_decide modules carries the axiom count and digest its preflight recorded (bounty-preflight.mjs).
+  if (b.trusted_native_modules && b.trusted_native_axioms == null) return { error: `${id} trusts native_decide modules but has no trusted_native_axioms: run its preflight` };
+  if (b.trusted_native_modules && b.trusted_native_digest == null) return { error: `${id} trusts native_decide modules but has no trusted_native_digest: run its preflight` };
   const bad = targetError(b);
   return bad ? { error: `${id}: ${bad}` } : { bounty: b };
 }
@@ -300,8 +303,24 @@ export function targetError(b, { allowFile = false } = {}) {
   const dir = b.package_dir ?? '.';
   if (isAbsolute(dir) || /\\|(^|\/)\.\.(\/|$)|^[A-Za-z]:/.test(dir)) return 'package_dir must be a relative folder inside the repository';
   if (toolchainError(b.toolchain)) return toolchainError(b.toolchain);
+  const tn = trustedNativeError(b);
+  if (tn) return tn;
   try { parseStatement(b.statement); } catch (e) { return e.message; }
   return null;
+}
+
+/** trusted_native_modules (fund policy, 17 Dec 2026): absent, or the target modules whose native_decide axioms the bounty
+ *  trusts. Never the checker's own modules or Lean's. */
+export function trustedNativeError(b) {
+  const t = b.trusted_native_modules;
+  const n = b.trusted_native_axioms;
+  if (n !== undefined && (t === undefined || !Number.isSafeInteger(n) || n < 1)) return 'trusted_native_axioms must be a positive integer, on an entry with trusted_native_modules';
+  const d = b.trusted_native_digest;
+  if (d !== undefined && (t === undefined || (d !== null && !/^[0-9a-f]{64}$/.test(d)))) return 'trusted_native_digest must be null (preflight pending) or a 64-hex sha256, on an entry with trusted_native_modules';
+  if (t === undefined) return null;
+  if (!Array.isArray(t) || !t.length || new Set(t).size !== t.length) return 'trusted_native_modules must be a non-empty list of distinct module names';
+  const bad = t.find((m) => typeof m !== 'string' || !MODULE.test(m) || m.startsWith('LeanDirectoryBounty') || /^(Init|Lean|Std|Lake)(\.|$)/.test(m));
+  return bad === undefined ? null : `trusted_native_modules: ${JSON.stringify(bad)} is not a target module name`;
 }
 
 /** `files`: the pull request changes exactly bounties/<id>/Proof.lean and bounties/<id>/PAYOUT.txt, both added or
@@ -334,7 +353,11 @@ const DAY = 86_400_000;
 
 /** Whether a proof pushed at `pushedAt` falls in the beta: before the public opening, or no opening yet. Such a proof is
  *  paid only to a beta cohort member (checked by sign-verdict and again by the payer) and rule 10 does not apply to it. */
-export const inBeta = (pushedAt, opensAt = PUBLIC_OPENS_AT) => opensAt == null || Date.parse(pushedAt) < Date.parse(opensAt);
+export const inBeta = (pushedAt, opensAt = PUBLIC_OPENS_AT) => {
+  // A malformed opening must never read as "the beta is over" (money review PO-3): it would drop the cohort check.
+  if (opensAt != null && !(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(opensAt) && Number.isFinite(Date.parse(opensAt)) && new Date(opensAt).toISOString() === opensAt.replace('Z', '.000Z'))) throw new Error(`PUBLIC_OPENS_AT ${JSON.stringify(opensAt)} is not YYYY-MM-DDTHH:MM:SSZ`);
+  return opensAt == null || Date.parse(pushedAt) < Date.parse(opensAt);
+};
 
 /** The GitHub owner of a bounty's target repository (its `repo` URL), lowercased: rule 11's author. */
 export const repoOwner = (bounty) => /^https:\/\/github\.com\/([^/]+)\//.exec(bounty?.repo ?? '')?.[1]?.toLowerCase() ?? null;
@@ -359,8 +382,9 @@ export function pickWinner({ submissions, priorWins = [], now = Date.now(), auth
     const wins = s.userId === 0 ? 0 : priorWins.filter((w) => same(w, s) && t(w.at) <= now && t(w.at) > now - 7 * DAY).length;
     const own = !!author && String(s.login ?? '').toLowerCase() === author.toLowerCase();
     const aged = inBeta(s.pushedAt, opensAt) || age >= 30;
-    const eligible = aged && !own;
-    const reason = own ? 'author of the target repository (rule 11)' : !aged ? 'account under 30 days old' : wins >= 3 ? 'queued: paid 3 times in the 7 days to the decision' : null;
+    const future = t(s.pushedAt) > now; // ranked at an opening still ahead (PO-1): not payable before it
+    const eligible = aged && !own && !future;
+    const reason = own ? 'author of the target repository (rule 11)' : future ? 'ranked at the public opening, which is still ahead' : !aged ? 'account under 30 days old' : wins >= 3 ? 'queued: paid 3 times in the 7 days to the decision' : null;
     return { ...s, eligible, queued: eligible && wins >= 3, reason };
   }).sort((a, b) => t(a.pushedAt) - t(b.pushedAt) || a.pr - b.pr);
   const firstFree = ranked.find((s) => s.eligible && !s.queued);
@@ -375,12 +399,12 @@ export function pickWinner({ submissions, priorWins = [], now = Date.now(), auth
 
 // ---------------------------------------------------------------- Lean stages
 
-const exe = (tool) => {
+export const exe = (tool) => {
   const local = join(homedir(), '.elan', 'bin', process.platform === 'win32' ? `${tool}.exe` : tool);
   return existsSync(local) ? local : tool;
 };
 
-function run(cmd, args, { cwd, leanPath, timeoutMin = 30, input } = {}) {
+export function run(cmd, args, { cwd, leanPath, timeoutMin = 30, input } = {}) {
   const env = { ...process.env };
   delete env.LEAN_PATH;
   if (leanPath) env.LEAN_PATH = leanPath.join(delimiter);
@@ -529,7 +553,7 @@ export function stageProof(b, proofText, targetDir, work) {
 /** Marker lines of scripts/bounty-audit.lean that carry `nonce`; anything else is ignored. */
 export function parseBountyAudit(out, nonce) {
   if (!/^[0-9a-f]{32}$/.test(nonce)) throw new Error('parseBountyAudit needs a 32-hex nonce');
-  const get = (tag) => [...out.matchAll(new RegExp(`^LDB ${nonce} ${tag} ?(.*)$`, 'gm'))].map((m) => m[1].trim());
+  const get = (tag) => [...out.matchAll(new RegExp(`^LDB ${nonce} ${tag}(?: (.*))?$`, 'gm'))].map((m) => (m[1] ?? '').trim());
   if (!get('DONE').length) return null;
   const [kind, module] = (get('FOUND')[0] ?? 'none -').split(' ');
   const [same, diff] = (get('SAME')[0] ?? 'false not-run').split(' ');
@@ -537,18 +561,34 @@ export function parseBountyAudit(out, nonce) {
   return {
     kind, module, same: same === 'true', difference: diff === '-' ? null : diff ?? null,
     axioms: ax ? ax.split(',').filter(Boolean).sort() : null,
+    trusted: (get('TRUSTED')[0] ?? '').split(',').filter(Boolean).sort(),
+    // Every axiom the trusted modules declare: accepted (with the range preflight checks against the source) or refused.
+    // `type` is the axiom's type as Lean's String.quote prints it (escaped, one line), kept verbatim for nativeDigest.
+    native: get('NATIVE').map((x) => { const [, module, line, column, type, axiom] = x.match(/^(\S+) (\d+) (\d+) ("(?:[^"\\]|\\.)*") (.+)$/) ?? []; return { module, line: Number(line), column: Number(column), type, axiom }; }),
+    refused: get('REFUSED').map((x) => { const [module, why, ...rest] = x.split(' '); return { module, why, axiom: rest.join(' ') }; }),
+    modules: get('TMODULE').map((x) => { const [module, state] = x.split(' '); return { module, present: state === 'present' }; }),
+    trustedCount: get('TRUSTED_COUNT').length ? Number(get('TRUSTED_COUNT')[0].split(' ')[0]) : null,
     importsExpected: get('IMPORTS_EXPECTED')[0] !== 'false',
     bad: get('BAD').map((x) => { const [decl, axiom] = x.split(' '); return { decl, axiom }; }),
     init: get('INIT'), moduleMissing: get('MODULE').length > 0,
   };
 }
 
-/** The audit verdict as checks: (d) axioms, (e) type. Pure, so each gate is tested. */
-export function auditChecks(a, theorem) {
+/** trusted_native_digest: sha256 over the trusted native_decide axioms' sorted `<name> <quoted type>` lines. It binds the
+ *  axioms preflight evaluated, not just their number, to every later audit. */
+export const nativeDigest = (native) => sha256(native.map((n) => `${n.axiom} ${n.type}\n`).sort().join(''));
+
+/** The audit verdict as checks: (d) axioms, (e) type. Pure, so each gate is tested. `trustedModules` is the bounty's
+ *  trusted_native_modules: the audit program set aside (TRUSTED) only native_decide axioms declared in those. A recorded
+ *  count needs the digest recorded with it: a missing digest is a mismatch. */
+export function auditChecks(a, theorem, trustedModules = [], trustedCount = null, trustedDigest = null) {
   if (!a) return [{ name: 'axioms', ok: false, reason: 'the audit program did not finish' }, { name: 'type', ok: false, reason: 'the audit program did not finish' }];
-  const ax = { name: 'axioms', ok: false, axioms: a.axioms };
+  const ax = { name: 'axioms', ok: false, axioms: a.axioms, ...(a.trusted?.length && { trusted: a.trusted }) };
   const bad = (a.axioms ?? []).filter((x) => !ALLOWED.includes(x));
   if (a.moduleMissing) ax.reason = 'the submission module did not load';
+  else if (a.trusted?.length && !trustedModules.length) ax.reason = `the audit trusted ${a.trusted[0]}, but this bounty trusts no native_decide module`;
+  else if (trustedCount != null && a.trustedCount !== trustedCount) ax.reason = `the trusted modules declare ${a.trustedCount} native_decide axioms the audit accepts here; the bounty's preflight recorded ${trustedCount}`;
+  else if (trustedCount != null && nativeDigest(a.native ?? []) !== trustedDigest) ax.reason = `the trusted native_decide axioms here have digest ${nativeDigest(a.native ?? [])}; the bounty's preflight recorded ${trustedDigest ?? 'none'}`;
   else if (a.kind === 'none') ax.reason = `Proof.lean does not declare ${theorem} (an \`example\`, a private theorem or a different name declares nothing under that name)`;
   else if (a.kind !== 'theorem') ax.reason = `${theorem} is a ${a.kind}, not a theorem`;
   else if (a.module !== PROOF_MODULE) ax.reason = `${theorem} is declared in ${a.module}, not in Proof.lean`;
@@ -580,9 +620,14 @@ export function stageAudit(b, targetDir, work, { runFn = run } = {}) {
   const roots = [...packageDirs(targetDir).map((d) => d.dir), join(work, 'expected'), only];
   const nonce = randomBytes(16).toString('hex');
   const cwd = only;
-  const r = runFn(exe('lean'), ['--run', AUDIT_LEAN, nonce, theorem, PROOF_MODULE, EXPECTED_MODULE, ...roots], { cwd, timeoutMin: 30 });
+  const bad = trustedNativeError(b);
+  if (bad) throw new Error(bad);
+  const trusted = b.trusted_native_modules ?? [];
+  const r = runFn(exe('lean'), ['--run', AUDIT_LEAN, nonce, theorem, PROOF_MODULE, EXPECTED_MODULE, trusted.join(',') || '-', ...roots], { cwd, timeoutMin: 30 });
   const parsed = r.status === 0 ? parseBountyAudit(r.out, nonce) : null;
-  const checks = auditChecks(parsed, theorem);
+  const checks = auditChecks(parsed, theorem, trusted, b.trusted_native_axioms ?? null, b.trusted_native_digest ?? null);
+  // For preflight (bounty-preflight.mjs) and the signer: what the trusted modules declare.
+  if (parsed && trusted.length) checks[0].trustedModules = { modules: parsed.modules, native: parsed.native, refused: parsed.refused, count: parsed.trustedCount, digest: nativeDigest(parsed.native) };
   if (!parsed) checks[0].reason += `: ${firstError(r.out)}`;
   const replayRoots = roots.filter((r) => r !== join(work, 'expected')); // the reference module is not needed to replay the submission
   const replay = kernelReplay((_cmd, args) => {
@@ -765,7 +810,7 @@ function emit(v, { json, out }) {
   if (json) console.log(JSON.stringify(v, null, 2));
   else {
     console.log(`${v.ok ? 'PASS' : 'FAIL'} ${v.id ?? ''} ${v.theorem ?? ''}`.trim());
-    for (const c of v.checks) console.log(`  ${c.skipped ? 'skip' : c.ok ? 'ok  ' : 'FAIL'}  ${c.name}${c.reason ? `: ${c.reason}` : ''}${c.axioms ? ` [${c.axioms.join(', ')}]` : ''}`);
+    for (const c of v.checks) console.log(`  ${c.skipped ? 'skip' : c.ok ? 'ok  ' : 'FAIL'}  ${c.name}${c.reason ? `: ${c.reason}` : ''}${c.axioms ? ` [${c.axioms.join(', ')}]` : ''}${c.trusted ? ` and ${c.trusted.length} native_decide axioms trusted from ${(c.trustedModules?.modules ?? []).filter((m) => m.present).map((m) => m.module).join(', ')}` : ''}`);
     console.log(`  not checked: ${v.notChecked}`);
   }
   return v.ok ? 0 : v.exitCode ?? 1;

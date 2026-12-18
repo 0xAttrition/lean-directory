@@ -1,16 +1,16 @@
 {
   "clawd-lean-solana-client": {
     "repo": "Solizardking/lean-solana-client",
-    "ref": "f11302363071717f720c2be8205988d62705264b",
+    "ref": "a16a33fe887a584437cdd47c3b9a3e061af6d0bb",
     "subdir": "",
-    "commit": "f11302363071717f720c2be8205988d62705264b",
+    "commit": "a16a33fe887a584437cdd47c3b9a3e061af6d0bb",
     "toolchain": "leanprover/lean4:v4.36.0",
-    "policy": 4,
+    "policy": 5,
     "digest": "c8d5e2c34555ccc8e4a7ac54d0a039b8767727bb9afb525e09673ec5121e2a87",
     "exempt": [],
     "dependencies": [],
     "checkedModules": 8,
-    "checkedAt": "2026-12-15T10:54:39.809Z",
+    "checkedAt": "2026-12-18T04:12:57.627Z",
     "modules": 8,
     "theorems": 32,
     "named": 29,
@@ -40,7 +40,7 @@
       "Quot.sound",
       "Classical.choice"
     ],
-    "run": null
+    "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222796026"
   },
   "foundra-aura": {
     "commit": "e5a1e9665283158bc5757f0d08a34614c7763f7af4397273dca11517ca5b735c",
@@ -93,14 +93,14 @@
     "subdir": "",
     "commit": "52e7287808c29b991e78164862a55f814262e755",
     "toolchain": "leanprover/lean4:v4.36.0",
-    "policy": 4,
+    "policy": 5,
     "digest": "dae62fa71a550c682e7e5809b751e468d951fe7e041fa833b4e32769d034580e",
     "exempt": [],
     "dependencies": [
       "lean-svm"
     ],
     "checkedModules": 12,
-    "checkedAt": "2026-12-13T09:42:09.654Z",
+    "checkedAt": "2026-12-18T04:16:00.197Z",
     "modules": 1,
     "theorems": 60,
     "named": 38,
@@ -131,7 +131,7 @@
       "Quot.sound",
       "Classical.choice"
     ],
-    "run": "https://github.com/kaylum54/lean-directory/actions/runs/49093706244"
+    "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222785373"
   },
   "geppetto": {
     "repo": "lean4kim/geppetto",
@@ -139,14 +139,14 @@
     "subdir": "",
     "commit": "12a151b041ab37df85672cb499c9ceb34a2c9f31",
     "toolchain": "leanprover/lean4:v4.36.0",
-    "policy": 4,
+    "policy": 5,
     "digest": "5d008f77f75adc6e31dac17a241674e189d6513ac82fa6e3513be664d615f132",
     "exempt": [],
     "dependencies": [
       "lean-svm"
     ],
     "checkedModules": 68,
-    "checkedAt": "2026-12-15T12:26:19.535Z",
+    "checkedAt": "2026-12-18T04:32:38.896Z",
     "modules": 18,
     "theorems": 261,
     "named": 114,
@@ -183,7 +183,7 @@
       "Quot.sound",
       "Classical.choice"
     ],
-    "run": null
+    "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222813279"
   },
   "hedgehog-lean": {
     "commit": "9d0989480c7612c4184bbba1245c9373a3b37548",
@@ -256,15 +256,15 @@
     "subdir": "",
     "commit": "cab3b6b51d72ea991d94398f19fc6fd1665a7b78",
     "toolchain": "leanprover/lean4:v4.36.0",
-    "policy": 4,
-    "digest": "370a9e9b2392f92d8edb3a1d6b9641ebdc8b7b4c0e218f195b9f62ed7afc2443",
+    "policy": 5,
+    "digest": "5a4ec441e7c1894f4ad2bbff7cea2696a574cc8cb05423feec5ac4dc02686d5e",
     "exempt": [],
     "dependencies": [
       "geppetto",
       "lean-svm"
     ],
     "checkedModules": 96,
-    "checkedAt": "2026-12-15T12:37:15.459Z",
+    "checkedAt": "2026-12-18T04:36:00.741Z",
     "modules": 28,
     "theorems": 705,
     "named": 265,
@@ -301,7 +301,7 @@
       "Quot.sound",
       "Classical.choice"
     ],
-    "run": null
+    "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222828161"
   },
   "lean-shielded-pool": {
     "repo": "wali-hu/lean-shielded-pool",
@@ -309,7 +309,7 @@
     "subdir": "",
     "commit": "e5773aa6c3dff3dd58a8884080b4fb8fecef443c",
     "toolchain": "leanprover/lean4:v4.36.0",
-    "policy": 4,
+    "policy": 5,
     "digest": "bf372e69ca4241cbccaae2c440ddc838f82af6d45394432207f3cafad52a570d",
     "exempt": [],
     "dependencies": [
@@ -317,7 +317,7 @@
       "lean-svm"
     ],
     "checkedModules": 58,
-    "checkedAt": "2026-12-13T09:57:12.847Z",
+    "checkedAt": "2026-12-18T04:31:39.771Z",
     "modules": 27,
     "theorems": 656,
     "named": 207,
@@ -354,7 +354,7 @@
       "Quot.sound",
       "Classical.choice"
     ],
-    "run": "https://github.com/kaylum54/lean-directory/actions/runs/49093701076"
+    "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222865244"
   },
   "noventia-protected-transfer": {
     "commit": "f071f955300ff00a32efa12379f0f520ec1f3180",
@@ -437,19 +437,30 @@
     "run": null
   },
   "solana-theorem": {
+    "repo": "0xAttrition/solana-theorem",
+    "ref": "274ee4dab68e83d9b10b7dd87a62cb72f2ee5977",
+    "subdir": "",
     "commit": "274ee4dab68e83d9b10b7dd87a62cb72f2ee5977",
     "toolchain": "leanprover/lean4:v4.36.0",
-    "checkedAt": "2026-12-08T14:59:41.220Z",
+    "policy": 5,
+    "digest": "b697227f3fd3ae0f46e9be7cc14c4cbab425fd6d002dfd1baf90f27de436b6ad",
+    "exempt": [],
+    "dependencies": [
+      "lean-svm"
+    ],
+    "checkedModules": 55,
+    "checkedAt": "2026-12-18T04:29:15.400Z",
     "modules": 2,
     "theorems": 0,
     "named": 0,
+    "census": [],
     "ok": true,
     "axioms": [
       "propext",
       "Quot.sound",
       "Classical.choice"
     ],
-    "run": "https://github.com/kaylum54/lean-directory/actions/runs/48087303980"
+    "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222833960"
   },
   "stake-bunker": {
     "repo": "smol-hu/stake-bunker",
@@ -457,24 +468,51 @@
     "subdir": "lean",
     "commit": "4e44fb2329654a3661d363543300993484d6efaf",
     "toolchain": "leanprover/lean4:v4.36.0",
-    "policy": 2,
+    "policy": 5,
     "digest": "532d98d0adf0ad263a41694ceb0476fc06d9feecc6f2c2cbed2cfaf4798c50ac",
     "exempt": [],
     "dependencies": [
       "lean-svm"
     ],
     "checkedModules": 88,
-    "checkedAt": "2026-12-10T01:47:41.531Z",
+    "checkedAt": "2026-12-18T04:38:49.847Z",
     "modules": 34,
     "theorems": 1129,
     "named": 423,
+    "census": [
+      {
+        "axioms": [],
+        "theorems": 116
+      },
+      {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "theorems": 175
+      },
+      {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "theorems": 56
+      },
+      {
+        "axioms": [
+          "propext"
+        ],
+        "theorems": 76
+      }
+    ],
     "ok": true,
     "axioms": [
       "propext",
       "Quot.sound",
       "Classical.choice"
     ],
-    "run": "https://github.com/kaylum54/lean-directory/actions/runs/48447701554"
+    "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222856107"
   },
   "thewatchers-pq-vault": {
     "repo": "TheTradoor/postbasis",
@@ -482,14 +520,14 @@
     "subdir": "lean",
     "commit": "e7b3580ff15c0a9455ac76f52e0f7c9e436b3045",
     "toolchain": "leanprover/lean4:v4.36.0",
-    "policy": 4,
+    "policy": 5,
     "digest": "f4f6a5b2558713ea40de45cf4bea2329be7530260ad0602cc09be12d0718e2a0",
     "exempt": [],
     "dependencies": [
       "lean-svm"
     ],
     "checkedModules": 46,
-    "checkedAt": "2026-12-15T11:29:28.750Z",
+    "checkedAt": "2026-12-18T04:27:28.959Z",
     "modules": 5,
     "theorems": 51,
     "named": 35,
@@ -519,38 +557,113 @@
       "Quot.sound",
       "Classical.choice"
     ],
-    "run": null
+    "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222807845"
   },
   "token-swap-lean": {
+    "repo": "augustesirois/token-swap-lean",
+    "ref": "7249bfd344e532e4c4bca34b172120218733837c",
+    "subdir": "",
     "commit": "7249bfd344e532e4c4bca34b172120218733837c",
     "toolchain": "leanprover/lean4:v4.36.0",
-    "checkedAt": "2026-12-09T07:14:40.491Z",
+    "policy": 5,
+    "digest": "68bd5192063cc78a1544a92a0238e5495531c93f402b957f72b377bf9de1b254",
+    "exempt": [],
+    "dependencies": [],
+    "checkedModules": 12,
+    "checkedAt": "2026-12-18T04:13:48.075Z",
     "modules": 12,
     "theorems": 345,
     "named": 109,
+    "census": [
+      {
+        "axioms": [],
+        "theorems": 49
+      },
+      {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "theorems": 26
+      },
+      {
+        "axioms": [
+          "Quot.sound"
+        ],
+        "theorems": 2
+      },
+      {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "theorems": 15
+      },
+      {
+        "axioms": [
+          "propext"
+        ],
+        "theorems": 17
+      }
+    ],
     "ok": true,
     "axioms": [
       "propext",
       "Quot.sound",
       "Classical.choice"
     ],
-    "run": "https://github.com/kaylum54/lean-directory/actions/runs/48250199407"
+    "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222849895"
   },
   "token2022-transfer-hook": {
+    "repo": "JoeStrangeQ/lean-svm",
+    "ref": "373a4ee6ba5fcc65f5e038338f0d5f02cfc53e9c",
+    "subdir": "",
     "commit": "373a4ee6ba5fcc65f5e038338f0d5f02cfc53e9c",
     "toolchain": "leanprover/lean4:v4.36.0",
-    "checkedAt": "2026-12-08T22:41:56.451Z",
+    "policy": 5,
+    "digest": "59f11e24618e92a5b97b2f719e4b2d04963f34fb5de20f2db3c76c63451238cb",
+    "exempt": [],
+    "dependencies": [],
+    "checkedModules": 71,
+    "checkedAt": "2026-12-18T04:32:11.494Z",
     "modules": 71,
-    "theorems": 9475,
-    "named": 3290,
+    "theorems": 9485,
+    "named": 3300,
+    "census": [
+      {
+        "axioms": [],
+        "theorems": 849
+      },
+      {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "theorems": 1544
+      },
+      {
+        "axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "theorems": 423
+      },
+      {
+        "axioms": [
+          "propext"
+        ],
+        "theorems": 484
+      }
+    ],
     "ok": true,
     "axioms": [
       "propext",
       "Quot.sound",
       "Classical.choice"
     ],
-    "run": "https://github.com/kaylum54/lean-directory/actions/runs/48178331391",
-    "scope": "These counts are for the fork's root package, which is mostly upstream lean-svm. The transfer-hook proofs in verification/ are a separate Lake project and were not built in this check."
+    "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222842347"
   },
   "zaplabs-formal": {
     "repo": "legend-2134/zaplabs-security",
@@ -558,12 +671,12 @@
     "subdir": "formal",
     "commit": "f85bde9c6d957c9f48fc6d811030455fe409bdfc",
     "toolchain": "leanprover/lean4:v4.36.0",
-    "policy": 4,
+    "policy": 5,
     "digest": "dae0f64b6f2a1df4f0638c89ba6632a31e1f892a6de92eef1da462249a7fc6a6",
     "exempt": [],
     "dependencies": [],
     "checkedModules": 8,
-    "checkedAt": "2026-12-14T02:56:54.559Z",
+    "checkedAt": "2026-12-18T04:13:19.707Z",
     "modules": 8,
     "theorems": 392,
     "named": 157,
@@ -600,6 +713,6 @@
       "Quot.sound",
       "Classical.choice"
     ],
-    "run": "https://github.com/kaylum54/lean-directory/actions/runs/49201765358"
+    "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222873231"
   }
 }

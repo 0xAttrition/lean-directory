@@ -2,16 +2,16 @@
   "mint": "63SErNtBMa4oM2P2QFFu62YTzuNQCtxwBufH5rLHpump",
   "feePda": "F7rSFefv75yrJhjH5bU27DTqVaKMNzCRwrgsw68cLnN9",
   "wallet": "9tcoiUim24CRXkuNNziNU8S9pF9oANA2uV5Xs1Lu1vQu",
-  "readAt": "2026-12-15T10:24:06.505Z",
-  "walletBalance": 182034810542,
+  "readAt": "2026-12-18T07:51:26.970Z",
+  "walletBalance": 218704630518,
   "totals": {
-    "feesIn": 235659222660,
-    "claimed": 212785524150,
-    "spentOut": 1323806936,
-    "boughtLdr": 29706495802,
+    "feesIn": 271384880312,
+    "claimed": 266271845802,
+    "spentOut": 1339825186,
+    "boughtLdr": 46506794369,
     "soldLdr": 0,
     "otherIn": 635197452,
-    "dustTxs": 11
+    "dustTxs": 16
   },
   "rows": [
     {
@@ -910,6 +910,695 @@
       "failed": false,
       "kind": "fees-in",
       "lamports": 1595744794
+    },
+    {
+      "sig": "3MuibqvbBBeiLGUw7EgqJMZVzoYkqhwhS9qq7HAz9iLQ2nkoVbLxjJyd6EdhKUWrrqVkub64HoccMSrgJJbXWrpW",
+      "time": "2026-12-15T11:36:35.000Z",
+      "failed": false,
+      "kind": "fees-in",
+      "lamports": 1024947332
+    },
+    {
+      "sig": "5FqoRQnBvpnQY7LFZLBxPydszvaAQh39kFNiyVhLEKEKdCiNKmACDWuGYV21CfveXe88N9wfAT3qMemX3yBPp9E5",
+      "time": "2026-12-15T14:56:14.000Z",
+      "failed": false,
+      "kind": "fees-in",
+      "lamports": 2949838267
+    },
+    {
+      "sig": "YWuu4aK2JqdMSLKu587LF2PQjQJmVPKRjKAXx9osGE6Dovr8pK5hktAEKAM6QThVPjZRD4NaesJG5gU8cjqT4ca",
+      "time": "2026-12-15T14:56:16.000Z",
+      "failed": false,
+      "kind": "dust",
+      "lamports": 1,
+      "from": "ExVEFsS4YmohLy57MhZUN4X1TtA5FkoijQ2fL4CiDeYs"
+    },
+    {
+      "sig": "3o7qzABChzpDoPPskHiniYLD18WLaRDCmGry6og1onQT9QLEczTXvV7qb9zd7XLjK5XRKqgu7gQm53BxYsaj7yJP",
+      "time": "2026-12-16T00:05:22.000Z",
+      "failed": false,
+      "kind": "fees-in",
+      "lamports": 4125919736
+    },
+    {
+      "sig": "v8gyDKouN4GBrk93zc4CNAR2Zh6p1qvw8oR9vx4216e63eLXR3onCWobggb9kvapPM4Qv9G19LkuXDE4vUzUMXC",
+      "time": "2026-12-16T02:56:15.000Z",
+      "failed": false,
+      "kind": "dust",
+      "lamports": 1,
+      "from": "9W6JmrcXDK3ioENN4eUSSnEDYpL7W2p6Ptss81Rzmwey"
+    },
+    {
+      "sig": "4QwUrerRWWhqF5oYg5NzPni3eofpRHDTNEZw2bbz657qwAMc5b8jEbfGNEo5EFoQRifktX3SPKEphMzZheVqQXRE",
+      "time": "2026-12-16T06:02:46.000Z",
+      "failed": false,
+      "kind": "fees-in",
+      "lamports": 1438115403
+    },
+    {
+      "sig": "3t2FQ9QEySTi3pUzaGif36Pr1EpRshJTpQ4HMGwoLVpAnnEaFx77gNTik7xS1XMzFuehmKqWQhzZDgoD2NiSGQ3D",
+      "time": "2026-12-16T06:25:31.000Z",
+      "failed": false,
+      "kind": "claim",
+      "lamports": 32466303196
+    },
+    {
+      "sig": "3q7CGRmHhT1YcRaTa7zkjxMKK6dE6eAR9Tad3pLMWqMWgmVL1YZHvgteLujnToyr5tzTXtz2pnbv7VCmDaiqDXgt",
+      "time": "2026-12-16T06:25:47.000Z",
+      "failed": false,
+      "kind": "dust",
+      "lamports": 1,
+      "from": "BUPCYs8bM9c7YGzB6HKsoaRjNuAHyj1MuABdzHNL6n92"
+    },
+    {
+      "sig": "5eYbdUwFJYveEJSJGBGMMtcEK7qDy8ACvKQFh9vR5aEbLwmXP6xsAKnfXyuEs75vSvF27sr2w2HqUx5exzmZgfLJ",
+      "time": "2026-12-16T14:26:35.000Z",
+      "failed": false,
+      "kind": "fees-in",
+      "lamports": 3722165013
+    },
+    {
+      "sig": "2HsgY6tmUa8hG3resFruKtdQLrm3bxZTw3VKsVFNKWod7h4Vd2TiJ816rhn7Arke9Li9p2RfUtQeynyijyC92rMK",
+      "time": "2026-12-16T23:24:56.000Z",
+      "failed": false,
+      "kind": "fees-in",
+      "lamports": 6780552148
+    },
+    {
+      "sig": "PDCL1c9iM8vaexeqvfKiHTczXVpfNxExH51F9Xkoy6CHd9nDkv7Dy2W9q88B5Td3RFfAJ1dFR2YjhZmS2QRPY3i",
+      "time": "2026-12-17T02:12:38.000Z",
+      "failed": false,
+      "kind": "fees-in",
+      "lamports": 2828174227
+    },
+    {
+      "sig": "3zCFBya9Kv1j12zPYqzVph7s3y5ABLndWHN78xFUCdEnK6st3mDmNwN6zjJLtqME8Y4p6gaBZFetEXdWV1ZRWszB",
+      "time": "2026-12-17T06:30:09.000Z",
+      "failed": false,
+      "kind": "fees-in",
+      "lamports": 6178080332
+    },
+    {
+      "sig": "2GqhwYzbpziGD6kcmVeh2NJhff3dfUE43qeg1TPQYq2u6QH3RW4LxVgc5dmnNwWWnRKyYoTTj698vm1X6bHW5S5s",
+      "time": "2026-12-17T09:02:51.000Z",
+      "failed": false,
+      "kind": "fees-in",
+      "lamports": 1511056736
+    },
+    {
+      "sig": "2CypwRxY254Htr1JYmZ3tXq3fgVoVUpYKqjwk3iKSmd5bNkrBgAXMaSPQAi9GDJeCPRDpKfwyvjECqFC7WD24hrE",
+      "time": "2026-12-17T09:02:57.000Z",
+      "failed": false,
+      "kind": "claim",
+      "lamports": 21020018456
+    },
+    {
+      "sig": "28CLeYbUYGkfx6H4BrXcM8pwVPYgsWXG6RT5qmQ4PRdQx2bYY82r7VVeydgzuMJGNiwyc3Ym25LDr3Y2GUMh9REz",
+      "time": "2026-12-17T09:02:57.000Z",
+      "failed": false,
+      "kind": "dust",
+      "lamports": 1,
+      "from": "HyhbUbrRrW5A7meoNkD1duXDqvvdAFm2oGWS7oUqmTcj"
+    },
+    {
+      "sig": "2tk4HnF23uMN3cPxYNQ53NR9nsBPGHWVb1RsbYPyvGEu7rpn3ZaHotgBiqTkZThSAY2R4VfkL2JLoPhB9m2e3DEd",
+      "time": "2026-12-17T09:17:33.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 500692405,
+      "tokens": "498418033887"
+    },
+    {
+      "sig": "5DeDri41BZ69F9dn6mVQdJf7buJ6HMJNWU3xVW5YsZkNrhjNKm8MFPWXCZTjdFGkx9dzhaDHw6iHTKvA3egAEAsx",
+      "time": "2026-12-17T09:17:56.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 500006016,
+      "tokens": "495206338644"
+    },
+    {
+      "sig": "3dByZafjS95bkWvJGjNjT7B6z7fu3iTQRoaBfHTG8dtkKzVdVizo5qsBnHNFDWyaY7fEUXwGzBH1vn2LhX1vgotK",
+      "time": "2026-12-17T09:18:12.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 500007012,
+      "tokens": "492025597086"
+    },
+    {
+      "sig": "24bJc7KULuJt1XxYFzsUBXsUswWiiAprpDJ5y1y6RtKFzBX3gu4M7oLzRcqGYtzi1EV21WAjrSQEuMofDLkdvjXn",
+      "time": "2026-12-17T09:18:45.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 499324172,
+      "tokens": "480666454801"
+    },
+    {
+      "sig": "2FqaXReKJcwxHFKZNdW1VaoZdY7tT7RdcUMrQPTcuzjipmmLasC14BBRwSWyueJU9LD4QRHbheoVUv4KjZPtgQWk",
+      "time": "2026-12-17T09:19:04.000Z",
+      "failed": false,
+      "kind": "other",
+      "lamports": 0
+    },
+    {
+      "sig": "4kvtkeijv2HffxMPAb2hHgdxgkri9UcKrK4EEhpRX5Nty58biTzMYZo7xPWLWDf1kT9M6QTFac17V2PpmwCgo4W3",
+      "time": "2026-12-17T14:50:51.000Z",
+      "failed": false,
+      "kind": "fees-in",
+      "lamports": 2149915399
+    },
+    {
+      "sig": "2Qz6RRjCMNiSagzENAHv5UisPGKQjAPRBg2wY1TAHePvf1kLJ6VdZ9u4NkHykT9yyJUgmEer1WKUZhUQQUZSDY9p",
+      "time": "2026-12-18T01:33:57.000Z",
+      "failed": false,
+      "kind": "fees-in",
+      "lamports": 3016893059
+    },
+    {
+      "sig": "576WR7TRr4EzWQyCPeEqnaz7VkN3gMw4VW3BNDnKLVgUr4WUVowS7dPqYAmvad24apX8v8u34rjww9bSW69dnb1y",
+      "time": "2026-12-18T04:55:20.000Z",
+      "failed": false,
+      "kind": "bounty_account",
+      "lamports": 1601825,
+      "tokens": "983158212209",
+      "bounty": "b-034",
+      "legs": [
+        {
+          "kind": "bounty_account",
+          "bounty": "b-034",
+          "tokens": "983158212209"
+        },
+        {
+          "kind": "burn_reserve",
+          "bounty": "b-034",
+          "tokens": "983158212209"
+        }
+      ]
+    },
+    {
+      "sig": "45fYbmqZ8vu3F4phFGxEUyyM6w9haKqC7PPpCbxQ2vFPZsVoa1eFa4wS26kBo8TQmfxteVUt5E7aGMhqD94oLMj4",
+      "time": "2026-12-18T06:43:05.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 400006006,
+      "tokens": "415502731902"
+    },
+    {
+      "sig": "3bExmRUbDyd2DE8JgaNNjYbc6njmcLgiKKxuBDxZsNmAthvBQL5dpjP4hAiindBKj46Qeybb7YUMq6fKKuVHe6PH",
+      "time": "2026-12-18T06:43:28.000Z",
+      "failed": false,
+      "kind": "dust",
+      "lamports": 1,
+      "from": "DkvU9zdZhNCM2cPE86apUrvGqrru7nCe1hcMyWSjh9Qi"
+    },
+    {
+      "sig": "eWG1ZNSnPiec39eya1iRu4ZhYKPVaXuy5GR3GeJXpZRsDdKmpwMMyVWwCgRYgbVDcg1Q56FLmKeVqCQthaqzEYb",
+      "time": "2026-12-18T06:44:17.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 400007041,
+      "tokens": "413322772177"
+    },
+    {
+      "sig": "5oVqBDZ2WuUS9ugEC2kq9G14LjP5s7JkDYirTVDT7bkJoKLmwC8XhU3Ke3Evi5vfKeu4QM3oQBnWrRsx6cGx8XtM",
+      "time": "2026-12-18T06:45:20.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 400006834,
+      "tokens": "411159929149"
+    },
+    {
+      "sig": "25nxi6JD2GaayApmZaCaUe91jU87qsNgoNvuM6e9X9RodLfmevvBXxJG2QLqyNSMdgAaoGkjUXzGLnDrbAEd5x1D",
+      "time": "2026-12-18T06:45:38.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 400006833,
+      "tokens": "409014024062"
+    },
+    {
+      "sig": "YKjFD3cqrENB6TnrYvBs43s6NvuZ1paqqxmiGCDQUjEUcQFswRLZEMcti4AJw7Np99LyfpiiapTqet5to7rzWdD",
+      "time": "2026-12-18T06:46:25.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 400007163,
+      "tokens": "406896842216"
+    },
+    {
+      "sig": "2X7GiSunEHWDfVPocnHTz3RRFvm31GdCoVytPw8rGPC2rfSkN3w3nEzx49PVy9Npw4fe8sFT8MnxtMAggoMh61nH",
+      "time": "2026-12-18T06:47:03.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 400024357,
+      "tokens": "404784193000"
+    },
+    {
+      "sig": "5ihgsKHQoagD5N9vKKXqm4hku6QVZJJX3wEVioaHtFEQiiR9NKo1QqZPT7rtKecCczFbAusZotzzcXXd8kwn4wcv",
+      "time": "2026-12-18T06:47:38.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 400006825,
+      "tokens": "404122692844"
+    },
+    {
+      "sig": "3AyFx73SF65i11o22MQRwGKoWhNFnXWRdvtHFRmxwG4tF9nPM6GCtiVY27CkXk9BncADEBv2jKnHF6hm2WKcaPRd",
+      "time": "2026-12-18T06:48:59.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 500006514,
+      "tokens": "502214990584"
+    },
+    {
+      "sig": "3beAPwJubJhN1LCpjJfzzwewRscEFUuWhzXy26ydYhAG15kYtiVEEYiWNsL5T2xpkfYC9WkxqTPEAG6N2UUmi3Vg",
+      "time": "2026-12-18T06:49:56.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 400006561,
+      "tokens": "399625942806"
+    },
+    {
+      "sig": "3TirQVKd3bmqrVDBFDpw92rNJDrf7tAf6DFtbRZqteKqbUU29cNrUD7RsRHvJYErCc2H1CvdKqgotAtwE3zuNkHv",
+      "time": "2026-12-18T06:51:26.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 400006834,
+      "tokens": "397614012637"
+    },
+    {
+      "sig": "2cNkUjVX12teWnrHGBpiBYfJ7jLBFYyDTQwLR1R1PHb9dTiTwAH9es8Qr6ZwE6Vts9sTv75jFRiyvmuXeRXgG1ux",
+      "time": "2026-12-18T06:51:44.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 400009653,
+      "tokens": "395910693421"
+    },
+    {
+      "sig": "4ZP5GQf6zewG6P3qkyFmPJJEWwiPkxzKE92QD6y5A9zRKcN7PM2jVCc9kuvuWjHtSc5duSUzJWBJif75V1uDEGCa",
+      "time": "2026-12-18T06:52:10.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 400006006,
+      "tokens": "398487890249"
+    },
+    {
+      "sig": "4dF6gucxFZ82TiqX7rkdZMm6Rr4fFxEnwSFBDYcp4aXLMiR69dYRZF7kpzbEPkvKYooFF6w7qakGRY3i4Co7JNvB",
+      "time": "2026-12-18T06:52:26.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 400006006,
+      "tokens": "396440364010"
+    },
+    {
+      "sig": "3KU49hBq1936T9wrY2LKFBJecdyhmgsNSiASxRruXszjzGnfiYqsET5eEoqcLbbCq6wzvQoABYsCSKT5KQtJ11V4",
+      "time": "2026-12-18T06:52:42.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 400006283,
+      "tokens": "394408583553"
+    },
+    {
+      "sig": "2ucq7y6FM7EkrqtRnS3LtHv8s5J5UYSSw4n8AEHfJiHoekZKTnPLcXwZb6MrbPi4my1muZG34CNWyiXNjuw89tia",
+      "time": "2026-12-18T06:53:01.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 400009024,
+      "tokens": "392392962651"
+    },
+    {
+      "sig": "5uGExiSF4Apb2dxHxeQHrrm9nf3gnA7xVpQdv4VtDc4yVC3qaGnp17vjoUZMotZNwN93VUeNw9DwZzrhWF196yXQ",
+      "time": "2026-12-18T06:53:23.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 400006824,
+      "tokens": "390724170836"
+    },
+    {
+      "sig": "4bqD2oCzAg2H7B3FWF5sn8ccTr2j23AbjkYQaq7opmfxpjgxPmME4Lep5nnD4AyTxWwoR1j5Gb1fY7nwVdAMjdjC",
+      "time": "2026-12-18T06:53:53.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 400015377,
+      "tokens": "388736136059"
+    },
+    {
+      "sig": "2CPBP2S5RDsYWVyzDp6ZejpM45f72qJroQzQ2ocowVJo7WkaX6JUiZfuFr62PQ4ZFxuMr2xqBssMb9tB8NzTnJjU",
+      "time": "2026-12-18T06:54:13.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 500006006,
+      "tokens": "483556404671"
+    },
+    {
+      "sig": "twsyGp3CbVz7kSP5sNVNQ5hMnM8NveXXf1HMUCigEVvRcR7YXS1AzEmtjNQd3aYaAk6J3o7XJAXZpw7MGYnyn12",
+      "time": "2026-12-18T07:00:32.000Z",
+      "failed": false,
+      "kind": "other",
+      "lamports": 0
+    },
+    {
+      "sig": "644wEe5Vjt7L8RW6onP4wUechQiFWnXYrJ4LtKEHFzQuBHiF8cmnX5dH54WJmjm6F2mbCjYKeGRyCSNPKAW5fVGf",
+      "time": "2026-12-18T07:06:39.000Z",
+      "failed": false,
+      "kind": "other",
+      "lamports": 0
+    },
+    {
+      "sig": "2XUNprLu643WbbdvjjniRKgyHqcFBCVmSCcWoQXVYJb57PGrArP7Lz3283t73GEXo91URRGLCCKBt7LnCsLkxCQT",
+      "time": "2026-12-18T07:15:36.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 400006006,
+      "tokens": "398673177214"
+    },
+    {
+      "sig": "4eEaCg2chgGg9xBtq5NmduJdCtRFWBds9DAuiz747JZ79qX4fguYDp1HRXsDEoijwTL5cZWhNnHPKnuv6Pu9pMXQ",
+      "time": "2026-12-18T07:15:55.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 400006356,
+      "tokens": "396624300969"
+    },
+    {
+      "sig": "4aumKtUUTSV8gGiotevxoXV2bBoKQKXB8Sq4x1a2D4ZpE39PPyDBiNtmApW79Ng35JT9SHAiXuwrQM82as3F48R4",
+      "time": "2026-12-18T07:16:19.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 400006916,
+      "tokens": "394591183941"
+    },
+    {
+      "sig": "4HhjGVUpRQyrrKAmwGLjVNG83wT1M3XhWaWNxJHaNaZNyFoxzG8WPQ2bmLw29MMcGdxYJ5DHKR8foF9KZPcqiyZa",
+      "time": "2026-12-18T07:16:42.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 400006673,
+      "tokens": "392573664898"
+    },
+    {
+      "sig": "35AdWqQpZofwVZqhSB7cXtQEn1FcEjrFDahXHGCs9VnCH8oyJJtTqLpqQ4zX5mX6K4Gvs1QucCcZGU8Ro9WT1qoQ",
+      "time": "2026-12-18T07:17:05.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 400006006,
+      "tokens": "385290254123"
+    },
+    {
+      "sig": "HnXmvtJZLnoV86kkTEtSb5fEX8HCDU4TuVt9JgKcnbYUGaWhGiEjATWGa17wWFvxjEAixGEWTFNncG4n1d8XqAU",
+      "time": "2026-12-18T07:17:19.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 400006006,
+      "tokens": "383343580148"
+    },
+    {
+      "sig": "31tU5Dp4huAFjXwQ9qiLF2vKdVvo34JeJNvvsgeea2uE33rwiZ1gkmyFbJCka6KKEnCZmJ6rPhQmjXL9jV2NSjFU",
+      "time": "2026-12-18T07:17:36.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 400007061,
+      "tokens": "382653444275"
+    },
+    {
+      "sig": "3wNUyGBnRxjyRtw5SfAEgFAnLUViyCoDPMpMgg38hPcAYmARt741ATTriavzJdUoKJ5NLdaTTMR2vvdEPmpJK4dt",
+      "time": "2026-12-18T07:18:05.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 400006676,
+      "tokens": "380726707527"
+    },
+    {
+      "sig": "2hKwzbQkLzQuzYQids55GhqrugMhunohR1i8vhabcdzoBPA5dA9TpbwSdKjkhZuSw2iGDUNfRfg5Y9qpHEoAmt2x",
+      "time": "2026-12-18T07:18:23.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 500006006,
+      "tokens": "473221314354"
+    },
+    {
+      "sig": "2X3JmyGVraDusDT2iyQcgusnxcpMtofiJkisH7M2Snockzejb5xC1aCo7uDabNiMpizpUroTGKAd5GMGoWfKW2Kf",
+      "time": "2026-12-18T07:18:43.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 400007483,
+      "tokens": "376758221198"
+    },
+    {
+      "sig": "qtBz96ePT3yMkuP7P7yGsJNi8iAXAtmV9bzxKmUWUWo9UrgdBG42ruB8wavNbFD6kM2vpaWwKGrhRSD733iXcrA",
+      "time": "2026-12-18T07:18:53.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 400006676,
+      "tokens": "374875799050"
+    },
+    {
+      "sig": "4o3fcpep7mdgDBFfmht2WmzpLvWLL5usWtouMceQrov5Bb7FskYvBMTzizCXa6xuuKwcEL9dBDaxVHgm6DYj3nuY",
+      "time": "2026-12-18T07:19:08.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 400006549,
+      "tokens": "373007454304"
+    },
+    {
+      "sig": "4SFZGK8NPLWDnwi82UbyFMRi679umsLdVHjHyR9K4RdKPdb6JLL7bYHEVz96kMZSYFj3RkSDRhqo7QLx75NFihEG",
+      "time": "2026-12-18T07:19:25.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 400006006,
+      "tokens": "371461695284"
+    },
+    {
+      "sig": "dRHNCMF5iz5QG5Akg62ya5hhAdi8GCQejwU52pPk6umPqMTUxFFh2fsa54nGhxcEDrnGy2v9McP5SEBJoQD4cj8",
+      "time": "2026-12-18T07:19:45.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 400006006,
+      "tokens": "369800660287"
+    },
+    {
+      "sig": "HABzfTvJJP94jXFaCQEhTXKF1jcQBoZcosAVcuVM7ctm6S3Xw92DLkW6XfiMbksG6D615WDyqBhFFgB7aMThbWE",
+      "time": "2026-12-18T07:20:12.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 400006006,
+      "tokens": "368273717489"
+    },
+    {
+      "sig": "4VRwRECQ7vWHDBjqPthGWzwxXQx9r1kNpfYiUQeiVNGgTFsQgJHyd1VjgrFTkALwv2Z2R7k8dotAjc9V4Lr45C8u",
+      "time": "2026-12-18T07:20:32.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 400009413,
+      "tokens": "366454470788"
+    },
+    {
+      "sig": "5LEZiKf1fnvPYUR6yRcr3ymmFFMEByprai7kYQ12N9CHXadz5nVtgNt33KDXPKDxh99paESZTSANvbru8uyKLixt",
+      "time": "2026-12-18T07:20:57.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 400006482,
+      "tokens": "366952607550"
+    },
+    {
+      "sig": "CTJGqQF12gZ5c4CFXbJRSrg9Vom7E7T48RWZeyoiUUC4irXScZsGMbQu4pSMC3zLLWdSW3tXM18imj3xy2k8aoJ",
+      "time": "2026-12-18T07:21:18.000Z",
+      "failed": false,
+      "kind": "buy",
+      "lamports": 500006488,
+      "tokens": "458067294922"
+    },
+    {
+      "sig": "4oiyE8KBBbdDjXvx1wJkhrcBemFgCfQwSLUuW8DD3HM2BogWwaY2q84zShrXf63qujXVp468KSWyYuRhU7WZYFU2",
+      "time": "2026-12-18T07:28:57.000Z",
+      "failed": false,
+      "kind": "bounty_account",
+      "lamports": 1601825,
+      "tokens": "794274071475",
+      "bounty": "b-012",
+      "legs": [
+        {
+          "kind": "bounty_account",
+          "bounty": "b-012",
+          "tokens": "794274071475"
+        },
+        {
+          "kind": "burn_reserve",
+          "bounty": "b-012",
+          "tokens": "794274071475"
+        }
+      ]
+    },
+    {
+      "sig": "3otffu1tie82kdFvP95y8XDNANbmJ8mw8q6BRwEDJ8iYyXUA2hz4L79o1RoSzWR3XovPsCMAAeXoMrirjg3A2EGL",
+      "time": "2026-12-18T07:30:03.000Z",
+      "failed": false,
+      "kind": "bounty_account",
+      "lamports": 1601825,
+      "tokens": "790366782808",
+      "bounty": "b-013",
+      "legs": [
+        {
+          "kind": "bounty_account",
+          "bounty": "b-013",
+          "tokens": "790366782808"
+        },
+        {
+          "kind": "burn_reserve",
+          "bounty": "b-013",
+          "tokens": "790366782808"
+        }
+      ]
+    },
+    {
+      "sig": "yGMDCDYzEwQsXw79b55KXdgUHtqygiEoChUhSkMsrFjKbeRTx7ZrocPAoFVTBdQxtytnZ6GN38zo9vdsHkLPrRz",
+      "time": "2026-12-18T07:30:40.000Z",
+      "failed": false,
+      "kind": "bounty_account",
+      "lamports": 1601825,
+      "tokens": "788623228821",
+      "bounty": "b-018",
+      "legs": [
+        {
+          "kind": "bounty_account",
+          "bounty": "b-018",
+          "tokens": "788623228821"
+        },
+        {
+          "kind": "burn_reserve",
+          "bounty": "b-018",
+          "tokens": "788623228821"
+        }
+      ]
+    },
+    {
+      "sig": "QZEvaKpVUavV9yQMXTuMPuG7n6GwtZvGZSiudTEsBMzFKtykkRkEb4eEmB9GDcZ6UdEBzgwv9ndVFPH8mX489wb",
+      "time": "2026-12-18T07:31:14.000Z",
+      "failed": false,
+      "kind": "bounty_account",
+      "lamports": 1601825,
+      "tokens": "784744874127",
+      "bounty": "b-019",
+      "legs": [
+        {
+          "kind": "bounty_account",
+          "bounty": "b-019",
+          "tokens": "784744874127"
+        },
+        {
+          "kind": "burn_reserve",
+          "bounty": "b-019",
+          "tokens": "784744874127"
+        }
+      ]
+    },
+    {
+      "sig": "9VuU26Fvb417r4U8qVYRdQA3e2N2oBiUPeTzyfbWgyoX4Z3wmqSyHfwE9ghjTskZy9y9dC6TpCKB3guybib1h69",
+      "time": "2026-12-18T07:31:57.000Z",
+      "failed": false,
+      "kind": "bounty_account",
+      "lamports": 1601825,
+      "tokens": "778198170089",
+      "bounty": "b-022",
+      "legs": [
+        {
+          "kind": "bounty_account",
+          "bounty": "b-022",
+          "tokens": "778198170089"
+        },
+        {
+          "kind": "burn_reserve",
+          "bounty": "b-022",
+          "tokens": "778198170089"
+        }
+      ]
+    },
+    {
+      "sig": "35NY6oHajsjUTFnvmcAUnhCyXgBN7JGYJgq3DBN7NENacetJmkcPUGjbBZsFHa7a7iLHpvWmCUq156zMz8ro2WcY",
+      "time": "2026-12-18T07:32:38.000Z",
+      "failed": false,
+      "kind": "bounty_account",
+      "lamports": 1601825,
+      "tokens": "774397226644",
+      "bounty": "b-024",
+      "legs": [
+        {
+          "kind": "bounty_account",
+          "bounty": "b-024",
+          "tokens": "774397226644"
+        },
+        {
+          "kind": "burn_reserve",
+          "bounty": "b-024",
+          "tokens": "774397226644"
+        }
+      ]
+    },
+    {
+      "sig": "2cZ8GQzVH2dZC5XuzRLr2zJkHWQmTCPoqUpKg6gsgEum99TMoW5UM4VC5jb7V1GFGVDVjpSTqdy5uxmNXkrFcWnJ",
+      "time": "2026-12-18T07:33:21.000Z",
+      "failed": false,
+      "kind": "bounty_account",
+      "lamports": 1601825,
+      "tokens": "771977389371",
+      "bounty": "b-025",
+      "legs": [
+        {
+          "kind": "bounty_account",
+          "bounty": "b-025",
+          "tokens": "771977389371"
+        },
+        {
+          "kind": "burn_reserve",
+          "bounty": "b-025",
+          "tokens": "771977389371"
+        }
+      ]
+    },
+    {
+      "sig": "K6KgCY6bn73BTtZwTA2Sqs8S5NLRrguBSFvjNriWXzeySb6apkCRjPg7YaLfEWxgjaMxDi23Qi364MMCrrkGXwr",
+      "time": "2026-12-18T07:33:59.000Z",
+      "failed": false,
+      "kind": "bounty_account",
+      "lamports": 1601825,
+      "tokens": "768020696971",
+      "bounty": "b-035",
+      "legs": [
+        {
+          "kind": "bounty_account",
+          "bounty": "b-035",
+          "tokens": "768020696971"
+        },
+        {
+          "kind": "burn_reserve",
+          "bounty": "b-035",
+          "tokens": "768020696971"
+        }
+      ]
+    },
+    {
+      "sig": "5DpQHxNaUZUXA9dzgjVtfd55ABtBr3BxC4dmjH1cXSsSpEXUTxsbRzhfg5PJuk5XFkC4btye9D868VAqzTct91yF",
+      "time": "2026-12-18T07:34:42.000Z",
+      "failed": false,
+      "kind": "bounty_account",
+      "lamports": 1601825,
+      "tokens": "958530002265",
+      "bounty": "b-036",
+      "legs": [
+        {
+          "kind": "bounty_account",
+          "bounty": "b-036",
+          "tokens": "958530002265"
+        },
+        {
+          "kind": "burn_reserve",
+          "bounty": "b-036",
+          "tokens": "958530002265"
+        }
+      ]
+    },
+    {
+      "sig": "5iFfYU9d8bTGWsgoR3faNYDfbxwpQWieoXoBvEHbM3bibkcsMvBi96REBmb1zWaPhJU3iAdSh5Q2gp35rTQfLXh4",
+      "time": "2026-12-18T07:37:22.000Z",
+      "failed": false,
+      "kind": "other",
+      "lamports": 0
     }
   ]
 }

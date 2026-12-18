@@ -31,7 +31,7 @@ The first proof to pass the check wins, ordered by when its passing commit was p
 - Outside the beta period, pull requests from GitHub accounts less than 30 days old are not eligible for payment. During the beta, only members of the hand-vetted beta cohort are paid, whatever the age of their account.
 - The GitHub account that owns a bounty's target repository is not paid for that bounty.
 - New bounties open together, at a time announced on https://lean.directory/bounties.
-- Beta first: the first batch of bounties is worked by an approved beta cohort; beta applications have closed, and the bounties open to everyone on a date announced on /fund.
+- Beta first: the first batch of bounties is worked by an approved beta cohort; beta applications have closed, and the bounties open to everyone at 10:00 UTC on 18 Dec 2026.
 
 ## Using an AI agent
 

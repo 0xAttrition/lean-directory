@@ -156,7 +156,7 @@ CLI: `npx lean-solana --help`. The `bounty` commands (`list`, `get`, `check`, `s
 
 ## Closed beta
 
-Beta first: the first batch of bounties is worked by an approved beta cohort; beta applications have closed, and the bounties open to everyone on a date announced on /fund. `POST /v1/beta/apply` now answers `410`.
+Beta first: the first batch of bounties is worked by an approved beta cohort; beta applications have closed, and the bounties open to everyone at 10:00 UTC on 18 Dec 2026. `POST /v1/beta/apply` now answers `410`.
 
 ## What none of this checks
 

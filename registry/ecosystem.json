@@ -707,7 +707,7 @@
   {
     "slug": "clawd-lean-solana-client",
     "packageName": "Solizardking/lean-solana-client",
-    "version": "f11302363071717f720c2be8205988d62705264b",
+    "version": "a16a33fe887a584437cdd47c3b9a3e061af6d0bb",
     "tier": "ecosystem",
     "category": "svm-model",
     "summary": "Experimental Lean 4 Solana research client with its own Lean to x86-64 compiler: QUIC/TPU sending, gossip, a Merkle shred parser and receipt CLI tested on Agave 4.4.2 fixtures, and a vote-transaction encoder. Not a production validator.",
@@ -738,8 +738,8 @@
       "useCase": "Build Solana client tooling in Lean 4 (TPU sending, gossip, shred parsing, vote transactions) and test it against real Agave shred fixtures. The repository also has a read-only Python script that checks a deployed program's ELF hash and upgrade authority against pinned values."
     },
     "install": {
-      "cli": "git clone https://github.com/Solizardking/lean-solana-client.git && cd lean-solana-client && git checkout f11302363071717f720c2be8205988d62705264b && lake build",
-      "lakeRequire": "[[require]]\nname = \"lsc\"\ngit = \"https://github.com/Solizardking/lean-solana-client\"\nrev = \"f11302363071717f720c2be8205988d62705264b\""
+      "cli": "git clone https://github.com/Solizardking/lean-solana-client.git && cd lean-solana-client && git checkout a16a33fe887a584437cdd47c3b9a3e061af6d0bb && lake build",
+      "lakeRequire": "[[require]]\nname = \"lsc\"\ngit = \"https://github.com/Solizardking/lean-solana-client\"\nrev = \"a16a33fe887a584437cdd47c3b9a3e061af6d0bb\""
     },
     "verification": {
       "status": "indexed-external",

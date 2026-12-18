@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, sep } from 'node:path';
 import {
   auditChecks, checkFiles, NETWORK, payoutRecord, withRecord, checkHeader, checkPayout, checkPayoutAccount, isWalletKey, leanImports, normalizeWs, openBounty,
-  parseBountyAudit, parseStatement, payoutAccountError, pickWinner, inBeta, scanForbidden, stageTarget, staticChecks, stripLean, targetError, verdict,
+  nativeDigest, parseBountyAudit, parseStatement, payoutAccountError, pickWinner, inBeta, scanForbidden, stageTarget, staticChecks, stripLean, targetError, verdict,
 } from '../check-bounty.mjs';
 import * as CB from '../check-bounty.mjs';
 import { encodeBase58, findProgramAddress } from '../../packages/mint-proof/src/index.mjs';
@@ -327,16 +327,16 @@ test('winner: first passing push wins; failed, young and later ones do not', () 
   // tie on push time: the lower PR number
   assert.equal(pickWinner({ submissions: [sub(9, 'x', '2026-12-12T10:00:00Z'), sub(8, 'y', '2026-12-12T10:00:00Z')] }).winner.pr, 8);
   // exactly 30 days old passes
-  assert.equal(pickWinner({ submissions: [sub(1, 'x', '2026-12-31T00:00:00Z', { accountCreatedAt: '2026-12-01T00:00:00Z' })], opensAt: '2026-01-01T00:00:00Z' }).winner.pr, 1);
+  assert.equal(pickWinner({ submissions: [sub(1, 'x', '2026-12-31T00:00:00Z', { accountCreatedAt: '2026-12-01T00:00:00Z' })], opensAt: '2026-01-01T00:00:00Z', now: Date.parse('2027-01-01T00:00:00Z') }).winner.pr, 1);
   assert.equal(pickWinner({ submissions: [] }).winner, null);
 });
 
 test('rule 10 applies to proofs pushed after the public opening; one pushed before it is judged by the beta rule (cohort membership, at signing)', () => {
-  assert.equal(BETA_PERIOD, true, 'the beta runs until the public bounty program opens');
+  assert.equal(BETA_PERIOD, false, 'the public bounty program opens at 2026-12-18T10:00:00Z');
   const young = sub(1, 'young', '2026-12-12T08:00:00Z', { accountCreatedAt: '2026-12-10T00:00:00Z' });
   const old = sub(2, 'old', '2026-12-12T09:00:00Z');
   const beta = pickWinner({ submissions: [young, old] });
-  assert.equal(beta.winner.pr, 1, 'the default is the beta period');
+  assert.equal(beta.winner.pr, 1, 'pushed before the opening: the beta rule');
   assert.equal(beta.ranked.find((x) => x.pr === 1).reason, null);
   const after = pickWinner({ submissions: [young, old], opensAt: '2026-01-01T00:00:00Z' });
   assert.equal(after.winner.pr, 2);
@@ -375,6 +375,12 @@ test('winner: fair share queues a solver paid 3 times in 7 days, for 72 hours af
 const N = 'ab'.repeat(16);
 const auditOut = (lines) => [...lines.map((l) => `LDB ${N} ${l}`), `LDB ${N} DONE`].join('\n');
 const GOOD = ['IMPORTS_EXPECTED false', 'FOUND theorem LeanDirectoryBountyProof', 'SAME true -', 'AXIOMS Quot.sound,propext'];
+// a tag is a whole word: TRUSTED_COUNT (printed first) is not read as the TRUSTED list
+test('audit parsing: TRUSTED_COUNT does not stand in for TRUSTED', () => {
+  const a = parseBountyAudit(auditOut([...GOOD, 'TRUSTED_COUNT 1 1', 'TRUSTED M.t._native.native_decide.ax_1_1']), N);
+  assert.deepEqual(a.trusted, ['M.t._native.native_decide.ax_1_1']);
+  assert.equal(a.trustedCount, 1);
+});
 test('audit parsing ignores lines without the nonce; every audit gate bites', () => {
   assert.equal(parseBountyAudit(`LDB ${'cd'.repeat(16)} DONE`, N), null);
   assert.throws(() => parseBountyAudit('', 'x'), /nonce/);
@@ -757,4 +763,129 @@ test('ldrRaw: reward_ldr is an exact decimal string of $LDR', () => {
   assert.equal(CB.ldrRaw('0.000001'), '1');
   assert.equal(CB.ldrRaw('8636351.175924'), '8636351175924');
   for (const bad of [1.5, '1.0000001', '-1', '0', '1e6', '', null, ' 1']) assert.throws(() => CB.ldrRaw(bad), /reward_ldr/, String(bad));
+});
+
+// ---- trusted native_decide modules (fund policy, 17 Dec 2026). The Lean half (which axioms count as trusted) is in
+// check-bounty-lean.test.mjs; these are the entry validation, the hand-off to the audit program and the JS gate.
+
+test('trusted_native_modules: absent is today\'s behaviour; only well-formed target module names are accepted', () => {
+  const T = { ...B1, trusted_native_modules: ['PToken.SuccessPaths', 'PToken.ErrorTailPins'] };
+  assert.equal(targetError(B1), null);
+  assert.equal(targetError(T), null);
+  // attack: a bounty that "trusts" the solver's own module would accept native_decide written in Proof.lean
+  assert.match(targetError({ ...B1, trusted_native_modules: ['LeanDirectoryBountyProof'] }), /not a target module/);
+  // attack: trusting the reference module, the checker's other reserved name
+  assert.match(targetError({ ...B1, trusted_native_modules: ['LeanDirectoryBountyExpected'] }), /not a target module/);
+  // attack: trusting Lean itself (Init.Core declares Lean.ofReduceBool and Lean.trustCompiler)
+  for (const m of ['Init', 'Init.Core', 'Lean', 'Lean.Meta.Native', 'Std.Tactic.BVDecide', 'Lake']) assert.match(targetError({ ...B1, trusted_native_modules: [m] }), /not a target module/, m);
+  // attack: a value that is not a module name reaches the audit program's argument list
+  for (const m of ['../x', 'A,B', 'A B', '-', '', 'A.', 7]) assert.match(targetError({ ...B1, trusted_native_modules: [m] }), /not a target module/, String(m));
+  // malformed: not a list, empty (null would silently mean "none"), duplicated
+  for (const v of ['PToken.SuccessPaths', [], null, ['A', 'A']]) assert.match(targetError({ ...B1, trusted_native_modules: v }), /non-empty list/, JSON.stringify(v));
+});
+
+test('audit: TRUSTED axioms are listed on the check, and refused when the bounty trusts no module', () => {
+  const out = auditOut([...GOOD, 'TRUSTED P.check._native.native_decide.ax_1_1,P.ok._native.native_decide.ax_1_1']);
+  const a = parseBountyAudit(out, N);
+  assert.deepEqual(a.trusted, ['P.check._native.native_decide.ax_1_1', 'P.ok._native.native_decide.ax_1_1']);
+  const [ax] = auditChecks(a, 'T.t', ['P']);
+  assert.equal(ax.ok, true);
+  assert.deepEqual(ax.trusted, a.trusted);
+  // attack: an audit run that trusted axioms for a bounty with no trusted modules (a forged argument or a bug) fails closed
+  assert.match(why(auditChecks(a, 'T.t')[0]), /^false .*trusts no native_decide module/);
+  // no TRUSTED line, or an empty one: nothing trusted, today's output
+  assert.deepEqual(parseBountyAudit(auditOut(GOOD), N).trusted, []);
+  assert.equal('trusted' in auditChecks(parseBountyAudit(auditOut([...GOOD, 'TRUSTED ']), N), 'T.t')[0], false);
+});
+
+test('stageAudit passes the bounty\'s trusted modules to the audit program, `-` when absent, and refuses a bad entry before Lean runs', () => {
+  const work = mkdtempSync(join(tmpdir(), 'ldb-trust-'));
+  try {
+    const seen = [];
+    const runFn = (cmd, args) => { seen.push(args); return { status: 1, out: 'no lean here' }; };
+    const argOf = (b) => { seen.length = 0; CB.stageAudit(b, work, work, { runFn }); const a = seen.find((x) => x.includes('LeanDirectoryBountyExpected')); return a[a.indexOf('LeanDirectoryBountyExpected') + 1]; };
+    assert.equal(argOf(B1), '-');
+    assert.equal(argOf({ ...B1, trusted_native_modules: ['PToken.SuccessPaths', 'PToken.ErrorTailPins'] }), 'PToken.SuccessPaths,PToken.ErrorTailPins');
+    // attack: an entry that would trust the solver's module never reaches Lean
+    seen.length = 0;
+    assert.throws(() => CB.stageAudit({ ...B1, trusted_native_modules: ['LeanDirectoryBountyProof'] }, work, work, { runFn }), /not a target module/);
+    assert.equal(seen.length, 0);
+  } finally { rmSync(work, { recursive: true, force: true }); }
+});
+
+test('forbidden: every route to compiled evaluation in Proof.lean is refused, trusted modules or not', () => {
+  const cases = {
+    // attack: bv_decide adds its own `_native.bv_decide.ax_*` axioms
+    bv_decide: 'theorem x (a : BitVec 8) : a * 1 = a := by bv_decide',
+    // attack: bv_check replays an LRAT certificate through compiled code
+    bv_check: 'theorem x (a : BitVec 8) : a * 1 = a := by bv_check "x.lrat"',
+    // attack: a local alias for native_decide
+    'macro alias': 'macro "nd" : tactic => `(tactic| native_decide)\ntheorem x : 2 = 2 := by nd',
+    // attack: the alias spelled with the option form
+    'decide +native': 'theorem x : 2 = 2 := by decide +native',
+    // attack: the reflection axiom itself
+    ofReduceBool: 'theorem x : true = true := Lean.ofReduceBool _ _ rfl',
+    // attack: a compiled body that differs from the logical one, then evaluated
+    implemented_by: 'def y (_ : Nat) : Bool := true\n@[implemented_by y] def n (_ : Nat) : Bool := false',
+    extern: '@[extern "lean_nat_add"] def n (a b : Nat) : Nat := 0',
+    // attack: an axiom named the way native_decide names its own, so it would look trusted by name
+    'native-named axiom': 'axiom PToken.SuccessPaths.check4825._native.native_decide.ax_1_1 : False',
+  };
+  for (const [what, text] of Object.entries(cases)) assert.ok(scanForbidden(text).length > 0, what);
+});
+
+test('files: a pull request cannot add a module named like a trusted one or repoint the target with a lakefile', () => {
+  const f = (rows) => checkFiles(rows.join('\n'), BOUNTIES);
+  // attack: a new file at a trusted module's path, here or as the target's
+  for (const p of ['PToken/SuccessPaths.lean', 'examples/lean/PToken/SuccessPaths.lean', 'bounties/b-001/PToken/SuccessPaths.lean']) assert.match(f([...both(), row(p)]).reason, /may change only/, p);
+  // attack: a lakefile or manifest change that points the dependency somewhere else
+  for (const p of ['lakefile.lean', 'lakefile.toml', 'lake-manifest.json', 'bounties/b-001/lakefile.lean', 'registry/bounties.json']) assert.match(f([...both(), row(p, 'M')]).reason, /may change only/, p);
+});
+
+// ---- money review of 638ba62a: M2's recorded count
+const TY = '"@Eq Bool (P.f 10) Bool.true"';
+
+test('trusted_native_axioms: the preflight count is validated, required to open, and binds the audit', () => {
+  const T = { ...B1, trusted_native_modules: ['P.A'] };
+  assert.equal(targetError({ ...T, trusted_native_axioms: 15 }), null);
+  // attack: a count on an entry that trusts nothing, or a count that is not a positive integer
+  for (const n of [0, -1, 1.5, '15', null]) assert.match(targetError({ ...T, trusted_native_axioms: n }), /positive integer/, String(n));
+  assert.match(targetError({ ...B1, trusted_native_axioms: 15 }), /positive integer/);
+  // attack: opening a trusting bounty whose preflight never ran
+  const reg = (e) => ({ bounties: [{ ...e, status: 'open' }] });
+  assert.match(openBounty(reg(T), 'b-001').error, /no trusted_native_axioms: run its preflight/);
+  assert.match(openBounty(reg({ ...T, trusted_native_axioms: 15 }), 'b-001').error, /no trusted_native_digest: run its preflight/);
+  assert.equal(openBounty(reg({ ...T, trusted_native_axioms: 15, trusted_native_digest: 'd'.repeat(64) }), 'b-001').error, undefined);
+  // attack: the pull request's environment declares another number of trusted axioms than preflight recorded
+  const out = (n) => auditOut([...GOOD, 'TRUSTED P.x._native.native_decide.ax_1_1', 'TMODULE P.A present', `NATIVE P.A 3 31 ${TY} P.x._native.native_decide.ax_1_1`, `TRUSTED_COUNT ${n} ${n}`]);
+  const a = parseBountyAudit(out(1), N);
+  assert.deepEqual(a.native, [{ module: 'P.A', line: 3, column: 31, type: TY, axiom: 'P.x._native.native_decide.ax_1_1' }]);
+  assert.deepEqual(a.modules, [{ module: 'P.A', present: true }]);
+  assert.equal(a.trustedCount, 1);
+  const D = nativeDigest(a.native);
+  assert.equal(auditChecks(a, 'T.t', ['P.A'], 1, D)[0].ok, true);
+  assert.match(why(auditChecks(parseBountyAudit(out(2), N), 'T.t', ['P.A'], 1, D)[0]), /^false .*declare 2 .*recorded 1/);
+  assert.deepEqual(parseBountyAudit(auditOut([...GOOD, 'REFUSED P.A range P.f._native.native_decide.ax_1_1']), N).refused, [{ module: 'P.A', why: 'range', axiom: 'P.f._native.native_decide.ax_1_1' }]);
+});
+
+// ---- money review of 40525b7e (CHECKER-40525b7e-MONEY-REVIEW.md, note): the digest binds the axioms, not just the count
+
+test('trusted_native_digest: validated, required to open, and a recorded count needs the same digest in the audit', () => {
+  const T = { ...B1, trusted_native_modules: ['P.A'], trusted_native_axioms: 1 };
+  assert.equal(targetError({ ...T, trusted_native_digest: null }), null); // preflight pending
+  for (const d of ['x', 'D'.repeat(64), 7]) assert.match(targetError({ ...T, trusted_native_digest: d }), /64-hex/, String(d));
+  assert.match(targetError({ ...B1, trusted_native_digest: 'd'.repeat(64) }), /on an entry with trusted_native_modules/);
+  assert.match(openBounty({ bounties: [{ ...T, status: 'open', trusted_native_digest: null }] }, 'b-001').error, /no trusted_native_digest/);
+  const line = (name, ty) => `NATIVE P.A 3 31 ${ty} ${name}`;
+  const a = (name = 'P.x._native.native_decide.ax_1_1', ty = TY) => parseBountyAudit(auditOut([...GOOD, 'TRUSTED P.x._native.native_decide.ax_1_1', 'TMODULE P.A present', line(name, ty), 'TRUSTED_COUNT 1 1']), N);
+  const D = nativeDigest(a().native);
+  assert.match(D, /^[0-9a-f]{64}$/);
+  // a type with spaces, quotes and escapes parses whole
+  assert.equal(a(undefined, '"a \\"b\\" c"').native[0].type, '"a \\"b\\" c"');
+  assert.equal(auditChecks(a(), 'T.t', ['P.A'], 1, D)[0].ok, true);
+  // attack: same count, another axiom (new pin without a new preflight), or another type under the same name
+  assert.match(why(auditChecks(a('P.y._native.native_decide.ax_1_1'), 'T.t', ['P.A'], 1, D)[0]), /^false .*digest .*preflight recorded/);
+  assert.match(why(auditChecks(a(undefined, '"@Eq Bool (P.f 11) Bool.true"'), 'T.t', ['P.A'], 1, D)[0]), /^false .*digest/);
+  // a recorded count with no digest is a mismatch (fail closed)
+  assert.match(why(auditChecks(a(), 'T.t', ['P.A'], 1)[0]), /^false .*recorded none/);
 });

@@ -5,9 +5,9 @@ export const REGISTRY = {
   "origin": "https://lean.directory",
   "tagline": "Every Lean tool for Solana, one API.",
   "altTagline": "The permissionless API for Lean on Solana.",
-  "generatedAt": "2026-12-17T06:34:56.549Z",
+  "generatedAt": "2026-12-18T07:53:54.608Z",
   "toolchain": "leanprover/lean4:v4.36.0",
-  "registrySha256": "220ad74b8716e97fbf65e3b3a79bab938594b214a71d565e9109ecf9b7f10d32",
+  "registrySha256": "16ba4827439ea10d7aaa818a111aaf23c4f83cabc8d03fe195ec59a7adc0ecc1",
   "stats": {
     "totalTools": 45,
     "coreTools": 8,
@@ -130,11 +130,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-17T06:30:12.329Z",
+        "verifiedAt": "2026-12-18T07:52:29.896Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 201,
-        "axiomAuditMs": 1360,
+        "lakeBuildMs": 191,
+        "axiomAuditMs": 916,
         "leanFileCount": 8,
         "theoremCount": 46,
         "checkedTheoremCount": 46,
@@ -359,11 +359,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-17T06:30:48.587Z",
+        "verifiedAt": "2026-12-18T07:52:47.081Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 237,
-        "axiomAuditMs": 2393,
+        "lakeBuildMs": 195,
+        "axiomAuditMs": 631,
         "leanFileCount": 5,
         "theoremCount": 25,
         "checkedTheoremCount": 25,
@@ -538,11 +538,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-17T06:32:00.613Z",
+        "verifiedAt": "2026-12-18T07:52:58.060Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 488,
-        "axiomAuditMs": 3619,
+        "lakeBuildMs": 192,
+        "axiomAuditMs": 720,
         "leanFileCount": 6,
         "theoremCount": 50,
         "checkedTheoremCount": 50,
@@ -776,11 +776,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-17T06:33:08.663Z",
+        "verifiedAt": "2026-12-18T07:53:11.078Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 524,
-        "axiomAuditMs": 4578,
+        "lakeBuildMs": 191,
+        "axiomAuditMs": 696,
         "leanFileCount": 6,
         "theoremCount": 37,
         "checkedTheoremCount": 37,
@@ -975,11 +975,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-17T06:33:50.612Z",
+        "verifiedAt": "2026-12-18T07:53:23.440Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 493,
-        "axiomAuditMs": 1373,
+        "lakeBuildMs": 200,
+        "axiomAuditMs": 606,
         "leanFileCount": 3,
         "theoremCount": 11,
         "checkedTheoremCount": 11,
@@ -1133,11 +1133,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-17T06:34:14.879Z",
+        "verifiedAt": "2026-12-18T07:53:34.534Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 232,
-        "axiomAuditMs": 1490,
+        "lakeBuildMs": 182,
+        "axiomAuditMs": 646,
         "leanFileCount": 6,
         "theoremCount": 17,
         "checkedTheoremCount": 17,
@@ -1316,11 +1316,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-17T06:34:39.354Z",
+        "verifiedAt": "2026-12-18T07:53:43.282Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 258,
-        "axiomAuditMs": 993,
+        "lakeBuildMs": 182,
+        "axiomAuditMs": 589,
         "leanFileCount": 4,
         "theoremCount": 24,
         "checkedTheoremCount": 24,
@@ -1498,11 +1498,11 @@ export const REGISTRY = {
       ],
       "verification": {
         "status": "verified",
-        "verifiedAt": "2026-12-17T06:34:56.463Z",
+        "verifiedAt": "2026-12-18T07:53:54.591Z",
         "toolchain": "leanprover/lean4:v4.36.0",
         "lakeBuildExitCode": 0,
-        "lakeBuildMs": 228,
-        "axiomAuditMs": 816,
+        "lakeBuildMs": 186,
+        "axiomAuditMs": 672,
         "leanFileCount": 6,
         "theoremCount": 31,
         "checkedTheoremCount": 31,
@@ -2273,14 +2273,14 @@ export const REGISTRY = {
         "subdir": "",
         "commit": "52e7287808c29b991e78164862a55f814262e755",
         "toolchain": "leanprover/lean4:v4.36.0",
-        "policy": 4,
+        "policy": 5,
         "digest": "dae62fa71a550c682e7e5809b751e468d951fe7e041fa833b4e32769d034580e",
         "exempt": [],
         "dependencies": [
           "lean-svm"
         ],
         "checkedModules": 12,
-        "checkedAt": "2026-12-13T09:42:09.654Z",
+        "checkedAt": "2026-12-18T04:16:00.197Z",
         "modules": 1,
         "theorems": 60,
         "named": 38,
@@ -2311,10 +2311,7 @@ export const REGISTRY = {
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": "https://github.com/kaylum54/lean-directory/actions/runs/49093706244",
-        "reaudit": [
-          "audit policy 4, current 5"
-        ]
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222785373"
       },
       "hygiene": {
         "rule": "Every .lean file at the scanned commit is read, build output excluded. A code line is a line that is not blank once comments are removed. It counts as proof when its file is under a Verify/, Proof/ or Proofs/ folder, when its file declares only theorems, lemmas and examples, or when it belongs to a theorem, lemma or example (from that keyword to the next declaration). Every other code line counts as core.",
@@ -2341,8 +2338,8 @@ export const REGISTRY = {
         "build": {
           "slowestFile": "not measured",
           "lakeBuild": "not measured",
-          "ciBuildStepSeconds": 133,
-          "run": "https://github.com/kaylum54/lean-directory/actions/runs/49093706244"
+          "ciBuildStepSeconds": 140,
+          "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222785373"
         },
         "axiomCensus": [
           {
@@ -2453,7 +2450,7 @@ export const REGISTRY = {
     {
       "slug": "clawd-lean-solana-client",
       "packageName": "Solizardking/lean-solana-client",
-      "version": "f11302363071717f720c2be8205988d62705264b",
+      "version": "a16a33fe887a584437cdd47c3b9a3e061af6d0bb",
       "tier": "ecosystem",
       "category": "svm-model",
       "summary": "Experimental Lean 4 Solana research client with its own Lean to x86-64 compiler: QUIC/TPU sending, gossip, a Merkle shred parser and receipt CLI tested on Agave 4.4.2 fixtures, and a vote-transaction encoder. Not a production validator.",
@@ -2484,8 +2481,8 @@ export const REGISTRY = {
         "useCase": "Build Solana client tooling in Lean 4 (TPU sending, gossip, shred parsing, vote transactions) and test it against real Agave shred fixtures. The repository also has a read-only Python script that checks a deployed program's ELF hash and upgrade authority against pinned values."
       },
       "install": {
-        "cli": "git clone https://github.com/Solizardking/lean-solana-client.git && cd lean-solana-client && git checkout f11302363071717f720c2be8205988d62705264b && lake build",
-        "lakeRequire": "[[require]]\nname = \"lsc\"\ngit = \"https://github.com/Solizardking/lean-solana-client\"\nrev = \"f11302363071717f720c2be8205988d62705264b\""
+        "cli": "git clone https://github.com/Solizardking/lean-solana-client.git && cd lean-solana-client && git checkout a16a33fe887a584437cdd47c3b9a3e061af6d0bb && lake build",
+        "lakeRequire": "[[require]]\nname = \"lsc\"\ngit = \"https://github.com/Solizardking/lean-solana-client\"\nrev = \"a16a33fe887a584437cdd47c3b9a3e061af6d0bb\""
       },
       "verification": {
         "status": "indexed-external",
@@ -2493,16 +2490,16 @@ export const REGISTRY = {
       },
       "kernelCheck": {
         "repo": "Solizardking/lean-solana-client",
-        "ref": "f11302363071717f720c2be8205988d62705264b",
+        "ref": "a16a33fe887a584437cdd47c3b9a3e061af6d0bb",
         "subdir": "",
-        "commit": "f11302363071717f720c2be8205988d62705264b",
+        "commit": "a16a33fe887a584437cdd47c3b9a3e061af6d0bb",
         "toolchain": "leanprover/lean4:v4.36.0",
-        "policy": 4,
+        "policy": 5,
         "digest": "c8d5e2c34555ccc8e4a7ac54d0a039b8767727bb9afb525e09673ec5121e2a87",
         "exempt": [],
         "dependencies": [],
         "checkedModules": 8,
-        "checkedAt": "2026-12-15T10:54:39.809Z",
+        "checkedAt": "2026-12-18T04:12:57.627Z",
         "modules": 8,
         "theorems": 32,
         "named": 29,
@@ -2532,18 +2529,14 @@ export const REGISTRY = {
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": null,
-        "reaudit": [
-          "audit policy 4, current 5"
-        ],
-        "assertion": "maintainer"
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222796026"
       },
       "hygiene": {
         "rule": "Every .lean file at the scanned commit is read, build output excluded. A code line is a line that is not blank once comments are removed. It counts as proof when its file is under a Verify/, Proof/ or Proofs/ folder, when its file declares only theorems, lemmas and examples, or when it belongs to a theorem, lemma or example (from that keyword to the next declaration). Every other code line counts as core.",
-        "commit": "f11302363071717f720c2be8205988d62705264b",
-        "leanFiles": 153,
-        "coreLines": 16365,
-        "proofLines": 6498,
+        "commit": "a16a33fe887a584437cdd47c3b9a3e061af6d0bb",
+        "leanFiles": 160,
+        "coreLines": 17050,
+        "proofLines": 6509,
         "counts": {
           "sorry": 0,
           "admit": 0,
@@ -2647,16 +2640,22 @@ export const REGISTRY = {
             "heading": "7. Honest gaps",
             "file": "SLIM-PROVE-SPEED-REPORT.md",
             "line": 329,
-            "url": "https://github.com/Solizardking/lean-solana-client/blob/f11302363071717f720c2be8205988d62705264b/SLIM-PROVE-SPEED-REPORT.md#L329"
+            "url": "https://github.com/Solizardking/lean-solana-client/blob/a16a33fe887a584437cdd47c3b9a3e061af6d0bb/SLIM-PROVE-SPEED-REPORT.md#L329"
           },
           {
             "heading": "Model boundary (assumptions, not proved facts)",
             "file": "aristotle/metaplex_spec.md",
             "line": 28,
-            "url": "https://github.com/Solizardking/lean-solana-client/blob/f11302363071717f720c2be8205988d62705264b/aristotle/metaplex_spec.md#L28"
+            "url": "https://github.com/Solizardking/lean-solana-client/blob/a16a33fe887a584437cdd47c3b9a3e061af6d0bb/aristotle/metaplex_spec.md#L28"
           }
         ],
         "statedCore": null,
+        "build": {
+          "slowestFile": "not measured",
+          "lakeBuild": "not measured",
+          "ciBuildStepSeconds": 32,
+          "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222796026"
+        },
         "axiomCensus": [
           {
             "axioms": [],
@@ -2676,12 +2675,7 @@ export const REGISTRY = {
             ],
             "theorems": 3
           }
-        ],
-        "build": {
-          "slowestFile": "not measured",
-          "lakeBuild": "not measured",
-          "ciBuildStepSeconds": "not measured"
-        }
+        ]
       }
     },
     {
@@ -2828,14 +2822,14 @@ export const REGISTRY = {
         "subdir": "lean",
         "commit": "e7b3580ff15c0a9455ac76f52e0f7c9e436b3045",
         "toolchain": "leanprover/lean4:v4.36.0",
-        "policy": 4,
+        "policy": 5,
         "digest": "f4f6a5b2558713ea40de45cf4bea2329be7530260ad0602cc09be12d0718e2a0",
         "exempt": [],
         "dependencies": [
           "lean-svm"
         ],
         "checkedModules": 46,
-        "checkedAt": "2026-12-15T11:29:28.750Z",
+        "checkedAt": "2026-12-18T04:27:28.959Z",
         "modules": 5,
         "theorems": 51,
         "named": 35,
@@ -2865,11 +2859,7 @@ export const REGISTRY = {
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": null,
-        "reaudit": [
-          "audit policy 4, current 5"
-        ],
-        "assertion": "maintainer"
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222807845"
       },
       "hygiene": {
         "rule": "Every .lean file at the scanned commit is read, build output excluded. A code line is a line that is not blank once comments are removed. It counts as proof when its file is under a Verify/, Proof/ or Proofs/ folder, when its file declares only theorems, lemmas and examples, or when it belongs to a theorem, lemma or example (from that keyword to the next declaration). Every other code line counts as core.",
@@ -2901,6 +2891,12 @@ export const REGISTRY = {
         ],
         "notProven": [],
         "statedCore": null,
+        "build": {
+          "slowestFile": "not measured",
+          "lakeBuild": "not measured",
+          "ciBuildStepSeconds": 229,
+          "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222807845"
+        },
         "axiomCensus": [
           {
             "axioms": [],
@@ -2920,12 +2916,7 @@ export const REGISTRY = {
             ],
             "theorems": 4
           }
-        ],
-        "build": {
-          "slowestFile": "not measured",
-          "lakeBuild": "not measured",
-          "ciBuildStepSeconds": "not measured"
-        }
+        ]
       }
     },
     {
@@ -3062,14 +3053,14 @@ export const REGISTRY = {
         "subdir": "",
         "commit": "12a151b041ab37df85672cb499c9ceb34a2c9f31",
         "toolchain": "leanprover/lean4:v4.36.0",
-        "policy": 4,
+        "policy": 5,
         "digest": "5d008f77f75adc6e31dac17a241674e189d6513ac82fa6e3513be664d615f132",
         "exempt": [],
         "dependencies": [
           "lean-svm"
         ],
         "checkedModules": 68,
-        "checkedAt": "2026-12-15T12:26:19.535Z",
+        "checkedAt": "2026-12-18T04:32:38.896Z",
         "modules": 18,
         "theorems": 261,
         "named": 114,
@@ -3106,11 +3097,7 @@ export const REGISTRY = {
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": null,
-        "reaudit": [
-          "audit policy 4, current 5"
-        ],
-        "assertion": "maintainer"
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222813279"
       },
       "hygiene": {
         "rule": "Every .lean file at the scanned commit is read, build output excluded. A code line is a line that is not blank once comments are removed. It counts as proof when its file is under a Verify/, Proof/ or Proofs/ folder, when its file declares only theorems, lemmas and examples, or when it belongs to a theorem, lemma or example (from that keyword to the next declaration). Every other code line counts as core.",
@@ -3134,6 +3121,12 @@ export const REGISTRY = {
         "hits": [],
         "notProven": [],
         "statedCore": null,
+        "build": {
+          "slowestFile": "not measured",
+          "lakeBuild": "not measured",
+          "ciBuildStepSeconds": 275,
+          "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222813279"
+        },
         "axiomCensus": [
           {
             "axioms": [],
@@ -3160,12 +3153,7 @@ export const REGISTRY = {
             ],
             "theorems": 12
           }
-        ],
-        "build": {
-          "slowestFile": "not measured",
-          "lakeBuild": "not measured",
-          "ciBuildStepSeconds": "not measured"
-        }
+        ]
       }
     },
     {
@@ -3431,15 +3419,15 @@ export const REGISTRY = {
         "subdir": "",
         "commit": "cab3b6b51d72ea991d94398f19fc6fd1665a7b78",
         "toolchain": "leanprover/lean4:v4.36.0",
-        "policy": 4,
-        "digest": "370a9e9b2392f92d8edb3a1d6b9641ebdc8b7b4c0e218f195b9f62ed7afc2443",
+        "policy": 5,
+        "digest": "5a4ec441e7c1894f4ad2bbff7cea2696a574cc8cb05423feec5ac4dc02686d5e",
         "exempt": [],
         "dependencies": [
           "geppetto",
           "lean-svm"
         ],
         "checkedModules": 96,
-        "checkedAt": "2026-12-15T12:37:15.459Z",
+        "checkedAt": "2026-12-18T04:36:00.741Z",
         "modules": 28,
         "theorems": 705,
         "named": 265,
@@ -3476,11 +3464,7 @@ export const REGISTRY = {
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": null,
-        "reaudit": [
-          "audit policy 4, current 5"
-        ],
-        "assertion": "maintainer"
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222828161"
       },
       "hygiene": {
         "rule": "Every .lean file at the scanned commit is read, build output excluded. A code line is a line that is not blank once comments are removed. It counts as proof when its file is under a Verify/, Proof/ or Proofs/ folder, when its file declares only theorems, lemmas and examples, or when it belongs to a theorem, lemma or example (from that keyword to the next declaration). Every other code line counts as core.",
@@ -3610,6 +3594,12 @@ export const REGISTRY = {
         ],
         "notProven": [],
         "statedCore": null,
+        "build": {
+          "slowestFile": "not measured",
+          "lakeBuild": "not measured",
+          "ciBuildStepSeconds": 239,
+          "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222828161"
+        },
         "axiomCensus": [
           {
             "axioms": [],
@@ -3636,12 +3626,7 @@ export const REGISTRY = {
             ],
             "theorems": 50
           }
-        ],
-        "build": {
-          "slowestFile": "not measured",
-          "lakeBuild": "not measured",
-          "ciBuildStepSeconds": "not measured"
-        }
+        ]
       }
     },
     {
@@ -3860,22 +3845,30 @@ export const REGISTRY = {
         "note": "Metadata and lean-toolchain read from the GitHub repository."
       },
       "kernelCheck": {
+        "repo": "0xAttrition/solana-theorem",
+        "ref": "274ee4dab68e83d9b10b7dd87a62cb72f2ee5977",
+        "subdir": "",
         "commit": "274ee4dab68e83d9b10b7dd87a62cb72f2ee5977",
         "toolchain": "leanprover/lean4:v4.36.0",
-        "checkedAt": "2026-12-08T14:59:41.220Z",
+        "policy": 5,
+        "digest": "b697227f3fd3ae0f46e9be7cc14c4cbab425fd6d002dfd1baf90f27de436b6ad",
+        "exempt": [],
+        "dependencies": [
+          "lean-svm"
+        ],
+        "checkedModules": 55,
+        "checkedAt": "2026-12-18T04:29:15.400Z",
         "modules": 2,
         "theorems": 0,
         "named": 0,
+        "census": [],
         "ok": true,
         "axioms": [
           "propext",
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": "https://github.com/kaylum54/lean-directory/actions/runs/48087303980",
-        "reaudit": [
-          "audit policy 1, current 5"
-        ]
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222833960"
       },
       "hygiene": {
         "rule": "Every .lean file at the scanned commit is read, build output excluded. A code line is a line that is not blank once comments are removed. It counts as proof when its file is under a Verify/, Proof/ or Proofs/ folder, when its file declares only theorems, lemmas and examples, or when it belongs to a theorem, lemma or example (from that keyword to the next declaration). Every other code line counts as core.",
@@ -3902,10 +3895,10 @@ export const REGISTRY = {
         "build": {
           "slowestFile": "not measured",
           "lakeBuild": "not measured",
-          "ciBuildStepSeconds": 184,
-          "run": "https://github.com/kaylum54/lean-directory/actions/runs/48087303980"
+          "ciBuildStepSeconds": 258,
+          "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222833960"
         },
-        "axiomCensus": "not measured"
+        "axiomCensus": []
       }
     },
     {
@@ -3949,23 +3942,54 @@ export const REGISTRY = {
         "note": "Metadata and lean-toolchain read from the GitHub repository. The root package builds the hook (Examples/TransferHook.lean); the 1,542 Solanalib proof declarations are in verification/solanalib, a separate Lake project with path dependencies that this listing's build does not cover. Compiled bytes against source are tested, not proven. Fork of aeyakovenko/lean-svm, rebased onto its main at d27a8bf; no third-party audit."
       },
       "kernelCheck": {
+        "repo": "JoeStrangeQ/lean-svm",
+        "ref": "373a4ee6ba5fcc65f5e038338f0d5f02cfc53e9c",
+        "subdir": "",
         "commit": "373a4ee6ba5fcc65f5e038338f0d5f02cfc53e9c",
         "toolchain": "leanprover/lean4:v4.36.0",
-        "checkedAt": "2026-12-08T22:41:56.451Z",
+        "policy": 5,
+        "digest": "59f11e24618e92a5b97b2f719e4b2d04963f34fb5de20f2db3c76c63451238cb",
+        "exempt": [],
+        "dependencies": [],
+        "checkedModules": 71,
+        "checkedAt": "2026-12-18T04:32:11.494Z",
         "modules": 71,
-        "theorems": 9475,
-        "named": 3290,
+        "theorems": 9485,
+        "named": 3300,
+        "census": [
+          {
+            "axioms": [],
+            "theorems": 849
+          },
+          {
+            "axioms": [
+              "Classical.choice",
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 1544
+          },
+          {
+            "axioms": [
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 423
+          },
+          {
+            "axioms": [
+              "propext"
+            ],
+            "theorems": 484
+          }
+        ],
         "ok": true,
         "axioms": [
           "propext",
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": "https://github.com/kaylum54/lean-directory/actions/runs/48178331391",
-        "scope": "These counts are for the fork's root package, which is mostly upstream lean-svm. The transfer-hook proofs in verification/ are a separate Lake project and were not built in this check.",
-        "reaudit": [
-          "audit policy 1, current 5"
-        ]
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222842347"
       },
       "hygiene": {
         "rule": "Every .lean file at the scanned commit is read, build output excluded. A code line is a line that is not blank once comments are removed. It counts as proof when its file is under a Verify/, Proof/ or Proofs/ folder, when its file declares only theorems, lemmas and examples, or when it belongs to a theorem, lemma or example (from that keyword to the next declaration). Every other code line counts as core.",
@@ -4137,10 +4161,36 @@ export const REGISTRY = {
         "build": {
           "slowestFile": "not measured",
           "lakeBuild": "not measured",
-          "ciBuildStepSeconds": 237,
-          "run": "https://github.com/kaylum54/lean-directory/actions/runs/48178331391"
+          "ciBuildStepSeconds": 230,
+          "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222842347"
         },
-        "axiomCensus": "not measured"
+        "axiomCensus": [
+          {
+            "axioms": [],
+            "theorems": 849
+          },
+          {
+            "axioms": [
+              "Classical.choice",
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 1544
+          },
+          {
+            "axioms": [
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 423
+          },
+          {
+            "axioms": [
+              "propext"
+            ],
+            "theorems": 484
+          }
+        ]
       }
     },
     {
@@ -4342,22 +4392,60 @@ export const REGISTRY = {
         "note": "Metadata and lean-toolchain read from the GitHub repository. Proofs are about a hand-written model of quicknode/solana-program-examples finance/token-swap/anchor at 93d6bda, not the compiled program. Account validation is not modelled and every transfer is assumed to move the exact amount. The invariant covers balance changes made by the program's five handlers; a Token-2022 mint whose permanent delegate moves vault tokens can break it. Not affiliated with QuickNode."
       },
       "kernelCheck": {
+        "repo": "augustesirois/token-swap-lean",
+        "ref": "7249bfd344e532e4c4bca34b172120218733837c",
+        "subdir": "",
         "commit": "7249bfd344e532e4c4bca34b172120218733837c",
         "toolchain": "leanprover/lean4:v4.36.0",
-        "checkedAt": "2026-12-09T07:14:40.491Z",
+        "policy": 5,
+        "digest": "68bd5192063cc78a1544a92a0238e5495531c93f402b957f72b377bf9de1b254",
+        "exempt": [],
+        "dependencies": [],
+        "checkedModules": 12,
+        "checkedAt": "2026-12-18T04:13:48.075Z",
         "modules": 12,
         "theorems": 345,
         "named": 109,
+        "census": [
+          {
+            "axioms": [],
+            "theorems": 49
+          },
+          {
+            "axioms": [
+              "Classical.choice",
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 26
+          },
+          {
+            "axioms": [
+              "Quot.sound"
+            ],
+            "theorems": 2
+          },
+          {
+            "axioms": [
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 15
+          },
+          {
+            "axioms": [
+              "propext"
+            ],
+            "theorems": 17
+          }
+        ],
         "ok": true,
         "axioms": [
           "propext",
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": "https://github.com/kaylum54/lean-directory/actions/runs/48250199407",
-        "reaudit": [
-          "audit policy 1, current 5"
-        ]
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222849895"
       },
       "hygiene": {
         "rule": "Every .lean file at the scanned commit is read, build output excluded. A code line is a line that is not blank once comments are removed. It counts as proof when its file is under a Verify/, Proof/ or Proofs/ folder, when its file declares only theorems, lemmas and examples, or when it belongs to a theorem, lemma or example (from that keyword to the next declaration). Every other code line counts as core.",
@@ -4384,10 +4472,42 @@ export const REGISTRY = {
         "build": {
           "slowestFile": "not measured",
           "lakeBuild": "not measured",
-          "ciBuildStepSeconds": 29,
-          "run": "https://github.com/kaylum54/lean-directory/actions/runs/48250199407"
+          "ciBuildStepSeconds": 23,
+          "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222849895"
         },
-        "axiomCensus": "not measured"
+        "axiomCensus": [
+          {
+            "axioms": [],
+            "theorems": 49
+          },
+          {
+            "axioms": [
+              "Classical.choice",
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 26
+          },
+          {
+            "axioms": [
+              "Quot.sound"
+            ],
+            "theorems": 2
+          },
+          {
+            "axioms": [
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 15
+          },
+          {
+            "axioms": [
+              "propext"
+            ],
+            "theorems": 17
+          }
+        ]
       }
     },
     {
@@ -4437,27 +4557,51 @@ export const REGISTRY = {
         "subdir": "lean",
         "commit": "4e44fb2329654a3661d363543300993484d6efaf",
         "toolchain": "leanprover/lean4:v4.36.0",
-        "policy": 2,
+        "policy": 5,
         "digest": "532d98d0adf0ad263a41694ceb0476fc06d9feecc6f2c2cbed2cfaf4798c50ac",
         "exempt": [],
         "dependencies": [
           "lean-svm"
         ],
         "checkedModules": 88,
-        "checkedAt": "2026-12-10T01:47:41.531Z",
+        "checkedAt": "2026-12-18T04:38:49.847Z",
         "modules": 34,
         "theorems": 1129,
         "named": 423,
+        "census": [
+          {
+            "axioms": [],
+            "theorems": 116
+          },
+          {
+            "axioms": [
+              "Classical.choice",
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 175
+          },
+          {
+            "axioms": [
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 56
+          },
+          {
+            "axioms": [
+              "propext"
+            ],
+            "theorems": 76
+          }
+        ],
         "ok": true,
         "axioms": [
           "propext",
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": "https://github.com/kaylum54/lean-directory/actions/runs/48447701554",
-        "reaudit": [
-          "audit policy 2, current 5"
-        ]
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222856107"
       },
       "hygiene": {
         "rule": "Every .lean file at the scanned commit is read, build output excluded. A code line is a line that is not blank once comments are removed. It counts as proof when its file is under a Verify/, Proof/ or Proofs/ folder, when its file declares only theorems, lemmas and examples, or when it belongs to a theorem, lemma or example (from that keyword to the next declaration). Every other code line counts as core.",
@@ -4610,10 +4754,36 @@ export const REGISTRY = {
         "build": {
           "slowestFile": "not measured",
           "lakeBuild": "not measured",
-          "ciBuildStepSeconds": 303,
-          "run": "https://github.com/kaylum54/lean-directory/actions/runs/48447701554"
+          "ciBuildStepSeconds": 278,
+          "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222856107"
         },
-        "axiomCensus": "not measured"
+        "axiomCensus": [
+          {
+            "axioms": [],
+            "theorems": 116
+          },
+          {
+            "axioms": [
+              "Classical.choice",
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 175
+          },
+          {
+            "axioms": [
+              "Quot.sound",
+              "propext"
+            ],
+            "theorems": 56
+          },
+          {
+            "axioms": [
+              "propext"
+            ],
+            "theorems": 76
+          }
+        ]
       }
     },
     {
@@ -4663,7 +4833,7 @@ export const REGISTRY = {
         "subdir": "",
         "commit": "e5773aa6c3dff3dd58a8884080b4fb8fecef443c",
         "toolchain": "leanprover/lean4:v4.36.0",
-        "policy": 4,
+        "policy": 5,
         "digest": "bf372e69ca4241cbccaae2c440ddc838f82af6d45394432207f3cafad52a570d",
         "exempt": [],
         "dependencies": [
@@ -4671,7 +4841,7 @@ export const REGISTRY = {
           "lean-svm"
         ],
         "checkedModules": 58,
-        "checkedAt": "2026-12-13T09:57:12.847Z",
+        "checkedAt": "2026-12-18T04:31:39.771Z",
         "modules": 27,
         "theorems": 656,
         "named": 207,
@@ -4708,10 +4878,7 @@ export const REGISTRY = {
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": "https://github.com/kaylum54/lean-directory/actions/runs/49093701076",
-        "reaudit": [
-          "audit policy 4, current 5"
-        ]
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222865244"
       },
       "hygiene": {
         "rule": "Every .lean file at the scanned commit is read, build output excluded. A code line is a line that is not blank once comments are removed. It counts as proof when its file is under a Verify/, Proof/ or Proofs/ folder, when its file declares only theorems, lemmas and examples, or when it belongs to a theorem, lemma or example (from that keyword to the next declaration). Every other code line counts as core.",
@@ -4896,8 +5063,8 @@ export const REGISTRY = {
         "build": {
           "slowestFile": "not measured",
           "lakeBuild": "not measured",
-          "ciBuildStepSeconds": 151,
-          "run": "https://github.com/kaylum54/lean-directory/actions/runs/49093701076"
+          "ciBuildStepSeconds": 162,
+          "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222865244"
         },
         "axiomCensus": [
           {
@@ -4975,12 +5142,12 @@ export const REGISTRY = {
         "subdir": "formal",
         "commit": "f85bde9c6d957c9f48fc6d811030455fe409bdfc",
         "toolchain": "leanprover/lean4:v4.36.0",
-        "policy": 4,
+        "policy": 5,
         "digest": "dae0f64b6f2a1df4f0638c89ba6632a31e1f892a6de92eef1da462249a7fc6a6",
         "exempt": [],
         "dependencies": [],
         "checkedModules": 8,
-        "checkedAt": "2026-12-14T02:56:54.559Z",
+        "checkedAt": "2026-12-18T04:13:19.707Z",
         "modules": 8,
         "theorems": 392,
         "named": 157,
@@ -5017,10 +5184,7 @@ export const REGISTRY = {
           "Quot.sound",
           "Classical.choice"
         ],
-        "run": "https://github.com/kaylum54/lean-directory/actions/runs/49201765358",
-        "reaudit": [
-          "audit policy 4, current 5"
-        ]
+        "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222873231"
       },
       "hygiene": {
         "rule": "Every .lean file at the scanned commit is read, build output excluded. A code line is a line that is not blank once comments are removed. It counts as proof when its file is under a Verify/, Proof/ or Proofs/ folder, when its file declares only theorems, lemmas and examples, or when it belongs to a theorem, lemma or example (from that keyword to the next declaration). Every other code line counts as core.",
@@ -5173,8 +5337,8 @@ export const REGISTRY = {
         "build": {
           "slowestFile": "not measured",
           "lakeBuild": "not measured",
-          "ciBuildStepSeconds": 24,
-          "run": "https://github.com/kaylum54/lean-directory/actions/runs/49201765358"
+          "ciBuildStepSeconds": 19,
+          "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222873231"
         },
         "axiomCensus": [
           {

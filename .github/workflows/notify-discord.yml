@@ -1,0 +1,46 @@
+name: Notify Discord
+run-name: Discord alert for ${{ github.event_name }} ${{ github.event.pull_request.number || github.event.issue.number }}
+
+# Posts one Discord message per new pull request (bounty proof, tool listing or other) and per new tool suggestion
+# issue. Nothing from the pull request is checked out or run: it reads the event payload and the changed file names.
+# Titles and logins are untrusted, so they go into the JSON through jq and Discord is told to ping no one.
+# Needs the repository secret DISCORD_PR_WEBHOOK (a Discord channel webhook URL); without it the job does nothing.
+
+on:
+  pull_request_target:
+    types: [opened, reopened]
+  issues:
+    types: [opened]
+
+permissions: {}
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    steps:
+      - name: Post to Discord
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_PR_WEBHOOK }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+          TITLE: ${{ github.event.pull_request.title || github.event.issue.title }}
+          LOGIN: ${{ github.event.pull_request.user.login || github.event.issue.user.login }}
+          URL: ${{ github.event.pull_request.html_url || github.event.issue.html_url }}
+        run: |
+          [ -n "$WEBHOOK" ] || { echo "DISCORD_PR_WEBHOOK is not set"; exit 0; }
+          if [ "$EVENT" = issues ]; then
+            case "$TITLE" in Suggest:*) KIND="Tool suggestion" ;; *) KIND="New issue" ;; esac
+          else
+            FILES=$(gh api "repos/$REPO/pulls/$NUMBER/files" --paginate --jq '.[].filename')
+            if echo "$FILES" | grep -q '^bounties/'; then KIND="Bounty proof"
+            elif echo "$FILES" | grep -qE '^registry/(ecosystem\.json|programs/)'; then KIND="Tool listing"
+            else KIND="Pull request"; fi
+          fi
+          jq -n --arg k "$KIND" --arg n "$NUMBER" --arg t "${TITLE:0:200}" --arg l "$LOGIN" --arg u "$URL" \
+            '{allowed_mentions: {parse: []}, embeds: [{title: ($k + " #" + $n), description: $t, url: $u, footer: {text: ("by " + $l)}}]}' \
+            | curl -fsS -H 'Content-Type: application/json' -d @- "$WEBHOOK"

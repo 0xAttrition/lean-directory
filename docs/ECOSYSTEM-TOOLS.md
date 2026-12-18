@@ -1,6 +1,6 @@
 # Lean Directory Tool Catalog (Core + Ecosystem)
 
-This page describes the Core libraries and a snapshot of the first 12 ecosystem listings (3 Dec 2026). The live list is `GET https://lean.directory/v1/tools?tier=ecosystem` (36 entries on 15 Dec 2026). To add a tool, see [registry/CONTRIBUTING-TOOL.md](../registry/CONTRIBUTING-TOOL.md).
+This page describes the Core libraries and a snapshot of the first 12 ecosystem listings (3 Dec 2026). The live list is `GET https://lean.directory/v1/tools?tier=ecosystem` (37 entries on 17 Dec 2026). To add a tool, see [registry/CONTRIBUTING-TOOL.md](../registry/CONTRIBUTING-TOOL.md).
 
 Every tool below is served by `GET /v1/tools`. **Core** packages live in this repo and are built and axiom-checked with `#print axioms` each time `npm run build:registry` runs. **Ecosystem** entries are external GitHub projects listed in `registry/ecosystem.json`. They are indexed, not audited here.
 

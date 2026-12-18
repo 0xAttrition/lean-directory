@@ -4,7 +4,7 @@
 import FUND from '../../../registry/fund.json' with { type: 'json' };
 import SPENDS from '../../../registry/fund-spends.json' with { type: 'json' };
 import { FUND_POLICY } from '../../../registry/fund-policy.mjs';
-import { BOUNTIES, BETA, TIER, RULES, CLI_PROBE, sol, reward, findBounty, published, bountyFacts, bountyBrief, bountiesIndexMd, bountyNotFoundMd } from '../../../registry/bounties.mjs';
+import { BOUNTIES, BETA, BETA_PERIOD, TIER, RULES, CLI_PROBE, sol, reward, findBounty, published, bountyFacts, bountyBrief, bountiesIndexMd, bountyNotFoundMd, trustsCompiler } from '../../../registry/bounties.mjs';
 import { MIN_ACCOUNT_DAYS, LEAN_LEVELS, BETA_CLOSED, BETA_CLOSED_MSG } from './beta-apply.mjs';
 import { esc, HTML_HEADERS, ARROW, MARK, CA_BAR, NAV_EXT } from './tool-page.mjs';
 import { isSelfTest } from '../../../packages/x402-payout/src/order.mjs';
@@ -234,7 +234,7 @@ const openRow = (b) => `<li id="${esc(b.id)}"><a class="row bt-row" href="/bount
           esc(reward(b)),
           b.status === 'claimed' && 'A proof is in review',
           b.prs?.length && plural(b.prs.length, 'pull request in progress', 'pull requests in progress'),
-          BETA && 'Beta batch',
+          BETA_PERIOD && 'Beta batch',
         ].filter(Boolean).join('<span aria-hidden="true"> · </span><span class="sr">, </span>')}</span>
       </a></li>`;
 const nextRow = (b) => `<li class="bt-item" id="${esc(b.id)}"><span class="bt-t">${esc(b.title)}</span><span class="bt-m">${link(`/tools/${b.listing}`, b.listing)}${b.tier ? ` · ${tier(b)}` : ''}</span></li>`;
@@ -373,12 +373,13 @@ export async function renderBountyPage(id, data = BOUNTIES) {
     ['Toolchain', b.toolchain ? `<code>${esc(b.toolchain)}</code>` : 'See lean-toolchain in the package folder'],
     ['CI build', b.ci_build_seconds != null ? `${esc(b.ci_build_seconds)} seconds on a GitHub-hosted runner` : 'Not measured yet'],
     ['Heavy dependencies', b.heavy_dependencies ? esc(b.heavy_dependencies.join(', ') || 'None') : 'Not recorded yet'],
+    ...(b.trusted_native_modules?.length ? [['Trusted compiler', esc(trustsCompiler(b).replaceAll('`', ''))]] : []),
     ['Tier', esc(TIER[b.tier] ?? 'Not set')],
     ['Reward', `${esc(reward(b))}${b.reward_buy_tx ? `, held by the fund since ${tx(b.reward_buy_tx)}` : ''}. The fund buys the same amount again when the bounty opens and burns it after the payout.`],
     ['Listing', link(`/tools/${b.listing}`, b.listing)],
     ['Theorem', `<code>${esc(f.theorem ?? '')}</code>`],
     ...(b.prs?.length ? [['Pull requests in progress', b.prs.map((u, i) => link(u, `Pull request ${i + 1}`)).join(', ')]] : []),
-    ...(isOpen(b) && BETA ? [['Batch', 'Beta batch: worked first by the approved beta cohort']] : []),
+    ...(isOpen(b) && BETA_PERIOD ? [['Batch', 'Beta batch: worked first by the approved beta cohort']] : []),
   ];
   const paidRows = [
     b.claimed_by && ['Solver', esc(b.claimed_by)],

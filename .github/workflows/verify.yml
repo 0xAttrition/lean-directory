@@ -66,6 +66,11 @@ jobs:
       - name: Check core library pins serve the receipted files
         run: npm run check:pins
 
+      # The payout rail's tests import @solana/kit; the package keeps its own lockfile outside the workspace install.
+      - name: Install the payout package from its lockfile
+        run: npm ci --workspaces=false
+        working-directory: packages/x402-payout
+
       - name: Verify Lean 4 builds (0 sorrys) and Node test suites
         env:
           LD_AUDIT_LIVE: "1"

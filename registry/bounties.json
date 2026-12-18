@@ -25,7 +25,7 @@
       "reward_ldr": null,
       "reward_buy_tx": null,
       "burn_tx": null,
-      "ci_build_seconds": 29,
+      "ci_build_seconds": 23,
       "heavy_dependencies": [],
       "hints": [
         {
@@ -77,7 +77,7 @@
       "reward_ldr": null,
       "reward_buy_tx": null,
       "burn_tx": null,
-      "ci_build_seconds": 303,
+      "ci_build_seconds": 278,
       "heavy_dependencies": [
         "lean-svm"
       ],
@@ -390,41 +390,127 @@
       "repo": "https://github.com/Foundra-Labs/spend_quota",
       "commit": "c71ec1b902d789930ebfd41221297d105c2e3f6b",
       "title": "A successful reserve was signed by the quota's stored authority",
-      "statement": null,
-      "why": null,
+      "statement": "import FoundraSpendQuota\n\nopen LeanSVM LeanSVM.Verify in\ntheorem Foundra.SpendQuota.entrypoint_reserve_signed_by_stored_authority (input authority : Ptr)\n    (state result : SvmState)\n    (second : AccountView.nextCursor (Input.firstAccount input) state = .ok authority state)\n    (initialized : state.readU64 (AccountView.dataPtr (Input.firstAccount input)) = 1)\n    (accepted : SolanaM.runEntry (entrypoint input) state = (0, result)) :\n    state.readU8 (authority + ABI.accIsSignerOffset) ≠ 0 ∧\n      readPubkey state (AccountView.dataPtr (Input.firstAccount input) + authorityOffset) =\n        readPubkey state (AccountView.keyPtr authority) := by\n  sorry\n",
+      "why": "The README says the program records \"reservations made by its signing authority\" and that \"the entrypoint checks the authority signature before dispatch\", but every reservation theorem is stated for reserveQuota alone, which never reads a signer flag, and none is stated for entrypoint. This closes the gap at the program's real entry: on an initialized quota (version 1, so initializeQuota cannot be the instruction that succeeded), a successful run of the whole entrypoint means the second account signed and its key equals the 32-byte authority stored at offset 8 of the quota data, both read in the state before the instruction.",
       "tier": "S",
-      "reward_sol": null,
-      "status": "upcoming",
-      "opened": null,
+      "reward_sol": 0.8,
+      "status": "open",
+      "opened": "2026-12-18",
       "claimed_by": null,
       "pr": null,
       "receipt": null,
       "paid_tx": null,
       "buy_txs": [],
-      "reward_ldr": null,
-      "reward_buy_tx": null,
-      "burn_tx": null
+      "reward_ldr": "794274.071475",
+      "reward_buy_tx": "45fYbmqZ8vu3F4phFGxEUyyM6w9haKqC7PPpCbxQ2vFPZsVoa1eFa4wS26kBo8TQmfxteVUt5E7aGMhqD94oLMj4",
+      "burn_tx": null,
+      "package_dir": ".",
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "rail": "x402",
+      "hints": [
+        {
+          "file": "FoundraSpendQuota.lean",
+          "line": 96,
+          "name": "entrypoint",
+          "note": "account count, parse2, signer and owner checks, then dispatch on the first u64 of instruction data"
+        },
+        {
+          "file": "FoundraSpendQuota.lean",
+          "line": 83,
+          "name": "reserveQuota",
+          "note": "version must be 1, then requireKeyEq against the stored authority"
+        },
+        {
+          "file": "FoundraSpendQuota.lean",
+          "line": 70,
+          "name": "initializeQuota",
+          "note": "requires version 0, so it fails on an initialized quota"
+        },
+        {
+          "file": "FoundraSpendQuota.lean",
+          "line": 115,
+          "name": "reserveQuotaStep",
+          "note": "private: the unfolding pattern for reserveQuota to copy into the proof"
+        },
+        {
+          "file": ".lake/packages/lean-svm/LeanSVM/Input.lean",
+          "line": 198,
+          "name": "Input.parse2",
+          "note": "acc1 is AccountView.nextCursor of the first account; all reads, no writes"
+        },
+        {
+          "file": ".lake/packages/lean-svm/LeanSVM/Input.lean",
+          "line": 111,
+          "name": "pubkeyEq",
+          "note": "four u64 compares; lean-svm's pubkeyEq_ok_iff links it to readPubkey"
+        }
+      ],
+      "heavy_dependencies": [],
+      "ci_build_seconds": null
     },
     {
       "id": "b-013",
       "listing": "foundra-spend-quota",
       "repo": "https://github.com/Foundra-Labs/spend_quota",
       "commit": "c71ec1b902d789930ebfd41221297d105c2e3f6b",
-      "title": "A successful instruction writes only the quota account's 72 data bytes",
-      "statement": null,
-      "why": null,
+      "title": "A successful instruction changes no memory byte outside the quota's 72 data bytes",
+      "statement": "import FoundraSpendQuota\n\nopen LeanSVM LeanSVM.Verify in\ntheorem Foundra.SpendQuota.entrypoint_writes_only_quota_data (input : Ptr) (state result : SvmState)\n    (fits : (AccountView.dataPtr (Input.firstAccount input)).toNat + 72 ≤ 2 ^ 64)\n    (accepted : SolanaM.runEntry (entrypoint input) state = (0, result))\n    (addr : UInt64)\n    (outside : addr.toNat < (AccountView.dataPtr (Input.firstAccount input)).toNat ∨\n      (AccountView.dataPtr (Input.firstAccount input)).toNat + 72 ≤ addr.toNat) :\n    result.readU8 addr = state.readU8 addr := by\n  sorry\n",
+      "why": "The README says the program \"holds no funds and has no payment instruction\" and that it is passed \"a writable, 72-byte quota account\". The repo proves which quota fields change, but only field by field through readU64 at the six offsets; no theorem bounds what a successful instruction writes. This states the frame for the whole entrypoint, both instructions: every byte of VM memory outside the quota's 72 data bytes is unchanged, so the authority account, every lamport balance, owner and header field and the instruction data are untouched.",
       "tier": "S",
-      "reward_sol": null,
-      "status": "upcoming",
-      "opened": null,
+      "reward_sol": 0.8,
+      "status": "open",
+      "opened": "2026-12-18",
       "claimed_by": null,
       "pr": null,
       "receipt": null,
       "paid_tx": null,
       "buy_txs": [],
-      "reward_ldr": null,
-      "reward_buy_tx": null,
-      "burn_tx": null
+      "reward_ldr": "790366.782808",
+      "reward_buy_tx": "eWG1ZNSnPiec39eya1iRu4ZhYKPVaXuy5GR3GeJXpZRsDdKmpwMMyVWwCgRYgbVDcg1Q56FLmKeVqCQthaqzEYb",
+      "burn_tx": null,
+      "package_dir": ".",
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "rail": "x402",
+      "hints": [
+        {
+          "file": "FoundraSpendQuota.lean",
+          "line": 96,
+          "name": "entrypoint",
+          "note": "the only writes are in initializeQuota and reserveQuota"
+        },
+        {
+          "file": "FoundraSpendQuota.lean",
+          "line": 70,
+          "name": "initializeQuota",
+          "note": "pubkeyCopy into offset 8, then five writeDataU64 at offsets 40, 48, 56, 64, 0"
+        },
+        {
+          "file": "FoundraSpendQuota.lean",
+          "line": 83,
+          "name": "reserveQuota",
+          "note": "two writeDataU64, at offsets 56 and 64"
+        },
+        {
+          "file": ".lake/packages/lean-svm/LeanSVM/Runtime.lean",
+          "line": 748,
+          "name": "SvmState.writeU64",
+          "note": "two writeU32 at addr and addr + 4, down to byte writes"
+        },
+        {
+          "file": ".lake/packages/lean-svm/LeanSVM/Input.lean",
+          "line": 126,
+          "name": "pubkeyCopy",
+          "note": "four rawStoreU64 at dst, dst + 8, dst + 16, dst + 24"
+        },
+        {
+          "file": ".lake/packages/lean-svm/LeanSVM/Verify/HandlerFootprint.lean",
+          "line": 115,
+          "name": "readI64_eq_of_mem_eq_outside",
+          "note": "lean-svm's frame style for memory outside a write set"
+        }
+      ],
+      "heavy_dependencies": [],
+      "ci_build_seconds": null
     },
     {
       "id": "b-014",
@@ -514,22 +600,65 @@
       "id": "b-018",
       "listing": "lean-multisig",
       "repo": "https://github.com/lean4kim/lean-multisig",
-      "commit": "f3c2c341ea7fbb0d828462ddba584b7a213ebbba",
-      "title": "An approved proposal holds threshold distinct approvals from voting members",
-      "statement": null,
-      "why": null,
+      "commit": "cab3b6b51d72ea991d94398f19fc6fd1665a7b78",
+      "title": "Multisig: an approved proposal holds threshold distinct approvals from voters",
+      "statement": "import LeanMultisig.Model.Proofs\n\nopen LeanMultisig.Model in\ntheorem LeanMultisig.Model.approvedRun_threshold_distinct_voters\n    (ms : Multisig) (multisigKey creator : Pubkey) (txIndex : Nat) (created : Int)\n    (p0 p : Proposal) (votes : List (Bool × Pubkey × Int)) (ts : Int)\n    (hcreate : proposalCreate ms multisigKey creator txIndex false created = .ok p0)\n    (hrun : votes.foldlM (fun (q : Proposal) (v : Bool × Pubkey × Int) =>\n        if v.1 then proposalApprove ms q v.2.1 v.2.2 else proposalReject ms q v.2.1 v.2.2)\n        p0 = .ok p)\n    (happ : p.status = .approved ts) :\n    p.approved.Nodup ∧ (∀ k ∈ p.approved, ms.memberHasPermission k .vote = true) ∧\n      ms.threshold ≤ p.approved.length := by\n  sorry\n",
+      "why": "The README says the 42 model theorems cover \"quorum disjointness, permission gating\". Each is about one step: proposalApprove_approved_implies_threshold shows the approving call leaves approved.length ≥ threshold, and proposalApprove_preserves_disjoint_and_nodup needs Nodup as a hypothesis. No theorem follows a proposal from proposalCreate through any sequence of approve and reject votes. This states the end-to-end quorum property Squads v4 relies on: whenever a run of votes leaves the proposal Approved, its approval list has no duplicate keys, every key on it is a member holding the vote permission, and there are at least threshold of them, so one voter can never be counted twice and a non-voter never counts.",
       "tier": "S",
-      "reward_sol": null,
-      "status": "upcoming",
-      "opened": null,
+      "reward_sol": 0.8,
+      "status": "open",
+      "opened": "2026-12-18",
       "claimed_by": null,
       "pr": null,
       "receipt": null,
       "paid_tx": null,
       "buy_txs": [],
-      "reward_ldr": null,
-      "reward_buy_tx": null,
-      "burn_tx": null
+      "reward_ldr": "788623.228821",
+      "reward_buy_tx": "5oVqBDZ2WuUS9ugEC2kq9G14LjP5s7JkDYirTVDT7bkJoKLmwC8XhU3Ke3Evi5vfKeu4QM3oQBnWrRsx6cGx8XtM",
+      "burn_tx": null,
+      "package_dir": ".",
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "rail": "x402",
+      "hints": [
+        {
+          "file": "LeanMultisig/Model/StateMachine.lean",
+          "line": 33,
+          "name": "proposalCreate",
+          "note": "draft = false starts Active with empty approved, rejected and cancelled lists"
+        },
+        {
+          "file": "LeanMultisig/Model/StateMachine.lean",
+          "line": 75,
+          "name": "proposalApprove",
+          "note": "vote-permission gate, contains check, then insertKeySorted; sets Approved at threshold"
+        },
+        {
+          "file": "LeanMultisig/Model/StateMachine.lean",
+          "line": 103,
+          "name": "proposalReject",
+          "note": "removes the voter from approved; never sets Approved; only runs on an Active proposal"
+        },
+        {
+          "file": "LeanMultisig/Model/Proofs.lean",
+          "line": 158,
+          "name": "proposalApprove_preserves_disjoint_and_nodup",
+          "note": "the one-step Nodup lemma; its reject twin follows at line 191"
+        },
+        {
+          "file": "LeanMultisig/Model/Proofs.lean",
+          "line": 309,
+          "name": "proposalApprove_approved_implies_threshold",
+          "note": "the one-step threshold lemma"
+        },
+        {
+          "file": "LeanMultisig/Model/Proofs.lean",
+          "line": 252,
+          "name": "proposalApprove_requires_vote",
+          "note": "the permission gate as a lemma"
+        }
+      ],
+      "heavy_dependencies": [],
+      "ci_build_seconds": 239
     },
     {
       "id": "b-019",
@@ -537,20 +666,57 @@
       "repo": "https://github.com/smol-hu/stake-bunker",
       "commit": "4e44fb2329654a3661d363543300993484d6efaf",
       "title": "Action.decode accepts only exact encoded lengths and 0 or 1 option flags",
-      "statement": null,
-      "why": null,
+      "statement": "import LeanBunker.Action\n\nopen LeanSVM in\ntheorem LeanBunker.Action.decode_ok_exact_layout (p len : UInt64) (s s' : SvmState)\n    (a : LeanBunker.ActionView) (h : LeanBunker.Action.decode p len s = .ok a s') :\n    (a.tag = 0 ∧ len = 73) ∨ (a.tag = 1 ∧ len = 65) ∨\n    (a.tag = 2 ∧\n      s.readU8 (p + 33) = (if a.hasUnixTs then 1 else 0) ∧\n      s.readU8 (p + 34 + (if a.hasUnixTs then 8 else 0)) = (if a.hasEpoch then 1 else 0) ∧\n      s.readU8 (p + 35 + (if a.hasUnixTs then 8 else 0) + (if a.hasEpoch then 8 else 0)) =\n        (if a.hasCustodian then 1 else 0) ∧\n      len = 36 + (if a.hasUnixTs then 8 else 0) + (if a.hasEpoch then 8 else 0) +\n        (if a.hasCustodian then 32 else 0)) ∨\n    (a.tag = 3 ∧ len = 899) ∨ (a.tag = 4 ∧ len = 2) := by\n  sorry\n",
+      "why": "SPEC.md I14 says Execute accepts \"exactly the action byte strings core::Action::encode produces\", rejecting a wrong length, an Option flag not 0/1 or trailing bytes; its evidence is Rust tests only. docs/LEAN.md section 3 lists that the handlers implement the model as not proved, and the only Lean theorem about the on-chain decoder is decode_pureM (it does not write memory). This states the length and flag half of I14 for the Lean program's own Action.decode, which reads the action bytes in place: whenever it succeeds, the tag is one of the five, the length is exactly that variant's encoded length, and for SetLockup each Option flag byte, at the offset the earlier flags imply, is 1 when the field is present and 0 when absent, with no trailing bytes.",
       "tier": "S",
-      "reward_sol": null,
-      "status": "upcoming",
-      "opened": null,
+      "reward_sol": 0.8,
+      "status": "open",
+      "opened": "2026-12-18",
       "claimed_by": null,
       "pr": null,
       "receipt": null,
       "paid_tx": null,
       "buy_txs": [],
-      "reward_ldr": null,
-      "reward_buy_tx": null,
-      "burn_tx": null
+      "reward_ldr": "784744.874127",
+      "reward_buy_tx": "25nxi6JD2GaayApmZaCaUe91jU87qsNgoNvuM6e9X9RodLfmevvBXxJG2QLqyNSMdgAaoGkjUXzGLnDrbAEd5x1D",
+      "burn_tx": null,
+      "package_dir": "lean",
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "rail": "x402",
+      "hints": [
+        {
+          "file": "lean/LeanBunker/Action.lean",
+          "line": 78,
+          "name": "LeanBunker.Action.decode",
+          "note": "one branch per tag; the fixed-length variants check len == ..._LEN"
+        },
+        {
+          "file": "lean/LeanBunker/Action.lean",
+          "line": 67,
+          "name": "LeanBunker.Action.takeOpt",
+          "note": "returns (present, value offset, next offset); fails unless the flag is 0 or 1 and the value fits"
+        },
+        {
+          "file": "lean/LeanBunker/Action.lean",
+          "line": 59,
+          "name": "WITHDRAW_LEN",
+          "note": "73, 65, 2 + RAW_PUBKEY_LEN (897, Handlers/Setup.lean:24) and 2"
+        },
+        {
+          "file": "lean/LeanBunker/Proofs/Frames.lean",
+          "line": 198,
+          "name": "decode_pureM",
+          "note": "the existing decode lemma; the state is unchanged on success"
+        },
+        {
+          "file": "LeanSVM/Runtime.lean (lean-svm d27a8bf, the pinned dependency)",
+          "line": 3256,
+          "name": "LeanSVM.loadU8",
+          "note": "rawLoadU8 (ptr + off), which is .ok (s.readU8 (ptr + off)) s; loads never fail"
+        }
+      ],
+      "heavy_dependencies": [],
+      "ci_build_seconds": 278
     },
     {
       "id": "b-020",
@@ -598,22 +764,59 @@
       "id": "b-022",
       "listing": "geppetto",
       "repo": "https://github.com/lean4kim/geppetto",
-      "commit": "41d90fec54d28ec3459ac7b71daa7643e7d48082",
-      "title": "close drains every lamport to the recipient and hands the account to System",
-      "statement": null,
-      "why": null,
+      "commit": "12a151b041ab37df85672cb499c9ceb34a2c9f31",
+      "title": "Geppetto close moves all lamports to recipient and assigns the account to System",
+      "statement": "import Geppetto\n\nopen LeanSVM in\ntheorem Geppetto.Verify.close_exact (target recipient : AccountView) (s s' : SvmState)\n    (htgt : target ≤ 0xFFFFFFFFFFFFFF00)\n    (hrec : recipient + ABI.accLamportsOffset ≤ 0xFFFFFFFFFFFFFFF7)\n    (hdisj : recipient + ABI.accLamportsOffset + 8 ≤ target + ABI.accOwnerOffset ∨\n      target + ABI.accDataOffset + 8 ≤ recipient + ABI.accLamportsOffset)\n    (h : Geppetto.AccountView.close target recipient s = .ok () s') :\n    s'.readU64 (target + ABI.accLamportsOffset) = 0 ∧\n    s'.readU64 (recipient + ABI.accLamportsOffset) =\n      s.readU64 (recipient + ABI.accLamportsOffset) + s.readU64 (target + ABI.accLamportsOffset) ∧\n    s'.readU64 (target + ABI.accDataLenOffset) = 0 ∧\n    ∀ k : UInt64, k < 32 → s'.mem (target + ABI.accOwnerOffset + k) = 0 := by\n  sorry\n",
+      "why": "The docstring of Geppetto.AccountView.close says it closes by \"Draining all lamports from target to recipient\", setting data_len := 0 and \"Re-assigning target.owner to the System Program (32 zero bytes)\". Geppetto/Verify.lean proves only the preconditions (close_requires_writable_and_no_overflow: both writable, no overflow); no theorem says what close writes. This states the effect on success: target holds 0 lamports, the recipient gains exactly target's old balance, target's data length is 0 and all 32 owner bytes are zero. The recipient's lamport word must lie outside target's owner..data[0..8] range, which close overwrites.",
       "tier": "S",
-      "reward_sol": null,
-      "status": "upcoming",
-      "opened": null,
+      "reward_sol": 0.8,
+      "status": "open",
+      "opened": "2026-12-18",
       "claimed_by": null,
       "pr": null,
       "receipt": null,
       "paid_tx": null,
       "buy_txs": [],
-      "reward_ldr": null,
-      "reward_buy_tx": null,
-      "burn_tx": null
+      "reward_ldr": "778198.170089",
+      "reward_buy_tx": "YKjFD3cqrENB6TnrYvBs43s6NvuZ1paqqxmiGCDQUjEUcQFswRLZEMcti4AJw7Np99LyfpiiapTqet5to7rzWdD",
+      "burn_tx": null,
+      "package_dir": ".",
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "rail": "x402",
+      "hints": [
+        {
+          "file": "Geppetto/AccountView.lean",
+          "line": 117,
+          "name": "Geppetto.AccountView.close",
+          "note": "eight stores after the checks: two lamport words, the optional discriminator, data_len, four owner words"
+        },
+        {
+          "file": "Geppetto/Verify.lean",
+          "line": 224,
+          "name": "Geppetto.Verify.close_requires_writable_and_no_overflow",
+          "note": "the proved precondition half; reuse its case split"
+        },
+        {
+          "file": ".lake/packages/lean-svm/LeanSVM/Types.lean",
+          "line": 50,
+          "name": "LeanSVM.ABI.accOwnerOffset",
+          "note": "offsets 40 owner, 72 lamports, 80 data_len, 88 data"
+        },
+        {
+          "file": ".lake/packages/lean-svm/LeanSVM/Runtime.lean",
+          "line": 927,
+          "name": "LeanSVM.SvmState.readU64_writeU64_disjoint",
+          "note": "read-over-write for disjoint words"
+        },
+        {
+          "file": ".lake/packages/lean-svm/LeanSVM/CPI.lean",
+          "line": 451,
+          "name": "LeanSVM.CPI.mem_writeU64_zero_inside",
+          "note": "bytes of a zero write read back as 0"
+        }
+      ],
+      "heavy_dependencies": [],
+      "ci_build_seconds": 275
     },
     {
       "id": "b-023",
@@ -642,41 +845,121 @@
       "repo": "https://github.com/QEDGen/qedsvm",
       "commit": "898859599c83c436365c10ae1b0802ede014ca5b",
       "title": "A load after a store to the same writable address returns the stored value",
-      "statement": null,
-      "why": null,
+      "statement": "import SVM.SBPF.Execute\n\nopen SVM.SBPF SVM.SBPF.Memory in\ntheorem SVM.SBPF.step_ldx_after_stx_same_addr (s : State) (w : Width)\n    (dst src dst' src' : Reg) (off off' : Int)\n    (notFp : dst' ≠ .r10)\n    (writable : s.regions.containsWritable (effectiveAddr (s.regs.get dst) off) w.bytes = true)\n    (sameAddr : effectiveAddr (s.regs.get src') off' = effectiveAddr (s.regs.get dst) off) :\n    (step (.ldx w dst' src' off') (step (.stx w dst off src) s)).regs.get dst' =\n      s.regs.get src % 2 ^ (w.bytes * 8) := by\n  sorry\n",
+      "why": "Memory.lean's \"Memory coherence theorems\" give same-address round trips on raw memory for U8, U32 and U64 only (no U16), and the region table note says \"total Mem is preserved, so the coherence theorems above stay sound\", but no theorem lifts coherence to the interpreter. This states it for step itself at every width: an stx that passes the writable-region check, followed by an ldx of the same width from the same effective address (computed through possibly different base registers and offsets), puts the stored value, truncated to the width, in the destination register. r10 is excluded because RegFile.set ignores writes to the frame pointer.",
       "tier": "S",
-      "reward_sol": null,
-      "status": "upcoming",
-      "opened": null,
+      "reward_sol": 0.8,
+      "status": "open",
+      "opened": "2026-12-18",
       "claimed_by": null,
       "pr": null,
       "receipt": null,
       "paid_tx": null,
       "buy_txs": [],
-      "reward_ldr": null,
-      "reward_buy_tx": null,
-      "burn_tx": null
+      "reward_ldr": "774397.226644",
+      "reward_buy_tx": "2X7GiSunEHWDfVPocnHTz3RRFvm31GdCoVytPw8rGPC2rfSkN3w3nEzx49PVy9Npw4fe8sFT8MnxtMAggoMh61nH",
+      "burn_tx": null,
+      "package_dir": ".",
+      "toolchain": "leanprover/lean4:v4.30.0",
+      "rail": "x402",
+      "hints": [
+        {
+          "file": "SVM/SBPF/Execute.lean",
+          "line": 258,
+          "name": "step",
+          "note": "the .ldx branch checks containsRange, the .stx branch containsWritable, each with a wrap-past-2^64 fallback"
+        },
+        {
+          "file": "SVM/SBPF/Memory.lean",
+          "line": 195,
+          "name": "readByWidth",
+          "note": "and writeByWidth just below, dispatching on Width"
+        },
+        {
+          "file": "SVM/SBPF/Memory.lean",
+          "line": 375,
+          "name": "readU64_writeU64_same",
+          "note": "the raw round trips for U64, U32 and U8; there is no U16 version"
+        },
+        {
+          "file": "SVM/SBPF/Memory.lean",
+          "line": 703,
+          "name": "RegionTable.containsRange",
+          "note": "compare containsWritable on the next definition: writable data implies in range"
+        },
+        {
+          "file": "SVM/SBPF/Machine.lean",
+          "line": 37,
+          "name": "RegFile.set",
+          "note": "writes to r10 are ignored, hence the r10 hypothesis"
+        },
+        {
+          "file": "SVM/SBPF/Execute.lean",
+          "line": 806,
+          "name": "step_preserves_regions",
+          "note": "the store leaves the region table unchanged"
+        }
+      ],
+      "heavy_dependencies": [],
+      "ci_build_seconds": null
     },
     {
       "id": "b-025",
       "listing": "clawd-lean-solana-client",
       "repo": "https://github.com/Solizardking/lean-solana-client",
-      "commit": "4c7dda094d4a808161ee871fc455442a492436b7",
-      "title": "Adding liquidity then burning the minted shares never pays out more than was deposited",
-      "statement": null,
-      "why": null,
+      "commit": "a16a33fe887a584437cdd47c3b9a3e061af6d0bb",
+      "title": "Poc.Amm: adding liquidity then burning the minted shares never pays out more",
+      "statement": "import Poc.Amm\n\nopen Poc.Amm in\ntheorem Poc.Amm.addLiq_removeLiq_le_deposit (p : Pool) (a0 a1 : Nat)\n    (hempty : p.shares = 0 → p.r0 = 0 ∧ p.r1 = 0) :\n    (removeLiq (addLiq p a0 a1).1 (addLiq p a0 a1).2).2.1 ≤ a0 ∧\n      (removeLiq (addLiq p a0 a1).1 (addLiq p a0 a1).2).2.2 ≤ a1 := by\n  sorry\n",
+      "why": "proofs/INVARIANT-LEDGER.md row A-19 lists the deposit-then-withdraw roundtrip as OPEN: the \"≤ form, while plausible, was not proved\". This is that form: deposit (a0, a1) with addLiq, immediately burn exactly the shares it minted with removeLiq, and neither token pays out more than was put in, in both the first-deposit (Nat.sqrt) and the min-proportional branch. The hypothesis excludes the zero-share pool that still holds reserves, where the ledger's own counterexample A-15 shows a first deposit is priced against nothing and the burn would hand the depositor the old reserves.",
       "tier": "S",
-      "reward_sol": null,
-      "status": "upcoming",
-      "opened": null,
+      "reward_sol": 0.8,
+      "status": "open",
+      "opened": "2026-12-18",
       "claimed_by": null,
       "pr": null,
       "receipt": null,
       "paid_tx": null,
       "buy_txs": [],
-      "reward_ldr": null,
-      "reward_buy_tx": null,
-      "burn_tx": null
+      "reward_ldr": "771977.389371",
+      "reward_buy_tx": "5ihgsKHQoagD5N9vKKXqm4hku6QVZJJX3wEVioaHtFEQiiR9NKo1QqZPT7rtKecCczFbAusZotzzcXXd8kwn4wcv",
+      "burn_tx": null,
+      "package_dir": ".",
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "rail": "x402",
+      "hints": [
+        {
+          "file": "Poc/Amm.lean",
+          "line": 95,
+          "name": "addLiq",
+          "note": "Nat.sqrt (a0 * a1) on an empty pool, min (a0 * shares / r0) (a1 * shares / r1) otherwise"
+        },
+        {
+          "file": "Poc/Amm.lean",
+          "line": 105,
+          "name": "removeLiq",
+          "note": "burns min sh shares and pays s * r / shares of each reserve"
+        },
+        {
+          "file": "Poc/Amm.lean",
+          "line": 191,
+          "name": "removeLiq_le_reserves",
+          "note": "the existing payout bound; the pattern for Nat.div_le_of_le_mul"
+        },
+        {
+          "file": "proofs/INVARIANT-LEDGER.md",
+          "line": 54,
+          "name": "A-19",
+          "note": "the open row this closes; proofs/ is not a lean_lib, so its lemmas are not importable"
+        },
+        {
+          "file": "proofs/AmmInvariants.lean",
+          "line": 203,
+          "name": "counterexample_first_deposit_ignores_reserves",
+          "note": "why the hypothesis on zero-share pools is needed"
+        }
+      ],
+      "heavy_dependencies": [],
+      "ci_build_seconds": 32
     },
     {
       "id": "b-026",
@@ -751,18 +1034,18 @@
       "statement": "import SplStakePoolCore\n\ntheorem spl_stake_pool_core.state.StakePool.deposit_then_withdraw_no_profit\n    (pool pool' : spl_stake_pool_core.state.StakePool) (lamports tokens out : Aeneas.Std.U64)\n    (hempty : pool.pool_token_supply.val = 0 → pool.total_lamports.val = 0)\n    (hdeposit : spl_stake_pool_core.state.StakePool.calc_pool_tokens_for_deposit pool lamports =\n      Aeneas.Std.Result.ok (some tokens))\n    (hlamports : pool'.total_lamports.val = pool.total_lamports.val + lamports.val)\n    (hsupply : pool'.pool_token_supply.val = pool.pool_token_supply.val + tokens.val)\n    (hwithdraw : spl_stake_pool_core.state.StakePool.calc_lamports_withdraw_amount pool' tokens =\n      Aeneas.Std.Result.ok (some out)) :\n    out.val ≤ lamports.val := by\n  sorry",
       "why": "SPL Stake Pool mints pool tokens for a deposit with calc_pool_tokens_for_deposit and pays lamports for pool tokens with calc_lamports_withdraw_amount. Our stake-pool case study proves each one computes its floor-division spec; no theorem says that depositing and then withdrawing the tokens just minted cannot return more lamports than went in, the property that stops a deposit-withdraw loop from draining the pool. The hypothesis on an empty pool is needed: a pool holding lamports with zero supply does pay out more.",
       "reward_sol": 0.8,
-      "status": "open",
+      "status": "paid",
       "opened": "2026-12-13",
-      "claimed_by": null,
-      "pr": null,
+      "claimed_by": "0xAttrition",
+      "pr": "https://github.com/kaylum54/lean-directory/pull/67",
       "receipt": null,
-      "paid_tx": null,
+      "paid_tx": "GThZa2qK623rXVJspmS5B5gbFkZ7w3QmaBXceffnwCi8dNRMjVKGrqJDoAo3wf3ZFEN2xgAYcGg9dJZ2GPCqvVG",
       "buy_txs": [],
       "package_dir": "docs/case-studies/spl-stake-pool/lean",
       "toolchain": "leanprover/lean4:v4.36.0",
       "reward_ldr": "400872.216253",
       "reward_buy_tx": "3NJA4923NPYvYLTaVknRAdiqxzNgSPMmtmgeaRtM7YEJbU5smyubkPZNPWtgTT4WS7WwZfRHcffy64PrsmUMJ6o",
-      "burn_tx": null,
+      "burn_tx": "4yaRq1sMPvJSBppwQcHnESho3jtUZzkHnp9i5jycNxCBhFwkFwbfabGEsVt5THQkoSAwVtVLMFP7X6xLyZVhCqsy",
       "heavy_dependencies": [
         "aeneas",
         "mathlib"
@@ -806,18 +1089,18 @@
       "statement": "import OrcaWhirlpoolMath\n\ntheorem orca_whirlpool_math.math.u256_math.U256Muldiv.div_ok_spec\n    (n d q r : orca_whirlpool_math.math.u256_math.U256Muldiv) (return_remainder : Bool)\n    (h : orca_whirlpool_math.math.u256_math.U256Muldiv.div n d return_remainder =\n      Aeneas.Std.Result.ok (q, r)) :\n    let v : orca_whirlpool_math.math.u256_math.U256Muldiv → Nat :=\n      fun x => x.items.val.foldr (fun (w : Aeneas.Std.U64) (acc : Nat) => w.val + 2 ^ 64 * acc) 0\n    v q = v n / v d ∧ v r = (if return_remainder then v n % v d else 0) := by\n  sorry",
       "why": "All of Whirlpools' 256-bit mul-div goes through U256Muldiv::div (Knuth division over four u64 words). Our no-panic sweep of the Whirlpools math could not prove it, and no theorem says what it computes. At this commit (the last Apache-2.0 one) div can fail on some inputs: the add-back step of div_loop reads word 4 of a 4-word array, a bug Orca fixed on 6 Oct 2026. So the statement covers every input on which div returns, and asks for the exact quotient and, when requested, the remainder.",
       "reward_sol": 1.2,
-      "status": "open",
+      "status": "paid",
       "opened": "2026-12-13",
-      "claimed_by": null,
-      "pr": null,
+      "claimed_by": "augustesirois",
+      "pr": "https://github.com/kaylum54/lean-directory/pull/73",
       "receipt": null,
-      "paid_tx": null,
+      "paid_tx": "4KZBtJtU27VRpcZ1aqDFZ3YkaDRgf1URDf3xosPzQAWdfKDwsPmDQNWAttiVgcc5wud4SV9SEctjsauHK3pDB6zw",
       "buy_txs": [],
       "package_dir": "docs/case-studies/orca-whirlpools/lean",
       "toolchain": "leanprover/lean4:v4.36.0",
       "reward_ldr": "592333.795887",
       "reward_buy_tx": "4KutojhWCz22A3GGM7J9RZVuCjQqohLMK2HoShj8LFGBjJpmBJeMsFQWufYm4d537qq8RsQKSCMZ2zWwDCBkLbxV",
-      "burn_tx": null,
+      "burn_tx": "3YEijjeTsb2EyXyyPceKafrdGdTT4B2UDicQr1T2ik1hvwExku6mFXV3hwQXD1ZohDE7GVdc4LN7fsPViBoyeUhh",
       "heavy_dependencies": [
         "aeneas",
         "mathlib"
@@ -861,18 +1144,18 @@
       "statement": "import OrcaWhirlpoolMath\n\ntheorem orca_whirlpool_math.math.tick_math.sqrt_price_from_tick_index_strictMono\n    (t t' : Aeneas.Std.I32) (hlo : -443636 ≤ t.val) (hlt : t.val < t'.val) (hhi : t'.val ≤ 443636) :\n    ∃ p p' : Aeneas.Std.U128,\n      orca_whirlpool_math.math.tick_math.sqrt_price_from_tick_index t = Aeneas.Std.Result.ok p ∧\n      orca_whirlpool_math.math.tick_math.sqrt_price_from_tick_index t' = Aeneas.Std.Result.ok p' ∧\n      p.val < p'.val := by\n  sorry",
       "why": "Whirlpools turns a tick index into a Q64.64 square-root price with 19 fixed-point multiplications by hard-coded constants (sqrt_price_from_tick_index). The doc comment says its precision holds inside the tick bounds, and the upstream tests check that the prices form an increasing sequence by random sampling; no theorem says it returns on every valid tick or that higher ticks give higher prices, which positions and swaps rely on. Our no-panic sweep timed out on this function.",
       "reward_sol": 1,
-      "status": "open",
+      "status": "paid",
       "opened": "2026-12-13",
-      "claimed_by": null,
-      "pr": null,
+      "claimed_by": "augustesirois",
+      "pr": "https://github.com/kaylum54/lean-directory/pull/74",
       "receipt": null,
-      "paid_tx": null,
+      "paid_tx": "61j6rWa1WxMd3jGRXxynbNvXTS7RYsQBJLajVe9gz48Sw1QBsZ8csDQkUkHjoa7QqrDyoioq9hKV3BhK7M2babiF",
       "buy_txs": [],
       "package_dir": "docs/case-studies/orca-whirlpools/lean",
       "toolchain": "leanprover/lean4:v4.36.0",
       "reward_ldr": "484842.524646",
       "reward_buy_tx": "oMQo58jNEQzQsqsNRHtFFyfvfWgAoqicnwB4kTqxdt2xHa9rFzzgRmW1t1AA4CJueYgKFguAzULy53DDC5uWRRu",
-      "burn_tx": null,
+      "burn_tx": "2GK1w7R2UM6JqoyAwwMc4JNkVYoGsMNeaD97CeaGFihkgkBTeuacwo9DKeufacAZcDj8eP1VCjKXGeHX5a3M315M",
       "heavy_dependencies": [
         "aeneas",
         "mathlib"
@@ -922,18 +1205,18 @@
       "statement": "import OrcaWhirlpoolMath\n\ntheorem orca_whirlpool_math.math.tick_math.tick_index_from_sqrt_price_spec\n    (p : Aeneas.Std.U128) (hlo : 4295048016 ≤ p.val) (hhi : p.val ≤ 79226673515401279992447579055) :\n    ∃ t : Aeneas.Std.I32,\n      orca_whirlpool_math.math.tick_math.tick_index_from_sqrt_price p = Aeneas.Std.Result.ok t ∧\n      -443636 ≤ t.val ∧ t.val ≤ 443636 ∧\n      (∃ q : Aeneas.Std.U128,\n        orca_whirlpool_math.math.tick_math.sqrt_price_from_tick_index t = Aeneas.Std.Result.ok q ∧\n        q.val ≤ p.val) ∧\n      ∀ (t' : Aeneas.Std.I32) (q' : Aeneas.Std.U128), t.val < t'.val → t'.val ≤ 443636 →\n        orca_whirlpool_math.math.tick_math.sqrt_price_from_tick_index t' = Aeneas.Std.Result.ok q' →\n        p.val < q'.val := by\n  sorry",
       "why": "Whirlpools finds the tick of a price with a 14-bit log2 approximation, error margins (LOG_B_P_ERR_MARGIN_LOWER/UPPER_X64) and one correction step. The upstream tests check, by random sampling, that sqrt_price_from_tick_index(tick) <= price < sqrt_price_from_tick_index(tick + 1); no theorem says it, for every valid price. Every swap that crosses a tick uses it.",
       "reward_sol": 1.3,
-      "status": "open",
+      "status": "paid",
       "opened": "2026-12-13",
-      "claimed_by": null,
-      "pr": null,
+      "claimed_by": "augustesirois",
+      "pr": "https://github.com/kaylum54/lean-directory/pull/75",
       "receipt": null,
-      "paid_tx": null,
+      "paid_tx": "2VZCcvgYja5XoxETMpyfGfvDDjkka9duW2gR5FhGL6WkWv1TKEBjmJZntjhZLzKDBxrpSwvdzDnGMpWcxPzFwMZA",
       "buy_txs": [],
       "package_dir": "docs/case-studies/orca-whirlpools/lean",
       "toolchain": "leanprover/lean4:v4.36.0",
       "reward_ldr": "620072.449824",
       "reward_buy_tx": "Bopph7Pc9FNkRZHwNi9aqGdYKpPpSAoFwZ5pn6ZaES9cGJYtbjmGuTu5xLynwsVNHDYAWLqpwQCJnJkSqw9BwhG",
-      "burn_tx": null,
+      "burn_tx": "UDUHx7ULLQkcPqZcPZYYc9nhy687JHcMpsWTM3N8hQ8pV8Lpo5gKrfvmZBF5wGzRJDXHhowKRNFENkPcgytdKeM",
       "heavy_dependencies": [
         "aeneas",
         "mathlib"
@@ -977,18 +1260,18 @@
       "statement": "import OrcaWhirlpoolMath\n\ntheorem orca_whirlpool_math.math.swap_math.compute_swap_rounds_for_pool\n    (amount : Aeneas.Std.U64) (fee_rate : Aeneas.Std.U16)\n    (liquidity price target : Aeneas.Std.U128) (exact_in a_to_b : Bool)\n    (s : orca_whirlpool_math.math.swap_math.SwapStepComputation)\n    (hprice : 4295048016 ≤ price.val ∧ price.val ≤ 79226673515401279992447579055)\n    (htarget : 4295048016 ≤ target.val ∧ target.val ≤ 79226673515401279992447579055)\n    (hdir : if a_to_b then target.val ≤ price.val else price.val ≤ target.val)\n    (h : orca_whirlpool_math.math.swap_math.compute_swap amount fee_rate liquidity price target\n      exact_in a_to_b = Aeneas.Std.Result.ok (.Ok s)) :\n    let lo := min price.val s.next_price.val\n    let hi := max price.val s.next_price.val\n    (if a_to_b then target.val ≤ s.next_price.val ∧ s.next_price.val ≤ price.val\n      else price.val ≤ s.next_price.val ∧ s.next_price.val ≤ target.val) ∧\n    (if a_to_b then\n      liquidity.val * (hi - lo) * 2 ^ 64 ≤ s.amount_in.val * hi * lo ∧\n        s.amount_out.val * 2 ^ 64 ≤ liquidity.val * (hi - lo)\n    else\n      liquidity.val * (hi - lo) ≤ s.amount_in.val * 2 ^ 64 ∧\n        s.amount_out.val * hi * lo ≤ liquidity.val * (hi - lo) * 2 ^ 64) ∧\n    (if exact_in then s.amount_in.val + s.fee_amount.val ≤ amount.val\n      else s.amount_out.val ≤ amount.val) ∧\n    s.amount_in.val * fee_rate.val ≤ s.fee_amount.val * (1000000 - fee_rate.val) := by\n  sorry",
       "why": "compute_swap is one step of every Whirlpools swap. Its safety rests on four facts the upstream fuzz test samples and no theorem proves: the next price lies between the current and target prices; the input charged is at least, and the output paid at most, the exact constant-liquidity amounts for that price move; an exact-input step spends at most the amount given (input plus fee) and an exact-output step pays at most the amount asked; and the fee is at least fee_rate of the input. A swap step that broke any of these would let a trader take value from liquidity providers.",
       "reward_sol": 1.5,
-      "status": "open",
+      "status": "paid",
       "opened": "2026-12-13",
-      "claimed_by": null,
-      "pr": null,
+      "claimed_by": "marox-cyber",
+      "pr": "https://github.com/kaylum54/lean-directory/pull/93",
       "receipt": null,
-      "paid_tx": null,
+      "paid_tx": "4Bd9mGCafRkdYTBntwfqLxhkDFjNpCZb1Fv4kkTwtDv6W94UM3ehZ7DwCtNNBKQzi2vpz9KUmcczcJ5dPqQctdia",
       "buy_txs": [],
       "package_dir": "docs/case-studies/orca-whirlpools/lean",
       "toolchain": "leanprover/lean4:v4.36.0",
       "reward_ldr": "699809.575776",
       "reward_buy_tx": "34KPvT72Sq275rRDwf44tCZKLrKu6zfs38mmqczmXPmsYTK9DpJgzJ5pFndya6dyMZ8yjdTd2q9iiVymRA8MxnQ8",
-      "burn_tx": null,
+      "burn_tx": "491ypBX9iqqBbyrkutv3g9M2B761zh5WSSyZynwpfs4fv9rGfoBZ7pRvwxsgiKdZu9sn95QbVbGr1DZZ9ypP5msc",
       "heavy_dependencies": [
         "aeneas",
         "mathlib"
@@ -1027,6 +1310,1167 @@
       ],
       "ci_build_run": "https://github.com/kaylum54/lean-directory/actions/runs/48978432171",
       "ci_build_seconds": 106
+    },
+    {
+      "id": "b-034",
+      "listing": "lean-guard",
+      "repo": "https://github.com/kaylum54/lean-guard",
+      "commit": "1b80c91e456d2d324d72fbbc4289d784dc546933",
+      "title": "Lean Guard: transactions decoding to one message differ only in signature bytes",
+      "tier": "M",
+      "statement": "import LeanGuard\n\nopen LeanGuard in\ntheorem LeanGuard.decodeTx_same_message (b b' : Bytes) (m : Msg)\n    (h : decodeTx b = .ok m) (h' : decodeTx b' = .ok m) :\n    ∃ sigs sigs' body : Bytes,\n      sigs.length = 64 * m.header.numSig ∧ sigs'.length = 64 * m.header.numSig ∧\n      b = encCompact m.header.numSig ++ sigs ++ body ∧\n      b' = encCompact m.header.numSig ++ sigs' ++ body := by\n  sorry\n",
+      "why": "Lean Guard checks the decoded message and an agent signs the message bytes. Its PROOFS.md says \"no canonicality theorem for accepted bytes\": nothing proves that the message it checked fixes the bytes that get signed. This asks for exactly that: any two byte strings that decode to the same message (legacy or v0) share the signature count, the signature lengths and every message byte, so only the signature bytes can differ. It rules out aliased compact-u16 lengths, trailing bytes and a second v0 tail encoding of the same message.",
+      "reward_sol": 1,
+      "status": "open",
+      "opened": "2026-12-17",
+      "claimed_by": null,
+      "pr": null,
+      "receipt": null,
+      "paid_tx": null,
+      "buy_txs": [],
+      "package_dir": ".",
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "reward_ldr": "983158.212209",
+      "reward_buy_tx": "2tk4HnF23uMN3cPxYNQ53NR9nsBPGHWVb1RsbYPyvGEu7rpn3ZaHotgBiqTkZThSAY2R4VfkL2JLoPhB9m2e3DEd",
+      "ci_build_seconds": null,
+      "rail": "x402",
+      "burn_tx": null,
+      "heavy_dependencies": [],
+      "hints": [
+        {
+          "file": "LeanGuard/Message.lean",
+          "line": 114,
+          "name": "decodeTx",
+          "note": "compact-u16 signature count, 64-byte signatures, then the message; the count must equal numSig"
+        },
+        {
+          "file": "LeanGuard/Message.lean",
+          "line": 101,
+          "name": "decodeMessage",
+          "note": "version byte, body, then the legacy empty tail or the v0 lookups tail"
+        },
+        {
+          "file": "LeanGuard/Message.lean",
+          "line": 90,
+          "name": "decodeBody",
+          "note": "header bytes, keys, blockhash, instructions"
+        },
+        {
+          "file": "LeanGuard/Message.lean",
+          "line": 82,
+          "name": "lookupsTail",
+          "note": "accepts exactly one remaining byte, 0"
+        },
+        {
+          "file": "LeanGuard/Bytes.lean",
+          "line": 52,
+          "name": "decCompact",
+          "note": "rejects non-canonical encodings and values above 0xffff"
+        },
+        {
+          "file": "LeanGuard/Bytes.lean",
+          "line": 69,
+          "name": "encCompact",
+          "note": "the canonical encoding the statement compares against"
+        },
+        {
+          "file": "LeanGuard/Bytes.lean",
+          "line": 24,
+          "name": "decLE_encLE",
+          "note": "the existing little-endian round trip"
+        }
+      ]
+    },
+    {
+      "id": "b-035",
+      "listing": "lean-guard",
+      "repo": "https://github.com/kaylum54/lean-guard",
+      "commit": "1b80c91e456d2d324d72fbbc4289d784dc546933",
+      "title": "Lean Guard: instruction data the decoder accepts is the encoding of its op",
+      "tier": "S",
+      "statement": "import LeanGuard\n\nopen LeanGuard in\ntheorem LeanGuard.decodeOp_canonical (k : Kind) (d : Bytes) (op : Op)\n    (h : decodeOp k d = some op) :\n    op.kind = k ∧ op.WellFormed ∧ encodeOp op = d := by\n  sorry\n",
+      "why": "G5 proves decodeOp op.kind (encodeOp op) = some op, one direction of the round trip. PROOFS.md lists the decoder's faithfulness as not proven and says there is \"no canonicality theorem for accepted bytes\". This is the other direction for every program the guard decodes (System, both token programs, Compute Budget, the bounty escrow, ATA, Memo): if the decoder accepts instruction data, those bytes are exactly the encoding of the op it returned, the op belongs to that program and its fields are in range. With G5 it makes decodeOp and encodeOp inverse on accepted data, so no two data byte strings pass as the same op.",
+      "reward_sol": 0.8,
+      "status": "open",
+      "opened": "2026-12-18",
+      "claimed_by": null,
+      "pr": null,
+      "receipt": null,
+      "paid_tx": null,
+      "buy_txs": [],
+      "package_dir": ".",
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "reward_ldr": "768020.696971",
+      "reward_buy_tx": "3beAPwJubJhN1LCpjJfzzwewRscEFUuWhzXy26ydYhAG15kYtiVEEYiWNsL5T2xpkfYC9WkxqTPEAG6N2UUmi3Vg",
+      "ci_build_seconds": null,
+      "rail": "x402",
+      "burn_tx": null,
+      "heavy_dependencies": [],
+      "hints": [
+        {
+          "file": "LeanGuard/Instr.lean",
+          "line": 120,
+          "name": "decodeOp",
+          "note": "dispatch on the program kind"
+        },
+        {
+          "file": "LeanGuard/Instr.lean",
+          "line": 138,
+          "name": "encodeOp",
+          "note": "the encoding the statement compares against"
+        },
+        {
+          "file": "LeanGuard/Instr.lean",
+          "line": 161,
+          "name": "Op.WellFormed",
+          "note": "the field ranges"
+        },
+        {
+          "file": "LeanGuard/Instr.lean",
+          "line": 104,
+          "name": "decodeEsc",
+          "note": "release reads a u32 proof length; encodeOp writes encLE 4 pr.length"
+        },
+        {
+          "file": "LeanGuard/Instr.lean",
+          "line": 81,
+          "name": "decodeToken",
+          "note": "SetAuthority goes through decodeOptKey (line 76)"
+        },
+        {
+          "file": "LeanGuard/Theorems.lean",
+          "line": 311,
+          "name": "G5_roundtrip",
+          "note": "the proved direction, and its takeN/readLE helper lemmas just above it"
+        }
+      ]
+    },
+    {
+      "id": "b-036",
+      "listing": "amm-math",
+      "repo": "https://github.com/kaylum54/lean-directory",
+      "commit": "bbbce3ebdeec0582d116e81ac94cf4d3f3da829a",
+      "title": "amm-math: Raydium CLMM sqrtPriceAtTick strictly increases over every valid tick",
+      "tier": "M",
+      "statement": "import AmmMath.TickMath\n\nopen AmmMath.TickMath in\ntheorem AmmMath.TickMath.sqrtPriceAtTick_strictMono (t t' : Int)\n    (hlo : MIN_TICK ≤ t) (hlt : t < t') (hhi : t' ≤ MAX_TICK) :\n    sqrtPriceAtTick t < sqrtPriceAtTick t' := by\n  sorry\n",
+      "why": "sqrtPriceAtTick models Raydium CLMM's get_sqrt_price_at_tick (19 fixed-point factors, then u128::MAX / ratio for positive ticks). The amm-math README says \"Lean does not prove that a larger tick gives a larger sqrt price for the whole function\"; today that rests on an exhaustive JavaScript sweep. Positions, tick crossing and the inverse tick lookup all rely on the price being strictly increasing in the tick.",
+      "reward_sol": 1,
+      "status": "open",
+      "opened": "2026-12-18",
+      "claimed_by": null,
+      "pr": null,
+      "receipt": null,
+      "paid_tx": null,
+      "buy_txs": [],
+      "package_dir": "packages/amm-math",
+      "toolchain": "leanprover/lean4:v4.36.0",
+      "reward_ldr": "958530.002265",
+      "reward_buy_tx": "3AyFx73SF65i11o22MQRwGKoWhNFnXWRdvtHFRmxwG4tF9nPM6GCtiVY27CkXk9BncADEBv2jKnHF6hm2WKcaPRd",
+      "ci_build_seconds": null,
+      "rail": "x402",
+      "burn_tx": null,
+      "heavy_dependencies": [],
+      "hints": [
+        {
+          "file": "packages/amm-math/AmmMath/TickMath.lean",
+          "line": 56,
+          "name": "sqrtPriceAtTick",
+          "note": "ratio for |t|, inverted for t > 0"
+        },
+        {
+          "file": "packages/amm-math/AmmMath/TickMath.lean",
+          "line": 51,
+          "name": "ratioAtAbsTick",
+          "note": "seed from bit 0, then one factor per set bit 1..18"
+        },
+        {
+          "file": "packages/amm-math/AmmMath/TickMath.lean",
+          "line": 116,
+          "name": "sqrt_price_at_tick_well_defined",
+          "note": "ratio in (0, 2^64], the sign split around 2^64"
+        },
+        {
+          "file": "packages/amm-math/AmmMath/TickMath.lean",
+          "line": 154,
+          "name": "tick_factor_steps_monotone",
+          "note": "the per-step monotonicity already proved"
+        },
+        {
+          "file": "packages/amm-math/test/amm-math.test.mjs",
+          "line": 47,
+          "name": "exhaustive tick sweep",
+          "note": "the JavaScript check this theorem would replace"
+        }
+      ]
+    },
+    {
+      "id": "b-037",
+      "listing": "qedsvm",
+      "repo": "https://github.com/QEDGen/qedsvm",
+      "commit": "898859599c83c436365c10ae1b0802ede014ca5b",
+      "title": "p-token Transfer succeeds only if the owner, or a delegate within its allowance, signed",
+      "tier": "L",
+      "statement": null,
+      "why": "p-token is the live SPL Token program (TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA): its mainnet bytes have sha256 8190d3f7ceb6cb7a7a8d8924bff89f9f611e15ce1f806f2b6237f3311a98f697, the same bytes qedsvm embeds. The SPL Token interface says \"Account has been frozen by the mint freeze authority. Neither the account owner nor the delegate are able to perform operations on this account.\" (solana-program/token pinocchio/interface/src/state/account_state.rs:13-15 at a94dd19); the Rust is solana-program/token at a94dd19 (p-token@v1.0.0), pinocchio/program/src/processor/shared/transfer.rs:98-150. Qedsvm proves the authority facts only for runs that reach one of three Transfer success edges (transfer_requires); no theorem starts from \"the program exited with 0\", and none pins the amount checks to the input fields. Scope: Deployed p-token bytes (mainnet programdata ELF of TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA, sha256 8190d3f7..., read 17 Dec 2026) run in qedsvm's sBPF semantics from the entrypoint, with arbitrary memory and budget. Transfer, 3 distinct accounts, an authority with no data (no multisig).",
+      "reward_sol": null,
+      "status": "upcoming",
+      "opened": null,
+      "claimed_by": null,
+      "pr": null,
+      "receipt": null,
+      "paid_tx": null,
+      "buy_txs": [],
+      "package_dir": ".",
+      "toolchain": "leanprover/lean4:v4.30.0",
+      "trusted_native_modules": [
+        "PToken.ErrorTailPins",
+        "PToken.PanicChainPins",
+        "PToken.SuccessPaths",
+        "PToken.SuccessInputs"
+      ],
+      "trusted_native_axioms": 15,
+      "trusted_native_digest": null,
+      "reward_ldr": null,
+      "reward_buy_tx": null,
+      "burn_tx": null,
+      "hints": [
+        {
+          "file": "examples/lean/PToken/TransferSpec.lean",
+          "line": 60,
+          "name": "transfer_requires",
+          "note": "a run that reaches Transfer success edge 4825 started from input with these layout, state, mint and authority facts (also transfer_native_requires and transfer_zero_requires)"
+        },
+        {
+          "file": "examples/lean/PToken/ErrorTailPins.lean",
+          "line": 89,
+          "name": "ptoken_error_tail_fails_closed",
+          "note": "the shared error tail at PCs 3536-3542 never halts with exit code 0"
+        },
+        {
+          "file": "SVM/SBPF/StaticReach.lean",
+          "line": 203,
+          "name": "visits_before",
+          "note": "a top-level run that reaches a PC outside the closure avoiding a stop set visited the stop set; with the error tail and the success edges as the stop set this is the bridge from exit code 0 to a success edge"
+        },
+        {
+          "file": "examples/lean/PToken/ErrorTailPins.lean",
+          "line": 17,
+          "name": "ptokenInsns",
+          "note": "the decoded deployed bytes; qedsvm ties PCs to instructions with native_decide (fund policy decision needed, see the batch note)"
+        }
+      ]
+    },
+    {
+      "id": "b-038",
+      "listing": "qedsvm",
+      "repo": "https://github.com/QEDGen/qedsvm",
+      "commit": "898859599c83c436365c10ae1b0802ede014ca5b",
+      "title": "p-token Transfer debits exactly the amount and credits it to the destination mod 2^64",
+      "tier": "L",
+      "statement": null,
+      "why": "p-token is the live SPL Token program (TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA): its mainnet bytes have sha256 8190d3f7ceb6cb7a7a8d8924bff89f9f611e15ce1f806f2b6237f3311a98f697, the same bytes qedsvm embeds. The SPL Token interface says \"Transfers tokens from one account to another either directly or via a delegate.\" (pinocchio/interface/src/instruction.rs:77-78); the Rust is solana-program/token at a94dd19 (p-token@v1.0.0), pinocchio/program/src/processor/shared/transfer.rs:102-105, 161, 172. Qedsvm's p_token_transfer_preserves_supply is the arithmetic identity (a - x) + (b + x) = a + b closed by omega (PToken/BalanceSpec.lean:118-122); no theorem ties the amounts written by the deployed bytes to the instruction's amount on every successful run. Scope: Deployed p-token bytes (mainnet programdata ELF of TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA, sha256 8190d3f7..., read 17 Dec 2026) run in qedsvm's sBPF semantics from the entrypoint, with arbitrary memory and budget. Transfer, 3 distinct accounts, an authority with no data. The destination credit is stated modulo 2^64 because the bytes add without a check (see the dropped no-wrap candidate).",
+      "reward_sol": null,
+      "status": "upcoming",
+      "opened": null,
+      "claimed_by": null,
+      "pr": null,
+      "receipt": null,
+      "paid_tx": null,
+      "buy_txs": [],
+      "package_dir": ".",
+      "toolchain": "leanprover/lean4:v4.30.0",
+      "trusted_native_modules": [
+        "PToken.ErrorTailPins",
+        "PToken.PanicChainPins",
+        "PToken.SuccessPaths",
+        "PToken.SuccessInputs"
+      ],
+      "trusted_native_axioms": 15,
+      "trusted_native_digest": null,
+      "reward_ldr": null,
+      "reward_buy_tx": null,
+      "burn_tx": null,
+      "hints": [
+        {
+          "file": "examples/lean/PToken/SuccessPaths.lean",
+          "line": 209,
+          "name": "path4825",
+          "note": "generated guard and route facts for one Transfer success edge; the generator (docs/SUCCESS_PROOFS.md) emits these for the edges listed in success-proof-inputs.json"
+        },
+        {
+          "file": "examples/lean/PToken/ErrorTailPins.lean",
+          "line": 89,
+          "name": "ptoken_error_tail_fails_closed",
+          "note": "the shared error tail at PCs 3536-3542 never halts with exit code 0"
+        },
+        {
+          "file": "SVM/SBPF/StaticReach.lean",
+          "line": 203,
+          "name": "visits_before",
+          "note": "a top-level run that reaches a PC outside the closure avoiding a stop set visited the stop set; with the error tail and the success edges as the stop set this is the bridge from exit code 0 to a success edge"
+        },
+        {
+          "file": "examples/lean/PToken/ErrorTailPins.lean",
+          "line": 17,
+          "name": "ptokenInsns",
+          "note": "the decoded deployed bytes; qedsvm ties PCs to instructions with native_decide (fund policy decision needed, see the batch note)"
+        }
+      ]
+    },
+    {
+      "id": "b-039",
+      "listing": "qedsvm",
+      "repo": "https://github.com/QEDGen/qedsvm",
+      "commit": "898859599c83c436365c10ae1b0802ede014ca5b",
+      "title": "p-token MintTo needs the mint authority's signature and adds exactly the amount to supply",
+      "tier": "L",
+      "statement": null,
+      "why": "p-token is the live SPL Token program (TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA): its mainnet bytes have sha256 8190d3f7ceb6cb7a7a8d8924bff89f9f611e15ce1f806f2b6237f3311a98f697, the same bytes qedsvm embeds. The SPL Token interface says \"If no mint authority is present then the mint has a fixed supply and no further tokens may be minted.\" (pinocchio/interface/src/state/mint.rs:9-12); the Rust is solana-program/token at a94dd19 (p-token@v1.0.0), pinocchio/program/src/processor/shared/mint_to.rs:31-72. Qedsvm has one traced MintTo path (PToken/MintToRefinement.lean) and no whole-program MintTo fact; MintTo goes through the general entrypoint, whose account loop no existing success edge covers. Scope: Deployed p-token bytes (mainnet programdata ELF of TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA, sha256 8190d3f7..., read 17 Dec 2026) run in qedsvm's sBPF semantics from the entrypoint, with arbitrary memory and budget. MintTo, 3 distinct accounts, an authority with no data. Supply is stated without wrap (the bytes check it); the destination balance modulo 2^64.",
+      "reward_sol": null,
+      "status": "upcoming",
+      "opened": null,
+      "claimed_by": null,
+      "pr": null,
+      "receipt": null,
+      "paid_tx": null,
+      "buy_txs": [],
+      "package_dir": ".",
+      "toolchain": "leanprover/lean4:v4.30.0",
+      "trusted_native_modules": [
+        "PToken.ErrorTailPins",
+        "PToken.PanicChainPins",
+        "PToken.SuccessPaths",
+        "PToken.SuccessInputs"
+      ],
+      "trusted_native_axioms": 15,
+      "trusted_native_digest": null,
+      "reward_ldr": null,
+      "reward_buy_tx": null,
+      "burn_tx": null,
+      "hints": [
+        {
+          "file": "examples/lean/PToken/ErrorTailPins.lean",
+          "line": 89,
+          "name": "ptoken_error_tail_fails_closed",
+          "note": "the shared error tail at PCs 3536-3542 never halts with exit code 0"
+        },
+        {
+          "file": "SVM/SBPF/StaticReach.lean",
+          "line": 203,
+          "name": "visits_before",
+          "note": "a top-level run that reaches a PC outside the closure avoiding a stop set visited the stop set; with the error tail and the success edges as the stop set this is the bridge from exit code 0 to a success edge"
+        },
+        {
+          "file": "docs/SUCCESS_PROOFS.md",
+          "line": 88,
+          "name": "Baseline coverage",
+          "note": "success edges 4825, 4832, 5250 (Transfer) and 5063, 5070, 5473 (TransferChecked) are covered; the 19 others sit behind loops"
+        },
+        {
+          "file": "examples/lean/PToken/ErrorTailPins.lean",
+          "line": 17,
+          "name": "ptokenInsns",
+          "note": "the decoded deployed bytes; qedsvm ties PCs to instructions with native_decide (fund policy decision needed, see the batch note)"
+        }
+      ]
+    },
+    {
+      "id": "b-040",
+      "listing": "qedsvm",
+      "repo": "https://github.com/QEDGen/qedsvm",
+      "commit": "898859599c83c436365c10ae1b0802ede014ca5b",
+      "title": "p-token Transfer: the active delegate spends exactly the amount; others spend none",
+      "tier": "L",
+      "statement": null,
+      "why": "p-token is the live SPL Token program (TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA): its mainnet bytes have sha256 8190d3f7ceb6cb7a7a8d8924bff89f9f611e15ce1f806f2b6237f3311a98f697, the same bytes qedsvm embeds. The SPL Token interface says \"If `delegate` is `Some` then `delegated_amount` represents the amount authorized by the delegate.\" (pinocchio/interface/src/state/account.rs:29-30); the Rust is solana-program/token at a94dd19 (p-token@v1.0.0), pinocchio/program/src/processor/shared/transfer.rs:132-150. Qedsvm leaves the allowance check as a register fact, \"not pinned to a fixed input field\" (PToken/TransferSpec.lean:27-30), and says nothing about what is written back to delegated_amount or the delegate tag. Scope: Deployed p-token bytes (mainnet programdata ELF of TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA, sha256 8190d3f7..., read 17 Dec 2026) run in qedsvm's sBPF semantics from the entrypoint, with arbitrary memory and budget. Transfer, 3 distinct accounts, an authority with no data.",
+      "reward_sol": null,
+      "status": "upcoming",
+      "opened": null,
+      "claimed_by": null,
+      "pr": null,
+      "receipt": null,
+      "paid_tx": null,
+      "buy_txs": [],
+      "package_dir": ".",
+      "toolchain": "leanprover/lean4:v4.30.0",
+      "trusted_native_modules": [
+        "PToken.ErrorTailPins",
+        "PToken.PanicChainPins",
+        "PToken.SuccessPaths",
+        "PToken.SuccessInputs"
+      ],
+      "trusted_native_axioms": 15,
+      "trusted_native_digest": null,
+      "reward_ldr": null,
+      "reward_buy_tx": null,
+      "burn_tx": null,
+      "hints": [
+        {
+          "file": "examples/lean/PToken/TransferSpec.lean",
+          "line": 60,
+          "name": "transfer_requires",
+          "note": "a run that reaches Transfer success edge 4825 started from input with these layout, state, mint and authority facts (also transfer_native_requires and transfer_zero_requires)"
+        },
+        {
+          "file": "examples/lean/PToken/SuccessPaths.lean",
+          "line": 209,
+          "name": "path4825",
+          "note": "generated guard and route facts for one Transfer success edge; the generator (docs/SUCCESS_PROOFS.md) emits these for the edges listed in success-proof-inputs.json"
+        },
+        {
+          "file": "SVM/SBPF/StaticReach.lean",
+          "line": 203,
+          "name": "visits_before",
+          "note": "a top-level run that reaches a PC outside the closure avoiding a stop set visited the stop set; with the error tail and the success edges as the stop set this is the bridge from exit code 0 to a success edge"
+        },
+        {
+          "file": "examples/lean/PToken/ErrorTailPins.lean",
+          "line": 17,
+          "name": "ptokenInsns",
+          "note": "the decoded deployed bytes; qedsvm ties PCs to instructions with native_decide (fund policy decision needed, see the batch note)"
+        }
+      ]
+    },
+    {
+      "id": "b-041",
+      "listing": "qedsvm",
+      "repo": "https://github.com/QEDGen/qedsvm",
+      "commit": "898859599c83c436365c10ae1b0802ede014ca5b",
+      "title": "p-token Burn needs the owner's or an in-allowance delegate's signature, bar System/incinerator owners",
+      "tier": "L",
+      "statement": null,
+      "why": "p-token is the live SPL Token program (TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA): its mainnet bytes have sha256 8190d3f7ceb6cb7a7a8d8924bff89f9f611e15ce1f806f2b6237f3311a98f697, the same bytes qedsvm embeds. The SPL Token interface says \"Burns tokens by removing them from an account.\" (pinocchio/interface/src/instruction.rs:175-183 (2. `[signer]` The account's owner/delegate.)); the Rust is solana-program/token at a94dd19 (p-token@v1.0.0), pinocchio/program/src/processor/shared/burn.rs:62-82. No theorem covers Burn's authority on the bytes; the bytes skip the check for accounts owned by the System program or the incinerator, so the statement names those two keys. Scope: Deployed p-token bytes (mainnet programdata ELF of TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA, sha256 8190d3f7..., read 17 Dec 2026) run in qedsvm's sBPF semantics from the entrypoint, with arbitrary memory and budget. Burn, 3 distinct accounts, an authority with no data. The bytes skip the authority check when the token account's owner is the System program or the incinerator; the statement names both.",
+      "reward_sol": null,
+      "status": "upcoming",
+      "opened": null,
+      "claimed_by": null,
+      "pr": null,
+      "receipt": null,
+      "paid_tx": null,
+      "buy_txs": [],
+      "package_dir": ".",
+      "toolchain": "leanprover/lean4:v4.30.0",
+      "trusted_native_modules": [
+        "PToken.ErrorTailPins",
+        "PToken.PanicChainPins",
+        "PToken.SuccessPaths",
+        "PToken.SuccessInputs"
+      ],
+      "trusted_native_axioms": 15,
+      "trusted_native_digest": null,
+      "reward_ldr": null,
+      "reward_buy_tx": null,
+      "burn_tx": null,
+      "hints": [
+        {
+          "file": "examples/lean/PToken/ErrorTailPins.lean",
+          "line": 89,
+          "name": "ptoken_error_tail_fails_closed",
+          "note": "the shared error tail at PCs 3536-3542 never halts with exit code 0"
+        },
+        {
+          "file": "SVM/SBPF/StaticReach.lean",
+          "line": 203,
+          "name": "visits_before",
+          "note": "a top-level run that reaches a PC outside the closure avoiding a stop set visited the stop set; with the error tail and the success edges as the stop set this is the bridge from exit code 0 to a success edge"
+        },
+        {
+          "file": "docs/SUCCESS_PROOFS.md",
+          "line": 88,
+          "name": "Baseline coverage",
+          "note": "success edges 4825, 4832, 5250 (Transfer) and 5063, 5070, 5473 (TransferChecked) are covered; the 19 others sit behind loops"
+        },
+        {
+          "file": "examples/lean/PToken/ErrorTailPins.lean",
+          "line": 17,
+          "name": "ptokenInsns",
+          "note": "the decoded deployed bytes; qedsvm ties PCs to instructions with native_decide (fund policy decision needed, see the batch note)"
+        }
+      ]
+    },
+    {
+      "id": "b-042",
+      "listing": "qedsvm",
+      "repo": "https://github.com/QEDGen/qedsvm",
+      "commit": "898859599c83c436365c10ae1b0802ede014ca5b",
+      "title": "p-token CloseAccount needs the close authority or owner to sign, bar incinerator closes",
+      "tier": "L",
+      "statement": null,
+      "why": "p-token is the live SPL Token program (TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA): its mainnet bytes have sha256 8190d3f7ceb6cb7a7a8d8924bff89f9f611e15ce1f806f2b6237f3311a98f697, the same bytes qedsvm embeds. The SPL Token interface says \"Close an account by transferring all its SOL to the destination account.\" (pinocchio/interface/src/instruction.rs:196-204 and state/account.rs:48 (Optional authority to close the account.)); the Rust is solana-program/token at a94dd19 (p-token@v1.0.0), pinocchio/program/src/processor/close_account.rs:30-50. No theorem covers CloseAccount's authority on the bytes; the close authority takes precedence over the owner, and System- or incinerator-owned accounts may be closed into the incinerator without a signature. Scope: Deployed p-token bytes (mainnet programdata ELF of TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA, sha256 8190d3f7..., read 17 Dec 2026) run in qedsvm's sBPF semantics from the entrypoint, with arbitrary memory and budget. CloseAccount, 3 distinct accounts, destination and authority with no data. The bytes let anyone close an account owned by the System program or the incinerator into the incinerator; the statement names that case.",
+      "reward_sol": null,
+      "status": "upcoming",
+      "opened": null,
+      "claimed_by": null,
+      "pr": null,
+      "receipt": null,
+      "paid_tx": null,
+      "buy_txs": [],
+      "package_dir": ".",
+      "toolchain": "leanprover/lean4:v4.30.0",
+      "trusted_native_modules": [
+        "PToken.ErrorTailPins",
+        "PToken.PanicChainPins",
+        "PToken.SuccessPaths",
+        "PToken.SuccessInputs"
+      ],
+      "trusted_native_axioms": 15,
+      "trusted_native_digest": null,
+      "reward_ldr": null,
+      "reward_buy_tx": null,
+      "burn_tx": null,
+      "hints": [
+        {
+          "file": "examples/lean/PToken/ErrorTailPins.lean",
+          "line": 89,
+          "name": "ptoken_error_tail_fails_closed",
+          "note": "the shared error tail at PCs 3536-3542 never halts with exit code 0"
+        },
+        {
+          "file": "SVM/SBPF/StaticReach.lean",
+          "line": 203,
+          "name": "visits_before",
+          "note": "a top-level run that reaches a PC outside the closure avoiding a stop set visited the stop set; with the error tail and the success edges as the stop set this is the bridge from exit code 0 to a success edge"
+        },
+        {
+          "file": "docs/SUCCESS_PROOFS.md",
+          "line": 88,
+          "name": "Baseline coverage",
+          "note": "success edges 4825, 4832, 5250 (Transfer) and 5063, 5070, 5473 (TransferChecked) are covered; the 19 others sit behind loops"
+        },
+        {
+          "file": "examples/lean/PToken/ErrorTailPins.lean",
+          "line": 17,
+          "name": "ptokenInsns",
+          "note": "the decoded deployed bytes; qedsvm ties PCs to instructions with native_decide (fund policy decision needed, see the batch note)"
+        }
+      ]
+    },
+    {
+      "id": "b-043",
+      "listing": "qedsvm",
+      "repo": "https://github.com/QEDGen/qedsvm",
+      "commit": "898859599c83c436365c10ae1b0802ede014ca5b",
+      "title": "p-token Transfer changes only balances, allowance, delegate tag and lamports",
+      "tier": "L",
+      "statement": null,
+      "why": "p-token is the live SPL Token program (TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA): its mainnet bytes have sha256 8190d3f7ceb6cb7a7a8d8924bff89f9f611e15ce1f806f2b6237f3311a98f697, the same bytes qedsvm embeds. The SPL Token interface says \"Transfers tokens from one account to another either directly or via a delegate.\" (pinocchio/interface/src/instruction.rs:77-78); the Rust is solana-program/token at a94dd19 (p-token@v1.0.0), pinocchio/program/src/processor/shared/transfer.rs:132-190. Qedsvm's Transfer refinements are Hoare triples for one traced path each (PToken/TransferRefinement.lean); no theorem bounds what a successful Transfer may write on every path. Scope: Deployed p-token bytes (mainnet programdata ELF of TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA, sha256 8190d3f7..., read 17 Dec 2026) run in qedsvm's sBPF semantics from the entrypoint, with arbitrary memory and budget. Transfer, 3 distinct accounts, an authority with no data. Byte 168 (the delegate tag) may change: a delegate whose allowance reaches zero is cleared. Covers the whole serialized input (31,401 bytes: every account header, key, owner, lamports, data, the instruction and the program id).",
+      "reward_sol": null,
+      "status": "upcoming",
+      "opened": null,
+      "claimed_by": null,
+      "pr": null,
+      "receipt": null,
+      "paid_tx": null,
+      "buy_txs": [],
+      "package_dir": ".",
+      "toolchain": "leanprover/lean4:v4.30.0",
+      "trusted_native_modules": [
+        "PToken.ErrorTailPins",
+        "PToken.PanicChainPins",
+        "PToken.SuccessPaths",
+        "PToken.SuccessInputs"
+      ],
+      "trusted_native_axioms": 15,
+      "trusted_native_digest": null,
+      "reward_ldr": null,
+      "reward_buy_tx": null,
+      "burn_tx": null,
+      "hints": [
+        {
+          "file": "examples/lean/PToken/TransferSpec.lean",
+          "line": 60,
+          "name": "transfer_requires",
+          "note": "a run that reaches Transfer success edge 4825 started from input with these layout, state, mint and authority facts (also transfer_native_requires and transfer_zero_requires)"
+        },
+        {
+          "file": "examples/lean/PToken/SuccessPaths.lean",
+          "line": 209,
+          "name": "path4825",
+          "note": "generated guard and route facts for one Transfer success edge; the generator (docs/SUCCESS_PROOFS.md) emits these for the edges listed in success-proof-inputs.json"
+        },
+        {
+          "file": "SVM/SBPF/StaticReach.lean",
+          "line": 203,
+          "name": "visits_before",
+          "note": "a top-level run that reaches a PC outside the closure avoiding a stop set visited the stop set; with the error tail and the success edges as the stop set this is the bridge from exit code 0 to a success edge"
+        },
+        {
+          "file": "examples/lean/PToken/ErrorTailPins.lean",
+          "line": 17,
+          "name": "ptokenInsns",
+          "note": "the decoded deployed bytes; qedsvm ties PCs to instructions with native_decide (fund policy decision needed, see the batch note)"
+        }
+      ]
+    },
+    {
+      "id": "b-044",
+      "listing": "qedsvm",
+      "repo": "https://github.com/QEDGen/qedsvm",
+      "commit": "898859599c83c436365c10ae1b0802ede014ca5b",
+      "title": "p-token Transfer under a multisig succeeds only if m of its key slots match signing accounts",
+      "tier": "L",
+      "statement": null,
+      "why": "p-token is the live SPL Token program (TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA): its mainnet bytes have sha256 8190d3f7ceb6cb7a7a8d8924bff89f9f611e15ce1f806f2b6237f3311a98f697, the same bytes qedsvm embeds. The SPL Token interface says \"The variant field represents the number of signers (M) required to validate this multisignature account.\" (pinocchio/interface/src/instruction.rs:53-56); the Rust is solana-program/token at a94dd19 (p-token@v1.0.0), pinocchio/program/src/processor/mod.rs:108-151 (validate_owner). Qedsvm covers the multisig routes only for m = 0 and lists multisig signer counting among the 19 success edges behind loops (docs/SUCCESS_PROOFS.md:105-108); the count is of key slots because a multisig listing one key twice lets one signer fill both. Scope: Deployed p-token bytes (mainnet programdata ELF of TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA, sha256 8190d3f7..., read 17 Dec 2026) run in qedsvm's sBPF semantics from the entrypoint, with arbitrary memory and budget. Transfer, a 355-byte multisig authority owned by the token program and three candidate signer accounts with no data. Counts key slots, not distinct signers: a multisig that lists one key twice lets one signature fill two slots (see the dropped distinct-signers candidate).",
+      "reward_sol": null,
+      "status": "upcoming",
+      "opened": null,
+      "claimed_by": null,
+      "pr": null,
+      "receipt": null,
+      "paid_tx": null,
+      "buy_txs": [],
+      "package_dir": ".",
+      "toolchain": "leanprover/lean4:v4.30.0",
+      "trusted_native_modules": [
+        "PToken.ErrorTailPins",
+        "PToken.PanicChainPins",
+        "PToken.SuccessPaths",
+        "PToken.SuccessInputs"
+      ],
+      "trusted_native_axioms": 15,
+      "trusted_native_digest": null,
+      "reward_ldr": null,
+      "reward_buy_tx": null,
+      "burn_tx": null,
+      "hints": [
+        {
+          "file": "docs/SUCCESS_PROOFS.md",
+          "line": 88,
+          "name": "Baseline coverage",
+          "note": "success edges 4825, 4832, 5250 (Transfer) and 5063, 5070, 5473 (TransferChecked) are covered; the 19 others sit behind loops"
+        },
+        {
+          "file": "examples/lean/PToken/ErrorTailPins.lean",
+          "line": 89,
+          "name": "ptoken_error_tail_fails_closed",
+          "note": "the shared error tail at PCs 3536-3542 never halts with exit code 0"
+        },
+        {
+          "file": "SVM/SBPF/StaticReach.lean",
+          "line": 203,
+          "name": "visits_before",
+          "note": "a top-level run that reaches a PC outside the closure avoiding a stop set visited the stop set; with the error tail and the success edges as the stop set this is the bridge from exit code 0 to a success edge"
+        },
+        {
+          "file": "examples/lean/PToken/ErrorTailPins.lean",
+          "line": 17,
+          "name": "ptokenInsns",
+          "note": "the decoded deployed bytes; qedsvm ties PCs to instructions with native_decide (fund policy decision needed, see the batch note)"
+        }
+      ]
+    },
+    {
+      "id": "b-045",
+      "listing": "qedsvm",
+      "repo": "https://github.com/QEDGen/qedsvm",
+      "commit": "898859599c83c436365c10ae1b0802ede014ca5b",
+      "title": "p-token Approve needs the owner's signature and sets exactly that delegate and amount",
+      "tier": "L",
+      "statement": null,
+      "why": "p-token is the live SPL Token program (TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA): its mainnet bytes have sha256 8190d3f7ceb6cb7a7a8d8924bff89f9f611e15ce1f806f2b6237f3311a98f697, the same bytes qedsvm embeds. The SPL Token interface says \"Approves a delegate. A delegate is given the authority over tokens on behalf of the source account's owner.\" (pinocchio/interface/src/instruction.rs:100-101); the Rust is solana-program/token at a94dd19 (p-token@v1.0.0), pinocchio/program/src/processor/shared/approve.rs:14-84. No theorem covers Approve on the bytes beyond qedsvm's two traced failure paths (Generated/PTokenApproveFrozenLifted.lean, PTokenApproveOwnerMismatchLifted.lean). Scope: Deployed p-token bytes (mainnet programdata ELF of TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA, sha256 8190d3f7..., read 17 Dec 2026) run in qedsvm's sBPF semantics from the entrypoint, with arbitrary memory and budget. Approve, 3 distinct accounts, delegate and owner with no data.",
+      "reward_sol": null,
+      "status": "upcoming",
+      "opened": null,
+      "claimed_by": null,
+      "pr": null,
+      "receipt": null,
+      "paid_tx": null,
+      "buy_txs": [],
+      "package_dir": ".",
+      "toolchain": "leanprover/lean4:v4.30.0",
+      "trusted_native_modules": [
+        "PToken.ErrorTailPins",
+        "PToken.PanicChainPins",
+        "PToken.SuccessPaths",
+        "PToken.SuccessInputs"
+      ],
+      "trusted_native_axioms": 15,
+      "trusted_native_digest": null,
+      "reward_ldr": null,
+      "reward_buy_tx": null,
+      "burn_tx": null,
+      "hints": [
+        {
+          "file": "examples/lean/PToken/ErrorTailPins.lean",
+          "line": 89,
+          "name": "ptoken_error_tail_fails_closed",
+          "note": "the shared error tail at PCs 3536-3542 never halts with exit code 0"
+        },
+        {
+          "file": "SVM/SBPF/StaticReach.lean",
+          "line": 203,
+          "name": "visits_before",
+          "note": "a top-level run that reaches a PC outside the closure avoiding a stop set visited the stop set; with the error tail and the success edges as the stop set this is the bridge from exit code 0 to a success edge"
+        },
+        {
+          "file": "docs/SUCCESS_PROOFS.md",
+          "line": 88,
+          "name": "Baseline coverage",
+          "note": "success edges 4825, 4832, 5250 (Transfer) and 5063, 5070, 5473 (TransferChecked) are covered; the 19 others sit behind loops"
+        },
+        {
+          "file": "examples/lean/PToken/ErrorTailPins.lean",
+          "line": 17,
+          "name": "ptokenInsns",
+          "note": "the decoded deployed bytes; qedsvm ties PCs to instructions with native_decide (fund policy decision needed, see the batch note)"
+        }
+      ]
+    },
+    {
+      "id": "b-046",
+      "listing": "qedsvm",
+      "repo": "https://github.com/QEDGen/qedsvm",
+      "commit": "898859599c83c436365c10ae1b0802ede014ca5b",
+      "title": "p-token TransferChecked checks the mint and decimals and debits exactly the amount",
+      "tier": "L",
+      "statement": null,
+      "why": "p-token is the live SPL Token program (TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA): its mainnet bytes have sha256 8190d3f7ceb6cb7a7a8d8924bff89f9f611e15ce1f806f2b6237f3311a98f697, the same bytes qedsvm embeds. The SPL Token interface says \"This instruction differs from Transfer in that the token mint and decimals value is checked by the caller.\" (pinocchio/interface/src/instruction.rs:251-252); the Rust is solana-program/token at a94dd19 (p-token@v1.0.0), pinocchio/program/src/processor/shared/transfer.rs:116-128. Qedsvm covers TransferChecked's three success edges with generated guards but \"TransferChecked still has no authored readable requirements theorem\" (docs/SUCCESS_PROOFS.md:109-110). Scope: Deployed p-token bytes (mainnet programdata ELF of TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA, sha256 8190d3f7..., read 17 Dec 2026) run in qedsvm's sBPF semantics from the entrypoint, with arbitrary memory and budget. TransferChecked, 4 distinct accounts, an authority with no data. The destination credit is stated modulo 2^64.",
+      "reward_sol": null,
+      "status": "upcoming",
+      "opened": null,
+      "claimed_by": null,
+      "pr": null,
+      "receipt": null,
+      "paid_tx": null,
+      "buy_txs": [],
+      "package_dir": ".",
+      "toolchain": "leanprover/lean4:v4.30.0",
+      "trusted_native_modules": [
+        "PToken.ErrorTailPins",
+        "PToken.PanicChainPins",
+        "PToken.SuccessPaths",
+        "PToken.SuccessInputs"
+      ],
+      "trusted_native_axioms": 15,
+      "trusted_native_digest": null,
+      "reward_ldr": null,
+      "reward_buy_tx": null,
+      "burn_tx": null,
+      "hints": [
+        {
+          "file": "examples/lean/PToken/SuccessPaths.lean",
+          "line": 209,
+          "name": "path4825",
+          "note": "generated guard and route facts for one Transfer success edge; the generator (docs/SUCCESS_PROOFS.md) emits these for the edges listed in success-proof-inputs.json"
+        },
+        {
+          "file": "examples/lean/PToken/ErrorTailPins.lean",
+          "line": 89,
+          "name": "ptoken_error_tail_fails_closed",
+          "note": "the shared error tail at PCs 3536-3542 never halts with exit code 0"
+        },
+        {
+          "file": "SVM/SBPF/StaticReach.lean",
+          "line": 203,
+          "name": "visits_before",
+          "note": "a top-level run that reaches a PC outside the closure avoiding a stop set visited the stop set; with the error tail and the success edges as the stop set this is the bridge from exit code 0 to a success edge"
+        },
+        {
+          "file": "examples/lean/PToken/ErrorTailPins.lean",
+          "line": 17,
+          "name": "ptokenInsns",
+          "note": "the decoded deployed bytes; qedsvm ties PCs to instructions with native_decide (fund policy decision needed, see the batch note)"
+        }
+      ]
+    },
+    {
+      "id": "b-047",
+      "listing": "qedsvm",
+      "repo": "https://github.com/QEDGen/qedsvm",
+      "commit": "898859599c83c436365c10ae1b0802ede014ca5b",
+      "title": "p-token SetAuthority on minting succeeds only if an authority is set and it signed",
+      "tier": "L",
+      "statement": null,
+      "why": "p-token is the live SPL Token program (TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA): its mainnet bytes have sha256 8190d3f7ceb6cb7a7a8d8924bff89f9f611e15ce1f806f2b6237f3311a98f697, the same bytes qedsvm embeds. The SPL Token interface says \"If no mint authority is present then the mint has a fixed supply and no further tokens may be minted.\" (pinocchio/interface/src/state/mint.rs:9-12); the Rust is solana-program/token at a94dd19 (p-token@v1.0.0), pinocchio/program/src/processor/set_authority.rs:93-106. No theorem covers SetAuthority's success on the bytes (qedsvm has two traced failure paths); with the MintTo bounty this pins down that a cleared mint authority stays cleared under MintTokens. Scope: Deployed p-token bytes (mainnet programdata ELF of TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA, sha256 8190d3f7..., read 17 Dec 2026) run in qedsvm's sBPF semantics from the entrypoint, with arbitrary memory and budget. SetAuthority with type MintTokens on a mint, 2 distinct accounts, an authority with no data. With MintTo's statement this gives: once the mint authority is cleared, neither SetAuthority with type MintTokens nor MintTo can succeed on that mint in these layouts (InitializeMint is a separate bounty).",
+      "reward_sol": null,
+      "status": "upcoming",
+      "opened": null,
+      "claimed_by": null,
+      "pr": null,
+      "receipt": null,
+      "paid_tx": null,
+      "buy_txs": [],
+      "package_dir": ".",
+      "toolchain": "leanprover/lean4:v4.30.0",
+      "trusted_native_modules": [
+        "PToken.ErrorTailPins",
+        "PToken.PanicChainPins",
+        "PToken.SuccessPaths",
+        "PToken.SuccessInputs"
+      ],
+      "trusted_native_axioms": 15,
+      "trusted_native_digest": null,
+      "reward_ldr": null,
+      "reward_buy_tx": null,
+      "burn_tx": null,
+      "hints": [
+        {
+          "file": "examples/lean/PToken/ErrorTailPins.lean",
+          "line": 89,
+          "name": "ptoken_error_tail_fails_closed",
+          "note": "the shared error tail at PCs 3536-3542 never halts with exit code 0"
+        },
+        {
+          "file": "SVM/SBPF/StaticReach.lean",
+          "line": 203,
+          "name": "visits_before",
+          "note": "a top-level run that reaches a PC outside the closure avoiding a stop set visited the stop set; with the error tail and the success edges as the stop set this is the bridge from exit code 0 to a success edge"
+        },
+        {
+          "file": "docs/SUCCESS_PROOFS.md",
+          "line": 88,
+          "name": "Baseline coverage",
+          "note": "success edges 4825, 4832, 5250 (Transfer) and 5063, 5070, 5473 (TransferChecked) are covered; the 19 others sit behind loops"
+        },
+        {
+          "file": "examples/lean/PToken/ErrorTailPins.lean",
+          "line": 17,
+          "name": "ptokenInsns",
+          "note": "the decoded deployed bytes; qedsvm ties PCs to instructions with native_decide (fund policy decision needed, see the batch note)"
+        }
+      ]
+    },
+    {
+      "id": "b-048",
+      "listing": "qedsvm",
+      "repo": "https://github.com/QEDGen/qedsvm",
+      "commit": "898859599c83c436365c10ae1b0802ede014ca5b",
+      "title": "p-token CloseAccount needs zero tokens or wrapped SOL, zeroes lamports, credits mod 2^64",
+      "tier": "L",
+      "statement": null,
+      "why": "p-token is the live SPL Token program (TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA): its mainnet bytes have sha256 8190d3f7ceb6cb7a7a8d8924bff89f9f611e15ce1f806f2b6237f3311a98f697, the same bytes qedsvm embeds. The SPL Token interface says \"Non-native accounts may only be closed if its token amount is zero.\" (pinocchio/interface/src/instruction.rs:196-197); the Rust is solana-program/token at a94dd19 (p-token@v1.0.0), pinocchio/program/src/processor/close_account.rs:15-60. Qedsvm has one traced CloseAccount path (Generated/PTokenCloseAccountTracedLifted.lean) and no whole-program fact about the lamports moved. Scope: Deployed p-token bytes (mainnet programdata ELF of TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA, sha256 8190d3f7..., read 17 Dec 2026) run in qedsvm's sBPF semantics from the entrypoint, with arbitrary memory and budget. CloseAccount, 3 distinct accounts, destination and authority with no data. Destination lamports stated modulo 2^64.",
+      "reward_sol": null,
+      "status": "upcoming",
+      "opened": null,
+      "claimed_by": null,
+      "pr": null,
+      "receipt": null,
+      "paid_tx": null,
+      "buy_txs": [],
+      "package_dir": ".",
+      "toolchain": "leanprover/lean4:v4.30.0",
+      "trusted_native_modules": [
+        "PToken.ErrorTailPins",
+        "PToken.PanicChainPins",
+        "PToken.SuccessPaths",
+        "PToken.SuccessInputs"
+      ],
+      "trusted_native_axioms": 15,
+      "trusted_native_digest": null,
+      "reward_ldr": null,
+      "reward_buy_tx": null,
+      "burn_tx": null,
+      "hints": [
+        {
+          "file": "examples/lean/PToken/ErrorTailPins.lean",
+          "line": 89,
+          "name": "ptoken_error_tail_fails_closed",
+          "note": "the shared error tail at PCs 3536-3542 never halts with exit code 0"
+        },
+        {
+          "file": "SVM/SBPF/StaticReach.lean",
+          "line": 203,
+          "name": "visits_before",
+          "note": "a top-level run that reaches a PC outside the closure avoiding a stop set visited the stop set; with the error tail and the success edges as the stop set this is the bridge from exit code 0 to a success edge"
+        },
+        {
+          "file": "docs/SUCCESS_PROOFS.md",
+          "line": 88,
+          "name": "Baseline coverage",
+          "note": "success edges 4825, 4832, 5250 (Transfer) and 5063, 5070, 5473 (TransferChecked) are covered; the 19 others sit behind loops"
+        },
+        {
+          "file": "examples/lean/PToken/ErrorTailPins.lean",
+          "line": 17,
+          "name": "ptokenInsns",
+          "note": "the decoded deployed bytes; qedsvm ties PCs to instructions with native_decide (fund policy decision needed, see the batch note)"
+        }
+      ]
+    },
+    {
+      "id": "b-049",
+      "listing": "qedsvm",
+      "repo": "https://github.com/QEDGen/qedsvm",
+      "commit": "898859599c83c436365c10ae1b0802ede014ca5b",
+      "title": "p-token Freeze and Thaw need the mint's freeze authority and flip only Initialized and Frozen",
+      "tier": "L",
+      "statement": null,
+      "why": "p-token is the live SPL Token program (TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA): its mainnet bytes have sha256 8190d3f7ceb6cb7a7a8d8924bff89f9f611e15ce1f806f2b6237f3311a98f697, the same bytes qedsvm embeds. The SPL Token interface says \"Freeze an Initialized account using the Mint's `freeze_authority` (if set).\" (pinocchio/interface/src/instruction.rs:213-214); the Rust is solana-program/token at a94dd19 (p-token@v1.0.0), pinocchio/program/src/processor/shared/toggle_account_state.rs:13-52. Qedsvm has traced Freeze and Thaw failure paths only (Generated/PTokenFreeze*Lifted.lean, PTokenThawNotFrozenLifted.lean). Scope: Deployed p-token bytes (mainnet programdata ELF of TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA, sha256 8190d3f7..., read 17 Dec 2026) run in qedsvm's sBPF semantics from the entrypoint, with arbitrary memory and budget. FreezeAccount and ThawAccount, 3 distinct accounts, an authority with no data.",
+      "reward_sol": null,
+      "status": "upcoming",
+      "opened": null,
+      "claimed_by": null,
+      "pr": null,
+      "receipt": null,
+      "paid_tx": null,
+      "buy_txs": [],
+      "package_dir": ".",
+      "toolchain": "leanprover/lean4:v4.30.0",
+      "trusted_native_modules": [
+        "PToken.ErrorTailPins",
+        "PToken.PanicChainPins",
+        "PToken.SuccessPaths",
+        "PToken.SuccessInputs"
+      ],
+      "trusted_native_axioms": 15,
+      "trusted_native_digest": null,
+      "reward_ldr": null,
+      "reward_buy_tx": null,
+      "burn_tx": null,
+      "hints": [
+        {
+          "file": "examples/lean/PToken/ErrorTailPins.lean",
+          "line": 89,
+          "name": "ptoken_error_tail_fails_closed",
+          "note": "the shared error tail at PCs 3536-3542 never halts with exit code 0"
+        },
+        {
+          "file": "SVM/SBPF/StaticReach.lean",
+          "line": 203,
+          "name": "visits_before",
+          "note": "a top-level run that reaches a PC outside the closure avoiding a stop set visited the stop set; with the error tail and the success edges as the stop set this is the bridge from exit code 0 to a success edge"
+        },
+        {
+          "file": "docs/SUCCESS_PROOFS.md",
+          "line": 88,
+          "name": "Baseline coverage",
+          "note": "success edges 4825, 4832, 5250 (Transfer) and 5063, 5070, 5473 (TransferChecked) are covered; the 19 others sit behind loops"
+        },
+        {
+          "file": "examples/lean/PToken/ErrorTailPins.lean",
+          "line": 17,
+          "name": "ptokenInsns",
+          "note": "the decoded deployed bytes; qedsvm ties PCs to instructions with native_decide (fund policy decision needed, see the batch note)"
+        }
+      ]
+    },
+    {
+      "id": "b-050",
+      "listing": "qedsvm",
+      "repo": "https://github.com/QEDGen/qedsvm",
+      "commit": "898859599c83c436365c10ae1b0802ede014ca5b",
+      "title": "p-token Burn debits exactly the amount and takes it from supply mod 2^64",
+      "tier": "L",
+      "statement": null,
+      "why": "p-token is the live SPL Token program (TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA): its mainnet bytes have sha256 8190d3f7ceb6cb7a7a8d8924bff89f9f611e15ce1f806f2b6237f3311a98f697, the same bytes qedsvm embeds. The SPL Token interface says \"Burns tokens by removing them from an account.\" (pinocchio/interface/src/instruction.rs:175); the Rust is solana-program/token at a94dd19 (p-token@v1.0.0), pinocchio/program/src/processor/shared/burn.rs:18-98. Qedsvm has one traced Burn path (PToken/BurnRefinement.lean:19-29) and no whole-program fact; supply is stated modulo 2^64 because the bytes subtract without a check. Scope: Deployed p-token bytes (mainnet programdata ELF of TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA, sha256 8190d3f7..., read 17 Dec 2026) run in qedsvm's sBPF semantics from the entrypoint, with arbitrary memory and budget. Burn, 3 distinct accounts, an authority with no data. Supply stated modulo 2^64 (the bytes subtract without a check).",
+      "reward_sol": null,
+      "status": "upcoming",
+      "opened": null,
+      "claimed_by": null,
+      "pr": null,
+      "receipt": null,
+      "paid_tx": null,
+      "buy_txs": [],
+      "package_dir": ".",
+      "toolchain": "leanprover/lean4:v4.30.0",
+      "trusted_native_modules": [
+        "PToken.ErrorTailPins",
+        "PToken.PanicChainPins",
+        "PToken.SuccessPaths",
+        "PToken.SuccessInputs"
+      ],
+      "trusted_native_axioms": 15,
+      "trusted_native_digest": null,
+      "reward_ldr": null,
+      "reward_buy_tx": null,
+      "burn_tx": null,
+      "hints": [
+        {
+          "file": "examples/lean/PToken/ErrorTailPins.lean",
+          "line": 89,
+          "name": "ptoken_error_tail_fails_closed",
+          "note": "the shared error tail at PCs 3536-3542 never halts with exit code 0"
+        },
+        {
+          "file": "SVM/SBPF/StaticReach.lean",
+          "line": 203,
+          "name": "visits_before",
+          "note": "a top-level run that reaches a PC outside the closure avoiding a stop set visited the stop set; with the error tail and the success edges as the stop set this is the bridge from exit code 0 to a success edge"
+        },
+        {
+          "file": "docs/SUCCESS_PROOFS.md",
+          "line": 88,
+          "name": "Baseline coverage",
+          "note": "success edges 4825, 4832, 5250 (Transfer) and 5063, 5070, 5473 (TransferChecked) are covered; the 19 others sit behind loops"
+        },
+        {
+          "file": "examples/lean/PToken/ErrorTailPins.lean",
+          "line": 17,
+          "name": "ptokenInsns",
+          "note": "the decoded deployed bytes; qedsvm ties PCs to instructions with native_decide (fund policy decision needed, see the batch note)"
+        }
+      ]
+    },
+    {
+      "id": "b-051",
+      "listing": "qedsvm",
+      "repo": "https://github.com/QEDGen/qedsvm",
+      "commit": "898859599c83c436365c10ae1b0802ede014ca5b",
+      "title": "p-token Revoke needs the owner's or delegate's signature and leaves no delegate and no allowance",
+      "tier": "L",
+      "statement": null,
+      "why": "p-token is the live SPL Token program (TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA): its mainnet bytes have sha256 8190d3f7ceb6cb7a7a8d8924bff89f9f611e15ce1f806f2b6237f3311a98f697, the same bytes qedsvm embeds. The SPL Token interface says \"Revokes the delegate's authority.\" (pinocchio/interface/src/instruction.rs:121-127); the Rust is solana-program/token at a94dd19 (p-token@v1.0.0), pinocchio/program/src/processor/revoke.rs:13-54. No theorem covers Revoke's success on the bytes (qedsvm has two traced failure paths); either the owner or the current delegate may revoke. Scope: Deployed p-token bytes (mainnet programdata ELF of TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA, sha256 8190d3f7..., read 17 Dec 2026) run in qedsvm's sBPF semantics from the entrypoint, with arbitrary memory and budget. Revoke, 2 distinct accounts, an authority with no data.",
+      "reward_sol": null,
+      "status": "upcoming",
+      "opened": null,
+      "claimed_by": null,
+      "pr": null,
+      "receipt": null,
+      "paid_tx": null,
+      "buy_txs": [],
+      "package_dir": ".",
+      "toolchain": "leanprover/lean4:v4.30.0",
+      "trusted_native_modules": [
+        "PToken.ErrorTailPins",
+        "PToken.PanicChainPins",
+        "PToken.SuccessPaths",
+        "PToken.SuccessInputs"
+      ],
+      "trusted_native_axioms": 15,
+      "trusted_native_digest": null,
+      "reward_ldr": null,
+      "reward_buy_tx": null,
+      "burn_tx": null,
+      "hints": [
+        {
+          "file": "examples/lean/PToken/ErrorTailPins.lean",
+          "line": 89,
+          "name": "ptoken_error_tail_fails_closed",
+          "note": "the shared error tail at PCs 3536-3542 never halts with exit code 0"
+        },
+        {
+          "file": "SVM/SBPF/StaticReach.lean",
+          "line": 203,
+          "name": "visits_before",
+          "note": "a top-level run that reaches a PC outside the closure avoiding a stop set visited the stop set; with the error tail and the success edges as the stop set this is the bridge from exit code 0 to a success edge"
+        },
+        {
+          "file": "docs/SUCCESS_PROOFS.md",
+          "line": 88,
+          "name": "Baseline coverage",
+          "note": "success edges 4825, 4832, 5250 (Transfer) and 5063, 5070, 5473 (TransferChecked) are covered; the 19 others sit behind loops"
+        },
+        {
+          "file": "examples/lean/PToken/ErrorTailPins.lean",
+          "line": 17,
+          "name": "ptokenInsns",
+          "note": "the decoded deployed bytes; qedsvm ties PCs to instructions with native_decide (fund policy decision needed, see the batch note)"
+        }
+      ]
+    },
+    {
+      "id": "b-052",
+      "listing": "qedsvm",
+      "repo": "https://github.com/QEDGen/qedsvm",
+      "commit": "898859599c83c436365c10ae1b0802ede014ca5b",
+      "title": "p-token InitializeMint2 refuses an initialized mint and records authority and decimals",
+      "tier": "L",
+      "statement": null,
+      "why": "p-token is the live SPL Token program (TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA): its mainnet bytes have sha256 8190d3f7ceb6cb7a7a8d8924bff89f9f611e15ce1f806f2b6237f3311a98f697, the same bytes qedsvm embeds. The SPL Token interface says \"The `InitializeMint` instruction requires no signers and MUST be included within the same Transaction\" (pinocchio/interface/src/instruction.rs:13-16); the Rust is solana-program/token at a94dd19 (p-token@v1.0.0), pinocchio/program/src/processor/shared/initialize_mint.rs:17-95. Qedsvm has one traced InitializeMint2 path (Generated/PTokenInitializeMint2TracedLifted.lean) and no fact that a second initialization fails on every path. Scope: Deployed p-token bytes (mainnet programdata ELF of TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA, sha256 8190d3f7..., read 17 Dec 2026) run in qedsvm's sBPF semantics from the entrypoint, with arbitrary memory and budget. InitializeMint2 (rent from the sysvar syscall, any sysvar values), 1 account; the instruction requests no freeze authority, and the statement says nothing about the freeze-authority bytes afterwards.",
+      "reward_sol": null,
+      "status": "upcoming",
+      "opened": null,
+      "claimed_by": null,
+      "pr": null,
+      "receipt": null,
+      "paid_tx": null,
+      "buy_txs": [],
+      "package_dir": ".",
+      "toolchain": "leanprover/lean4:v4.30.0",
+      "trusted_native_modules": [
+        "PToken.ErrorTailPins",
+        "PToken.PanicChainPins",
+        "PToken.SuccessPaths",
+        "PToken.SuccessInputs"
+      ],
+      "trusted_native_axioms": 15,
+      "trusted_native_digest": null,
+      "reward_ldr": null,
+      "reward_buy_tx": null,
+      "burn_tx": null,
+      "hints": [
+        {
+          "file": "examples/lean/PToken/ErrorTailPins.lean",
+          "line": 89,
+          "name": "ptoken_error_tail_fails_closed",
+          "note": "the shared error tail at PCs 3536-3542 never halts with exit code 0"
+        },
+        {
+          "file": "SVM/SBPF/StaticReach.lean",
+          "line": 203,
+          "name": "visits_before",
+          "note": "a top-level run that reaches a PC outside the closure avoiding a stop set visited the stop set; with the error tail and the success edges as the stop set this is the bridge from exit code 0 to a success edge"
+        },
+        {
+          "file": "docs/SUCCESS_PROOFS.md",
+          "line": 88,
+          "name": "Baseline coverage",
+          "note": "success edges 4825, 4832, 5250 (Transfer) and 5063, 5070, 5473 (TransferChecked) are covered; the 19 others sit behind loops"
+        },
+        {
+          "file": "examples/lean/PToken/ErrorTailPins.lean",
+          "line": 17,
+          "name": "ptokenInsns",
+          "note": "the decoded deployed bytes; qedsvm ties PCs to instructions with native_decide (fund policy decision needed, see the batch note)"
+        }
+      ]
+    },
+    {
+      "id": "b-053",
+      "listing": "qedsvm",
+      "repo": "https://github.com/QEDGen/qedsvm",
+      "commit": "898859599c83c436365c10ae1b0802ede014ca5b",
+      "title": "p-token InitializeAccount3 refuses an initialized account and records the given mint and owner",
+      "tier": "L",
+      "statement": null,
+      "why": "p-token is the live SPL Token program (TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA): its mainnet bytes have sha256 8190d3f7ceb6cb7a7a8d8924bff89f9f611e15ce1f806f2b6237f3311a98f697, the same bytes qedsvm embeds. The SPL Token interface says \"Otherwise another party can acquire ownership of the uninitialized account.\" (pinocchio/interface/src/instruction.rs:37-41); the Rust is solana-program/token at a94dd19 (p-token@v1.0.0), pinocchio/program/src/processor/shared/initialize_account.rs:22-96. No theorem covers InitializeAccount3 on the bytes; it reads rent through the sol_get_rent_sysvar syscall, and the statement holds whatever sysvar values the state carries. Scope: Deployed p-token bytes (mainnet programdata ELF of TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA, sha256 8190d3f7..., read 17 Dec 2026) run in qedsvm's sBPF semantics from the entrypoint, with arbitrary memory and budget. InitializeAccount3 (rent from the sysvar syscall, any sysvar values), 2 distinct accounts.",
+      "reward_sol": null,
+      "status": "upcoming",
+      "opened": null,
+      "claimed_by": null,
+      "pr": null,
+      "receipt": null,
+      "paid_tx": null,
+      "buy_txs": [],
+      "package_dir": ".",
+      "toolchain": "leanprover/lean4:v4.30.0",
+      "trusted_native_modules": [
+        "PToken.ErrorTailPins",
+        "PToken.PanicChainPins",
+        "PToken.SuccessPaths",
+        "PToken.SuccessInputs"
+      ],
+      "trusted_native_axioms": 15,
+      "trusted_native_digest": null,
+      "reward_ldr": null,
+      "reward_buy_tx": null,
+      "burn_tx": null,
+      "hints": [
+        {
+          "file": "examples/lean/PToken/ErrorTailPins.lean",
+          "line": 89,
+          "name": "ptoken_error_tail_fails_closed",
+          "note": "the shared error tail at PCs 3536-3542 never halts with exit code 0"
+        },
+        {
+          "file": "SVM/SBPF/StaticReach.lean",
+          "line": 203,
+          "name": "visits_before",
+          "note": "a top-level run that reaches a PC outside the closure avoiding a stop set visited the stop set; with the error tail and the success edges as the stop set this is the bridge from exit code 0 to a success edge"
+        },
+        {
+          "file": "docs/SUCCESS_PROOFS.md",
+          "line": 88,
+          "name": "Baseline coverage",
+          "note": "success edges 4825, 4832, 5250 (Transfer) and 5063, 5070, 5473 (TransferChecked) are covered; the 19 others sit behind loops"
+        },
+        {
+          "file": "examples/lean/PToken/ErrorTailPins.lean",
+          "line": 17,
+          "name": "ptokenInsns",
+          "note": "the decoded deployed bytes; qedsvm ties PCs to instructions with native_decide (fund policy decision needed, see the batch note)"
+        }
+      ]
     }
   ]
 }

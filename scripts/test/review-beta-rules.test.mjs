@@ -39,7 +39,7 @@ const young = { pr: 5, userId: 501, login: 'early', payTo: 'addr-early', pushedA
 const old = { pr: 6, userId: 4242, login: 'later', payTo: 'addr-later', pushedAt: '2026-12-13T09:00:00Z', accountCreatedAt: '2025-01-01T00:00:00Z', ok: true };
 
 test('BR-2a: flipping BETA_PERIOD to false before the payout moves an in-flight win from the earliest beta proof to a later one', () => {
-  assert.equal(BETA_PERIOD, true);
+  assert.equal(BETA_PERIOD, false); // the opening is set; these proofs are pushed before it
   assert.equal(pickWinner({ submissions: [young, old], now: Date.parse('2026-12-14T00:00:00Z') }).winner.pr, 5, 'the beta-period winner');
   // The public program opens on 20 Dec; the payout for this bounty was held (fair-share queue, an earlier pull request
   // awaiting --over, a pending reconcile) and runs after the flip, on the same signed data.
@@ -141,4 +141,23 @@ test('BR-6: during the beta an outsider\'s earlier passing pull request, which c
   const winner = { bounty: 'b-001', pr: 7, userId: 4242, pushedAt: '2026-12-13T08:00:00Z' };
   // auto calls preflight without --over, so a non-empty list refuses the payout on every run until Kay pays by hand.
   assert.deepEqual(earlierOpen({ record: winner, api }), [], 'during the beta #5 (outside the cohort) can never be signed, yet it is an undecided earlier proof for ever');
+});
+
+// ---------------------------------------------------------------- BR-7: rule 10 in rule 3
+
+test('BR-7: after the opening, an earlier passing proof from an account under 30 days old (never payable, rule 10) does not block the winner', () => {
+  const opensAt = '2026-12-17T12:00:00Z';
+  const api = (path) => {
+    if (path.startsWith('repos/kaylum54/lean-directory/pulls?')) return path.includes('page=1') ? [{ number: 5, head: { sha: '5'.repeat(40) }, user: { id: 777, login: 'fresh' }, created_at: '2026-12-18T06:00:00Z' }] : [];
+    if (path.endsWith('/pulls/5/files?per_page=100')) return [{ filename: 'bounties/b-001/Proof.lean' }, { filename: 'bounties/b-001/PAYOUT.txt' }];
+    if (path.includes(`/commits/${'5'.repeat(40)}/check-suites`)) return { check_suites: [{ head_sha: '5'.repeat(40), created_at: '2026-12-18T07:00:00Z' }] };
+    if (path === 'user/777') return { id: 777, created_at: '2026-12-10T00:00:00Z' };
+    if (path.includes('/actions/runs')) return { workflow_runs: [{ path: '.github/workflows/verify-bounty.yml', event: 'pull_request', head_sha: '5'.repeat(40), check_suite_id: 1 }] };
+    if (path.includes('/check-runs')) return { check_runs: [{ name: 'audit', check_suite: { id: 1 }, app: { slug: 'github-actions' }, status: 'completed', conclusion: 'success', started_at: '2026-12-18T07:01:00Z' }] };
+    throw new Error(`unexpected ${path}`);
+  };
+  const winner = { bounty: 'b-001', pr: 7, userId: 4242, pushedAt: '2026-12-18T08:00:00Z' };
+  assert.deepEqual(earlierOpen({ record: winner, api, opensAt }), [], '#5 can never be signed (rule 10), so it must not hold the payout for ever');
+  const aged = (path) => path === 'user/777' ? { id: 777, created_at: '2026-10-01T00:00:00Z' } : api(path);
+  assert.deepEqual(earlierOpen({ record: winner, api: aged, opensAt }), [5], 'an eligible earlier proof still blocks (rule 3)');
 });

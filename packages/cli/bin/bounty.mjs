@@ -67,10 +67,13 @@ function proofPath(b, file) {
   return candidates.map((f) => resolve(f)).find((f) => existsSync(f)) ?? resolve(candidates[0]);
 }
 
+/** The compiler trust behind a pass (fund policy, 17 Dec 2026): how many native_decide axioms, from which modules. */
+const trustedNote = (c) => (c.trusted?.length ? ` and ${c.trusted.length} native_decide axioms trusted from ${(c.trustedModules?.modules ?? []).filter((m) => m.present).map((m) => m.module).join(', ') || 'the trusted modules'}` : '');
+
 function printVerdict(v, json) {
   if (json) return console.log(JSON.stringify(v, null, 2));
   console.log(`${v.ok ? 'PASS' : 'FAIL'} ${v.id} ${v.theorem ?? ''}`);
-  for (const c of v.checks) console.log(`  ${c.skipped ? 'skip' : c.ok ? 'ok  ' : 'FAIL'}  ${c.name}${c.reason ? `: ${c.reason}` : ''}${c.axioms ? ` [${c.axioms.join(', ')}]` : ''}`);
+  for (const c of v.checks) console.log(`  ${c.skipped ? 'skip' : c.ok ? 'ok  ' : 'FAIL'}  ${c.name}${c.reason ? `: ${c.reason}` : ''}${c.axioms ? ` [${c.axioms.join(', ')}]` : ''}${trustedNote(c)}`);
   console.log(`  not checked: ${v.notChecked}`);
 }
 

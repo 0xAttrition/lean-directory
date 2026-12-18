@@ -1,9 +1,9 @@
 {
   "clawd-lean-solana-client": {
-    "commit": "f11302363071717f720c2be8205988d62705264b",
-    "leanFiles": 153,
-    "coreLines": 16365,
-    "proofLines": 6498,
+    "commit": "a16a33fe887a584437cdd47c3b9a3e061af6d0bb",
+    "leanFiles": 160,
+    "coreLines": 17050,
+    "proofLines": 6509,
     "counts": {
       "sorry": 0,
       "admit": 0,
@@ -107,16 +107,20 @@
         "heading": "7. Honest gaps",
         "file": "SLIM-PROVE-SPEED-REPORT.md",
         "line": 329,
-        "url": "https://github.com/Solizardking/lean-solana-client/blob/f11302363071717f720c2be8205988d62705264b/SLIM-PROVE-SPEED-REPORT.md#L329"
+        "url": "https://github.com/Solizardking/lean-solana-client/blob/a16a33fe887a584437cdd47c3b9a3e061af6d0bb/SLIM-PROVE-SPEED-REPORT.md#L329"
       },
       {
         "heading": "Model boundary (assumptions, not proved facts)",
         "file": "aristotle/metaplex_spec.md",
         "line": 28,
-        "url": "https://github.com/Solizardking/lean-solana-client/blob/f11302363071717f720c2be8205988d62705264b/aristotle/metaplex_spec.md#L28"
+        "url": "https://github.com/Solizardking/lean-solana-client/blob/a16a33fe887a584437cdd47c3b9a3e061af6d0bb/aristotle/metaplex_spec.md#L28"
       }
     ],
-    "statedCore": null
+    "statedCore": null,
+    "build": {
+      "ciBuildStepSeconds": 32,
+      "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222796026"
+    }
   },
   "foundra-aura": {
     "commit": "e5a1e9665283158bc5757f0d08a34614c7763f7af4397273dca11517ca5b735c",
@@ -218,8 +222,8 @@
     "notProven": [],
     "statedCore": null,
     "build": {
-      "ciBuildStepSeconds": 133,
-      "run": "https://github.com/kaylum54/lean-directory/actions/runs/49093706244"
+      "ciBuildStepSeconds": 140,
+      "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222785373"
     }
   },
   "geppetto": {
@@ -242,7 +246,11 @@
     "maxRecDepth": [],
     "hits": [],
     "notProven": [],
-    "statedCore": null
+    "statedCore": null,
+    "build": {
+      "ciBuildStepSeconds": 275,
+      "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222813279"
+    }
   },
   "hedgehog-lean": {
     "commit": "9d0989480c7612c4184bbba1245c9373a3b37548",
@@ -562,7 +570,11 @@
       }
     ],
     "notProven": [],
-    "statedCore": null
+    "statedCore": null,
+    "build": {
+      "ciBuildStepSeconds": 239,
+      "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222828161"
+    }
   },
   "lean-shielded-pool": {
     "commit": "e5773aa6c3dff3dd58a8884080b4fb8fecef443c",
@@ -744,8 +756,8 @@
     ],
     "statedCore": null,
     "build": {
-      "ciBuildStepSeconds": 151,
-      "run": "https://github.com/kaylum54/lean-directory/actions/runs/49093701076"
+      "ciBuildStepSeconds": 162,
+      "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222865244"
     }
   },
   "noventia-protected-transfer": {
@@ -884,8 +896,8 @@
     "notProven": [],
     "statedCore": null,
     "build": {
-      "ciBuildStepSeconds": 184,
-      "run": "https://github.com/kaylum54/lean-directory/actions/runs/48087303980"
+      "ciBuildStepSeconds": 258,
+      "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222833960"
     }
   },
   "stake-bunker": {
@@ -1036,8 +1048,8 @@
     "notProven": [],
     "statedCore": null,
     "build": {
-      "ciBuildStepSeconds": 303,
-      "run": "https://github.com/kaylum54/lean-directory/actions/runs/48447701554"
+      "ciBuildStepSeconds": 278,
+      "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222856107"
     }
   },
   "thewatchers-pq-vault": {
@@ -1068,7 +1080,11 @@
       }
     ],
     "notProven": [],
-    "statedCore": null
+    "statedCore": null,
+    "build": {
+      "ciBuildStepSeconds": 229,
+      "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222807845"
+    }
   },
   "token-swap-lean": {
     "commit": "7249bfd344e532e4c4bca34b172120218733837c",
@@ -1092,8 +1108,8 @@
     "notProven": [],
     "statedCore": null,
     "build": {
-      "ciBuildStepSeconds": 29,
-      "run": "https://github.com/kaylum54/lean-directory/actions/runs/48250199407"
+      "ciBuildStepSeconds": 23,
+      "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222849895"
     }
   },
   "token2022-transfer-hook": {
@@ -1263,8 +1279,8 @@
     ],
     "statedCore": null,
     "build": {
-      "ciBuildStepSeconds": 237,
-      "run": "https://github.com/kaylum54/lean-directory/actions/runs/48178331391"
+      "ciBuildStepSeconds": 230,
+      "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222842347"
     }
   },
   "zaplabs-formal": {
@@ -1415,8 +1431,8 @@
     "notProven": [],
     "statedCore": null,
     "build": {
-      "ciBuildStepSeconds": 24,
-      "run": "https://github.com/kaylum54/lean-directory/actions/runs/49201765358"
+      "ciBuildStepSeconds": 19,
+      "run": "https://github.com/kaylum54/lean-directory/actions/runs/50222873231"
     }
   }
 }

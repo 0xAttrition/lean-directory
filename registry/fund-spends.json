@@ -270,6 +270,14 @@
       "receipt": null
     },
     {
+      "sig": "576WR7TRr4EzWQyCPeEqnaz7VkN3gMw4VW3BNDnKLVgUr4WUVowS7dPqYAmvad24apX8v8u34rjww9bSW69dnb1y",
+      "date": "2026-12-18",
+      "kind": "bounty_account",
+      "bounty": "b-034",
+      "what": "Opened b-034 on the x402 rail: created its reward account (seed lean-bounty:b-034) and its burn reserve (seed lean-burn:b-034, ImmutableOwner, close authority locked to the incinerator), moved 983,158.212209 $LDR into each from the fund wallet's $LDR account, and let the payout key CwLyPUQ9A99dg6daK9QK55U55JYdRFc1JFA6uDWsU9Fa spend exactly that from each. Both halves come from the four reward buys of 17 Dec 2026, 2tk4HnF2..., 5DeDri41..., 3dByZafj... and 24bJc7KU... (rule 5 as amended 12 Dec 2026).",
+      "receipt": null
+    },
+    {
       "sig": "4kJRHcGtX7fmCZgF3cZD5BaaTiYC19hNoKSk6RryLVGYLXsXqpVVhonmMLg7ALjSkNxwa7eeAQ1ka6RMAYcDBEfh",
       "date": "2026-12-13",
       "kind": "sponsor",
@@ -348,6 +356,478 @@
       "bounty": "b-033",
       "receipt": "2b5d5590b0dcf2144360999a079ec225ac7beacdeafa22e415729d7424a70fcf",
       "what": "Burned 699,809.575776 $LDR from b-033's burn reserve, matching its payout, by the payout key as delegate; memo ldr-burn:b-033:2b5d5590b0dcf2144360999a079ec225ac7beacdeafa22e415729d7424a70fcf."
+    },
+    {
+      "sig": "2tk4HnF23uMN3cPxYNQ53NR9nsBPGHWVb1RsbYPyvGEu7rpn3ZaHotgBiqTkZThSAY2R4VfkL2JLoPhB9m2e3DEd",
+      "date": "2026-12-17",
+      "kind": "buy",
+      "bounty": "b-034",
+      "purpose": "open",
+      "tokens": "498418033887",
+      "what": "Reward and matched buy for b-034 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 498418033887 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "5DeDri41BZ69F9dn6mVQdJf7buJ6HMJNWU3xVW5YsZkNrhjNKm8MFPWXCZTjdFGkx9dzhaDHw6iHTKvA3egAEAsx",
+      "date": "2026-12-17",
+      "kind": "buy",
+      "bounty": "b-034",
+      "purpose": "open",
+      "tokens": "495206338644",
+      "what": "Reward and matched buy for b-034 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 495206338644 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "3dByZafjS95bkWvJGjNjT7B6z7fu3iTQRoaBfHTG8dtkKzVdVizo5qsBnHNFDWyaY7fEUXwGzBH1vn2LhX1vgotK",
+      "date": "2026-12-17",
+      "kind": "buy",
+      "bounty": "b-034",
+      "purpose": "open",
+      "tokens": "492025597086",
+      "what": "Reward and matched buy for b-034 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 492025597086 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "24bJc7KULuJt1XxYFzsUBXsUswWiiAprpDJ5y1y6RtKFzBX3gu4M7oLzRcqGYtzi1EV21WAjrSQEuMofDLkdvjXn",
+      "date": "2026-12-17",
+      "kind": "buy",
+      "bounty": "b-034",
+      "purpose": "open",
+      "tokens": "480666454801",
+      "what": "Reward and matched buy for b-034 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 480666454801 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "45fYbmqZ8vu3F4phFGxEUyyM6w9haKqC7PPpCbxQ2vFPZsVoa1eFa4wS26kBo8TQmfxteVUt5E7aGMhqD94oLMj4",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-012",
+      "purpose": "open",
+      "tokens": "415502731902",
+      "what": "Reward and matched buy for b-012 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 415502731902 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "eWG1ZNSnPiec39eya1iRu4ZhYKPVaXuy5GR3GeJXpZRsDdKmpwMMyVWwCgRYgbVDcg1Q56FLmKeVqCQthaqzEYb",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-013",
+      "purpose": "open",
+      "tokens": "413322772177",
+      "what": "Reward and matched buy for b-013 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 413322772177 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "5oVqBDZ2WuUS9ugEC2kq9G14LjP5s7JkDYirTVDT7bkJoKLmwC8XhU3Ke3Evi5vfKeu4QM3oQBnWrRsx6cGx8XtM",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-018",
+      "purpose": "open",
+      "tokens": "411159929149",
+      "what": "Reward and matched buy for b-018 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 411159929149 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "25nxi6JD2GaayApmZaCaUe91jU87qsNgoNvuM6e9X9RodLfmevvBXxJG2QLqyNSMdgAaoGkjUXzGLnDrbAEd5x1D",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-019",
+      "purpose": "open",
+      "tokens": "409014024062",
+      "what": "Reward and matched buy for b-019 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 409014024062 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "YKjFD3cqrENB6TnrYvBs43s6NvuZ1paqqxmiGCDQUjEUcQFswRLZEMcti4AJw7Np99LyfpiiapTqet5to7rzWdD",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-022",
+      "purpose": "open",
+      "tokens": "406896842216",
+      "what": "Reward and matched buy for b-022 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 406896842216 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "2X7GiSunEHWDfVPocnHTz3RRFvm31GdCoVytPw8rGPC2rfSkN3w3nEzx49PVy9Npw4fe8sFT8MnxtMAggoMh61nH",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-024",
+      "purpose": "open",
+      "tokens": "404784193000",
+      "what": "Reward and matched buy for b-024 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 404784193000 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "5ihgsKHQoagD5N9vKKXqm4hku6QVZJJX3wEVioaHtFEQiiR9NKo1QqZPT7rtKecCczFbAusZotzzcXXd8kwn4wcv",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-025",
+      "purpose": "open",
+      "tokens": "404122692844",
+      "what": "Reward and matched buy for b-025 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 404122692844 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "3AyFx73SF65i11o22MQRwGKoWhNFnXWRdvtHFRmxwG4tF9nPM6GCtiVY27CkXk9BncADEBv2jKnHF6hm2WKcaPRd",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-036",
+      "purpose": "open",
+      "tokens": "502214990584",
+      "what": "Reward and matched buy for b-036 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 502214990584 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "3beAPwJubJhN1LCpjJfzzwewRscEFUuWhzXy26ydYhAG15kYtiVEEYiWNsL5T2xpkfYC9WkxqTPEAG6N2UUmi3Vg",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-035",
+      "purpose": "open",
+      "tokens": "399625942806",
+      "what": "Reward and matched buy for b-035 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 399625942806 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "3TirQVKd3bmqrVDBFDpw92rNJDrf7tAf6DFtbRZqteKqbUU29cNrUD7RsRHvJYErCc2H1CvdKqgotAtwE3zuNkHv",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-012",
+      "purpose": "open",
+      "tokens": "397614012637",
+      "what": "Reward and matched buy for b-012 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 397614012637 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "2cNkUjVX12teWnrHGBpiBYfJ7jLBFYyDTQwLR1R1PHb9dTiTwAH9es8Qr6ZwE6Vts9sTv75jFRiyvmuXeRXgG1ux",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-013",
+      "purpose": "open",
+      "tokens": "395910693421",
+      "what": "Reward and matched buy for b-013 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 395910693421 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "4ZP5GQf6zewG6P3qkyFmPJJEWwiPkxzKE92QD6y5A9zRKcN7PM2jVCc9kuvuWjHtSc5duSUzJWBJif75V1uDEGCa",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-018",
+      "purpose": "open",
+      "tokens": "398487890249",
+      "what": "Reward and matched buy for b-018 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 398487890249 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "4dF6gucxFZ82TiqX7rkdZMm6Rr4fFxEnwSFBDYcp4aXLMiR69dYRZF7kpzbEPkvKYooFF6w7qakGRY3i4Co7JNvB",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-019",
+      "purpose": "open",
+      "tokens": "396440364010",
+      "what": "Reward and matched buy for b-019 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 396440364010 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "3KU49hBq1936T9wrY2LKFBJecdyhmgsNSiASxRruXszjzGnfiYqsET5eEoqcLbbCq6wzvQoABYsCSKT5KQtJ11V4",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-022",
+      "purpose": "open",
+      "tokens": "394408583553",
+      "what": "Reward and matched buy for b-022 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 394408583553 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "2ucq7y6FM7EkrqtRnS3LtHv8s5J5UYSSw4n8AEHfJiHoekZKTnPLcXwZb6MrbPi4my1muZG34CNWyiXNjuw89tia",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-024",
+      "purpose": "open",
+      "tokens": "392392962651",
+      "what": "Reward and matched buy for b-024 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 392392962651 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "5uGExiSF4Apb2dxHxeQHrrm9nf3gnA7xVpQdv4VtDc4yVC3qaGnp17vjoUZMotZNwN93VUeNw9DwZzrhWF196yXQ",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-025",
+      "purpose": "open",
+      "tokens": "390724170836",
+      "what": "Reward and matched buy for b-025 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 390724170836 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "4bqD2oCzAg2H7B3FWF5sn8ccTr2j23AbjkYQaq7opmfxpjgxPmME4Lep5nnD4AyTxWwoR1j5Gb1fY7nwVdAMjdjC",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-035",
+      "purpose": "open",
+      "tokens": "388736136059",
+      "what": "Reward and matched buy for b-035 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 388736136059 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "2CPBP2S5RDsYWVyzDp6ZejpM45f72qJroQzQ2ocowVJo7WkaX6JUiZfuFr62PQ4ZFxuMr2xqBssMb9tB8NzTnJjU",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-036",
+      "purpose": "open",
+      "tokens": "483556404671",
+      "what": "Reward and matched buy for b-036 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 483556404671 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "2XUNprLu643WbbdvjjniRKgyHqcFBCVmSCcWoQXVYJb57PGrArP7Lz3283t73GEXo91URRGLCCKBt7LnCsLkxCQT",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-012",
+      "purpose": "open",
+      "tokens": "398673177214",
+      "what": "Reward and matched buy for b-012 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 398673177214 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "4eEaCg2chgGg9xBtq5NmduJdCtRFWBds9DAuiz747JZ79qX4fguYDp1HRXsDEoijwTL5cZWhNnHPKnuv6Pu9pMXQ",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-013",
+      "purpose": "open",
+      "tokens": "396624300969",
+      "what": "Reward and matched buy for b-013 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 396624300969 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "4aumKtUUTSV8gGiotevxoXV2bBoKQKXB8Sq4x1a2D4ZpE39PPyDBiNtmApW79Ng35JT9SHAiXuwrQM82as3F48R4",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-018",
+      "purpose": "open",
+      "tokens": "394591183941",
+      "what": "Reward and matched buy for b-018 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 394591183941 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "4HhjGVUpRQyrrKAmwGLjVNG83wT1M3XhWaWNxJHaNaZNyFoxzG8WPQ2bmLw29MMcGdxYJ5DHKR8foF9KZPcqiyZa",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-019",
+      "purpose": "open",
+      "tokens": "392573664898",
+      "what": "Reward and matched buy for b-019 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 392573664898 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "35AdWqQpZofwVZqhSB7cXtQEn1FcEjrFDahXHGCs9VnCH8oyJJtTqLpqQ4zX5mX6K4Gvs1QucCcZGU8Ro9WT1qoQ",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-022",
+      "purpose": "open",
+      "tokens": "385290254123",
+      "what": "Reward and matched buy for b-022 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 385290254123 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "HnXmvtJZLnoV86kkTEtSb5fEX8HCDU4TuVt9JgKcnbYUGaWhGiEjATWGa17wWFvxjEAixGEWTFNncG4n1d8XqAU",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-024",
+      "purpose": "open",
+      "tokens": "383343580148",
+      "what": "Reward and matched buy for b-024 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 383343580148 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "31tU5Dp4huAFjXwQ9qiLF2vKdVvo34JeJNvvsgeea2uE33rwiZ1gkmyFbJCka6KKEnCZmJ6rPhQmjXL9jV2NSjFU",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-025",
+      "purpose": "open",
+      "tokens": "382653444275",
+      "what": "Reward and matched buy for b-025 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 382653444275 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "3wNUyGBnRxjyRtw5SfAEgFAnLUViyCoDPMpMgg38hPcAYmARt741ATTriavzJdUoKJ5NLdaTTMR2vvdEPmpJK4dt",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-035",
+      "purpose": "open",
+      "tokens": "380726707527",
+      "what": "Reward and matched buy for b-035 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 380726707527 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "2hKwzbQkLzQuzYQids55GhqrugMhunohR1i8vhabcdzoBPA5dA9TpbwSdKjkhZuSw2iGDUNfRfg5Y9qpHEoAmt2x",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-036",
+      "purpose": "open",
+      "tokens": "473221314354",
+      "what": "Reward and matched buy for b-036 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 473221314354 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "2X3JmyGVraDusDT2iyQcgusnxcpMtofiJkisH7M2Snockzejb5xC1aCo7uDabNiMpizpUroTGKAd5GMGoWfKW2Kf",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-012",
+      "purpose": "open",
+      "tokens": "376758221198",
+      "what": "Reward and matched buy for b-012 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 376758221198 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "qtBz96ePT3yMkuP7P7yGsJNi8iAXAtmV9bzxKmUWUWo9UrgdBG42ruB8wavNbFD6kM2vpaWwKGrhRSD733iXcrA",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-013",
+      "purpose": "open",
+      "tokens": "374875799050",
+      "what": "Reward and matched buy for b-013 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 374875799050 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "4o3fcpep7mdgDBFfmht2WmzpLvWLL5usWtouMceQrov5Bb7FskYvBMTzizCXa6xuuKwcEL9dBDaxVHgm6DYj3nuY",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-018",
+      "purpose": "open",
+      "tokens": "373007454304",
+      "what": "Reward and matched buy for b-018 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 373007454304 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "4SFZGK8NPLWDnwi82UbyFMRi679umsLdVHjHyR9K4RdKPdb6JLL7bYHEVz96kMZSYFj3RkSDRhqo7QLx75NFihEG",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-019",
+      "purpose": "open",
+      "tokens": "371461695284",
+      "what": "Reward and matched buy for b-019 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 371461695284 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "dRHNCMF5iz5QG5Akg62ya5hhAdi8GCQejwU52pPk6umPqMTUxFFh2fsa54nGhxcEDrnGy2v9McP5SEBJoQD4cj8",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-022",
+      "purpose": "open",
+      "tokens": "369800660287",
+      "what": "Reward and matched buy for b-022 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 369800660287 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "HABzfTvJJP94jXFaCQEhTXKF1jcQBoZcosAVcuVM7ctm6S3Xw92DLkW6XfiMbksG6D615WDyqBhFFgB7aMThbWE",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-024",
+      "purpose": "open",
+      "tokens": "368273717489",
+      "what": "Reward and matched buy for b-024 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 368273717489 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "4VRwRECQ7vWHDBjqPthGWzwxXQx9r1kNpfYiUQeiVNGgTFsQgJHyd1VjgrFTkALwv2Z2R7k8dotAjc9V4Lr45C8u",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-025",
+      "purpose": "open",
+      "tokens": "366454470788",
+      "what": "Reward and matched buy for b-025 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 366454470788 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "5LEZiKf1fnvPYUR6yRcr3ymmFFMEByprai7kYQ12N9CHXadz5nVtgNt33KDXPKDxh99paESZTSANvbru8uyKLixt",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-035",
+      "purpose": "open",
+      "tokens": "366952607550",
+      "what": "Reward and matched buy for b-035 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 366952607550 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "CTJGqQF12gZ5c4CFXbJRSrg9Vom7E7T48RWZeyoiUUC4irXScZsGMbQu4pSMC3zLLWdSW3tXM18imj3xy2k8aoJ",
+      "date": "2026-12-18",
+      "kind": "buy",
+      "bounty": "b-036",
+      "purpose": "open",
+      "tokens": "458067294922",
+      "what": "Reward and matched buy for b-036 (fund policy rule 5, as amended 12 Dec 2026): a swap that bought 458067294922 raw $LDR into the fund wallet before the bounty opened (tx open).",
+      "receipt": null
+    },
+    {
+      "sig": "4oiyE8KBBbdDjXvx1wJkhrcBemFgCfQwSLUuW8DD3HM2BogWwaY2q84zShrXf63qujXVp468KSWyYuRhU7WZYFU2",
+      "date": "2026-12-18",
+      "kind": "bounty_account",
+      "bounty": "b-012",
+      "what": "Opened b-012 on the x402 rail: created its reward account (seed lean-bounty:b-012) and its burn reserve (seed lean-burn:b-012, ImmutableOwner, close authority locked to the incinerator), moved 794,274.071475 $LDR into each from the fund wallet's $LDR account, and let the payout key CwLyPUQ9A99dg6daK9QK55U55JYdRFc1JFA6uDWsU9Fa spend exactly that from each. Both halves come from the four reward buys of 18 Dec 2026, 45fYbmqZ..., 3TirQVKd..., 2XUNprLu..., 2X3JmyGV... (rule 5 as amended 12 and 18 Dec 2026).",
+      "receipt": null
+    },
+    {
+      "sig": "3otffu1tie82kdFvP95y8XDNANbmJ8mw8q6BRwEDJ8iYyXUA2hz4L79o1RoSzWR3XovPsCMAAeXoMrirjg3A2EGL",
+      "date": "2026-12-18",
+      "kind": "bounty_account",
+      "bounty": "b-013",
+      "what": "Opened b-013 on the x402 rail: created its reward account (seed lean-bounty:b-013) and its burn reserve (seed lean-burn:b-013, ImmutableOwner, close authority locked to the incinerator), moved 790,366.782808 $LDR into each from the fund wallet's $LDR account, and let the payout key CwLyPUQ9A99dg6daK9QK55U55JYdRFc1JFA6uDWsU9Fa spend exactly that from each. Both halves come from the four reward buys of 18 Dec 2026, eWG1ZNSn..., 2cNkUjVX..., 4eEaCg2c..., qtBz96eP... (rule 5 as amended 12 and 18 Dec 2026).",
+      "receipt": null
+    },
+    {
+      "sig": "yGMDCDYzEwQsXw79b55KXdgUHtqygiEoChUhSkMsrFjKbeRTx7ZrocPAoFVTBdQxtytnZ6GN38zo9vdsHkLPrRz",
+      "date": "2026-12-18",
+      "kind": "bounty_account",
+      "bounty": "b-018",
+      "what": "Opened b-018 on the x402 rail: created its reward account (seed lean-bounty:b-018) and its burn reserve (seed lean-burn:b-018, ImmutableOwner, close authority locked to the incinerator), moved 788,623.228821 $LDR into each from the fund wallet's $LDR account, and let the payout key CwLyPUQ9A99dg6daK9QK55U55JYdRFc1JFA6uDWsU9Fa spend exactly that from each. Both halves come from the four reward buys of 18 Dec 2026, 5oVqBDZ2..., 4ZP5GQf6..., 4aumKtUU..., 4o3fcpep... (rule 5 as amended 12 and 18 Dec 2026).",
+      "receipt": null
+    },
+    {
+      "sig": "QZEvaKpVUavV9yQMXTuMPuG7n6GwtZvGZSiudTEsBMzFKtykkRkEb4eEmB9GDcZ6UdEBzgwv9ndVFPH8mX489wb",
+      "date": "2026-12-18",
+      "kind": "bounty_account",
+      "bounty": "b-019",
+      "what": "Opened b-019 on the x402 rail: created its reward account (seed lean-bounty:b-019) and its burn reserve (seed lean-burn:b-019, ImmutableOwner, close authority locked to the incinerator), moved 784,744.874127 $LDR into each from the fund wallet's $LDR account, and let the payout key CwLyPUQ9A99dg6daK9QK55U55JYdRFc1JFA6uDWsU9Fa spend exactly that from each. Both halves come from the four reward buys of 18 Dec 2026, 25nxi6JD..., 4dF6gucx..., 4HhjGVUp..., 4SFZGK8N... (rule 5 as amended 12 and 18 Dec 2026).",
+      "receipt": null
+    },
+    {
+      "sig": "9VuU26Fvb417r4U8qVYRdQA3e2N2oBiUPeTzyfbWgyoX4Z3wmqSyHfwE9ghjTskZy9y9dC6TpCKB3guybib1h69",
+      "date": "2026-12-18",
+      "kind": "bounty_account",
+      "bounty": "b-022",
+      "what": "Opened b-022 on the x402 rail: created its reward account (seed lean-bounty:b-022) and its burn reserve (seed lean-burn:b-022, ImmutableOwner, close authority locked to the incinerator), moved 778,198.170089 $LDR into each from the fund wallet's $LDR account, and let the payout key CwLyPUQ9A99dg6daK9QK55U55JYdRFc1JFA6uDWsU9Fa spend exactly that from each. Both halves come from the four reward buys of 18 Dec 2026, YKjFD3cq..., 3KU49hBq..., 35AdWqQp..., dRHNCMF5... (rule 5 as amended 12 and 18 Dec 2026).",
+      "receipt": null
+    },
+    {
+      "sig": "35NY6oHajsjUTFnvmcAUnhCyXgBN7JGYJgq3DBN7NENacetJmkcPUGjbBZsFHa7a7iLHpvWmCUq156zMz8ro2WcY",
+      "date": "2026-12-18",
+      "kind": "bounty_account",
+      "bounty": "b-024",
+      "what": "Opened b-024 on the x402 rail: created its reward account (seed lean-bounty:b-024) and its burn reserve (seed lean-burn:b-024, ImmutableOwner, close authority locked to the incinerator), moved 774,397.226644 $LDR into each from the fund wallet's $LDR account, and let the payout key CwLyPUQ9A99dg6daK9QK55U55JYdRFc1JFA6uDWsU9Fa spend exactly that from each. Both halves come from the four reward buys of 18 Dec 2026, 2X7GiSun..., 2ucq7y6F..., HnXmvtJZ..., HABzfTvJ... (rule 5 as amended 12 and 18 Dec 2026).",
+      "receipt": null
+    },
+    {
+      "sig": "2cZ8GQzVH2dZC5XuzRLr2zJkHWQmTCPoqUpKg6gsgEum99TMoW5UM4VC5jb7V1GFGVDVjpSTqdy5uxmNXkrFcWnJ",
+      "date": "2026-12-18",
+      "kind": "bounty_account",
+      "bounty": "b-025",
+      "what": "Opened b-025 on the x402 rail: created its reward account (seed lean-bounty:b-025) and its burn reserve (seed lean-burn:b-025, ImmutableOwner, close authority locked to the incinerator), moved 771,977.389371 $LDR into each from the fund wallet's $LDR account, and let the payout key CwLyPUQ9A99dg6daK9QK55U55JYdRFc1JFA6uDWsU9Fa spend exactly that from each. Both halves come from the four reward buys of 18 Dec 2026, 5ihgsKHQ..., 5uGExiSF..., 31tU5Dp4..., 4VRwRECQ... (rule 5 as amended 12 and 18 Dec 2026).",
+      "receipt": null
+    },
+    {
+      "sig": "K6KgCY6bn73BTtZwTA2Sqs8S5NLRrguBSFvjNriWXzeySb6apkCRjPg7YaLfEWxgjaMxDi23Qi364MMCrrkGXwr",
+      "date": "2026-12-18",
+      "kind": "bounty_account",
+      "bounty": "b-035",
+      "what": "Opened b-035 on the x402 rail: created its reward account (seed lean-bounty:b-035) and its burn reserve (seed lean-burn:b-035, ImmutableOwner, close authority locked to the incinerator), moved 768,020.696971 $LDR into each from the fund wallet's $LDR account, and let the payout key CwLyPUQ9A99dg6daK9QK55U55JYdRFc1JFA6uDWsU9Fa spend exactly that from each. Both halves come from the four reward buys of 18 Dec 2026, 3beAPwJu..., 4bqD2oCz..., 3wNUyGBn..., 5LEZiKf1... (rule 5 as amended 12 and 18 Dec 2026).",
+      "receipt": null
+    },
+    {
+      "sig": "5DpQHxNaUZUXA9dzgjVtfd55ABtBr3BxC4dmjH1cXSsSpEXUTxsbRzhfg5PJuk5XFkC4btye9D868VAqzTct91yF",
+      "date": "2026-12-18",
+      "kind": "bounty_account",
+      "bounty": "b-036",
+      "what": "Opened b-036 on the x402 rail: created its reward account (seed lean-bounty:b-036) and its burn reserve (seed lean-burn:b-036, ImmutableOwner, close authority locked to the incinerator), moved 958,530.002265 $LDR into each from the fund wallet's $LDR account, and let the payout key CwLyPUQ9A99dg6daK9QK55U55JYdRFc1JFA6uDWsU9Fa spend exactly that from each. Both halves come from the four reward buys of 18 Dec 2026, 3AyFx73S..., 2CPBP2S5..., 2hKwzbQk..., CTJGqQF1... (rule 5 as amended 12 and 18 Dec 2026).",
+      "receipt": null
     }
   ]
 }

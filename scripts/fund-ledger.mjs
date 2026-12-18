@@ -276,10 +276,11 @@ async function main() {
   for (const s of [...sigs.values()].sort((a, b) => a.blockTime - b.blockTime)) {
     rows.push(classify(await rpc("getTransaction", [s.signature, { encoding: "jsonParsed", maxSupportedTransactionVersion: 1 }]), f));
   }
-  // Some public RPCs return a truncated signature history; never overwrite a longer saved ledger with it.
+  // Some public RPCs return a truncated or partial signature history: every saved row must be in the new scan, or nothing is written.
   try {
-    const saved = JSON.parse(readFileSync(out, "utf8")).rows?.length ?? 0;
-    if (rows.length < saved) throw new Error(`RPC returned ${rows.length} transactions but ${out} holds ${saved}: history looks truncated, not writing. Try --rpc <archive RPC>.`);
+    const saved = JSON.parse(readFileSync(out, "utf8")).rows ?? [];
+    const lost = saved.filter((r) => !sigs.has(r.sig));
+    if (lost.length) throw new Error(`RPC history lacks ${lost.length} of the ${saved.length} transactions ${out} holds (first ${lost[0].sig}): history looks partial, not writing. Try --rpc <archive RPC>.`);
   } catch (e) { if (e.code !== "ENOENT") throw e; }
   const walletBalance = (await rpc("getBalance", [FUND.wallet])).value;
   const doc = { ...FUND, readAt: new Date().toISOString(), walletBalance, totals: totals(rows), rows };

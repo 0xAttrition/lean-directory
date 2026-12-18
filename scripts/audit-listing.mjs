@@ -89,6 +89,19 @@
 // token for "("), and its own elaborators then run there; they are listed in the receipt, not proved pure. Use, not
 // import: an auto-param (`(h : p := by tac)`) evaluates a listing constant of type Syntax when an importer's call
 // leaves the argument out, and #eval, native_decide and evalExpr run what the importer asks for; neither is a hook.
+// Accepted by decision (Kay, 18 Dec 2026: "policy 5 should accept them both"): the 8 hooks policy 5 refused in lean-svm
+// b271b4c and percolator-lean d272de1, lean-svm's two raw tactic parsers (`svm_tx_step … dirty …` in
+// LeanSVM.Verify.TxForward, `svm_constructive_tx … dirty …` in LeanSVM.Verify.ConstructiveAuto, built from
+// `Parser.withForbidden "dirty" Parser.termParser`) and the combinator formatter and parenthesizer entry the toolchain
+// generates in each of those two modules. HOOKS_ACCEPTED names each one by module, extension, declaration, key and
+// refusal reason, and only for a run whose subject is one of those two repositories at that full commit (REPO, REF and
+// COMMIT all equal, subdir empty). They are accepted all or nothing: exactly those 8, each once, else every one stays
+// refused. Any other refusal, the same names in another module or under another key, another reason (a second
+// combinator entry makes it "2 entries") or another repository, ref or commit stays refused. The receipt and the
+// kernel-checks record list them under hookAccepted: still listed hooks (LDHOOK), accepted by decision, not proved pure.
+// Known limits: a combinator entry is matched by its count, not by the declaration it names; the per-module fallback
+// run merges identical lines, so a second identical registration there is not seen. No AUDIT_POLICY bump: the checks
+// are the same for every other subject, and no record exists for these two commits.
 // Usage: node scripts/audit-listing.mjs <builtRepoDir> [--out receipt.json]   |   ... target [base.json head.json]
 // The repo must already be built. This feeds one .lean source to the toolchain's lean on stdin, then runs leanchecker.
 import { spawnSync } from 'node:child_process';
@@ -156,6 +169,24 @@ export const HOOK_REFUSED = ['Lean.Meta.Simp.simprocExtension', 'Lean.Meta.Simp.
   'Lean.Elab.Tactic.Try.trySuggestionExtension', 'Lean.LibrarySuggestions.librarySuggestionsExt',
   'Lean.PrettyPrinter.mkCombinatorFormatterAttribute', 'Lean.PrettyPrinter.mkCombinatorParenthesizerAttribute',
   'Lean.Elab.deprecatedSyntaxReplacementExt'];
+
+// Hooks accepted by decision (header): exact LDHOOKBAD entries, each with its module, for these subjects only.
+const rawParserHooks = (m, parsers) => [
+  ...parsers.map((p) => ({ module: m, ext: 'Lean.Parser.parserExtension', decl: `${m}.${p}`, key: 'tactic', why: `${m}.${p} names a parser by an expression` })),
+  ...['Lean.PrettyPrinter.mkCombinatorFormatterAttribute', 'Lean.PrettyPrinter.mkCombinatorParenthesizerAttribute'].map((x) => ({ module: m, ext: x, decl: x, key: x, why: '1 entries of an extension that runs the declarations they name in the importer' })),
+];
+export const HOOKS_ACCEPTED = {
+  accepted: 'Kay, 18 Dec 2026: lean-svm\'s raw tactic parsers, a listed hook accepted by decision, not proved pure',
+  subjects: [{ repo: 'aeyakovenko/lean-svm', commit: 'b271b4cd9c4e62fa1c414496928742a26bd81976' }, { repo: 'aeyakovenko/percolator-lean', commit: 'd272de1eea2fc87ce8c232e624ba2d0e67f7a2b2' }],
+  hooks: [...rawParserHooks('LeanSVM.Verify.TxForward', ['tacticSvm_tx_step_Dirty_', '«tacticSvm_tx_step_Dirty_Using[_,,]»']),
+    ...rawParserHooks('LeanSVM.Verify.ConstructiveAuto', ['tacticSvm_constructive_tx_Dirty_', '«tacticSvm_constructive_tx_Dirty_Using[_,,]»'])],
+};
+
+/** Whether a refused hook ({ module, ext, decl, key, why }) is one HOOKS_ACCEPTED names, in a run of one of its subjects. */
+export function hookAcceptedFor(subject, h) {
+  const pinned = HOOKS_ACCEPTED.subjects.some((s) => subject?.repo === s.repo && subject.ref === s.commit && subject.commit === s.commit && subject.subdir === '');
+  return pinned && HOOKS_ACCEPTED.hooks.some((a) => a.module === h.module && a.ext === h.ext && a.decl === h.decl && a.key === h.key && a.why === h.why);
+}
 
 // Packages trusted as built, so not replayed: { name: { url, pins: { '<40-hex rev>': '<oleanDigest of its lib folder>' } } }.
 // The .olean files come from the build job, where the listing's lakefile ran, so a manifest rev proves nothing about
@@ -759,12 +790,20 @@ export function parseAudit(text, nonce) {
   if (!NONCE.test(nonce)) throw new Error('parseAudit needs a 32-hex nonce');
   const got = Object.fromEntries(Object.keys(MARKERS).map((k) => [k, []]));
   const malformed = [];
+  // The program prints a module's LDHOOKBAD lines after its LDMOD line, each right after its own LDHOOK line, so each
+  // refused hook gets that module and that key.
+  let mod = null;
+  let key = null;
   for (const line of text.split(/\r?\n/)) {
     if (!line.includes(nonce)) continue;
     const tag = line.slice(0, line.indexOf(' '));
     const x = Object.hasOwn(MARKERS, tag) && line.match(new RegExp(`^${tag} ${nonce} ${MARKERS[tag][0]}$`));
-    if (x) got[tag].push(MARKERS[tag][1](x));
-    else malformed.push(line);
+    if (!x) { malformed.push(line); continue; }
+    const v = MARKERS[tag][1](x);
+    if (tag === 'LDMOD') mod = v.module;
+    if (tag === 'LDHOOK') key = v.key;
+    got[tag].push(tag === 'LDHOOKBAD' ? { module: mod, key, ...v } : v);
+    if (tag === 'LDHOOKBAD') key = null;
   }
   if (got.LDAUDIT.length !== 1) return null;
   const [theorems, named, nBad, nInit, nMods, nDup, nOk, nHook, nHookBad, nPart] = got.LDAUDIT[0];
@@ -799,7 +838,8 @@ const sha256 = (data) => createHash('sha256').update(data).digest('hex');
 // listing's code: the audit program imports with initializers off, and leanchecker replays without loading extensions
 // (LeanChecker.lean, finalizeImport with loadExts false). The program's own `import Lean` resolves from the toolchain
 // only (no LEAN_PATH), so no listing .olean is loaded into it. `spawn` is spawnSync; tests pass a fake, and an allowlist.
-export function audit(repo, spawn = spawnSync, trustedDeps = TRUSTED_DEPS) {
+// `subject` ({ repo, ref, subdir, commit }, CI's env) is what was built: only it can make a HOOKS_ACCEPTED entry accepted.
+export function audit(repo, spawn = spawnSync, trustedDeps = TRUSTED_DEPS, subject = null) {
   const all = builtModules(repo);
   if (!all.length) throw new Error(`no built modules under ${repo}/.lake/build/lib/lean: run lake build first`);
   const mods = all.filter((m) => PLAIN.test(m));
@@ -830,6 +870,12 @@ export function audit(repo, spawn = spawnSync, trustedDeps = TRUSTED_DEPS) {
       for (const k of ['bad', 'init', 'initOk', 'mods', 'dup', 'hooks', 'hookBad', 'partBad', 'malformed']) sum[k] = [...new Map([...sum[k], ...one.result[k]].map((x) => [JSON.stringify(x), x])).values()];
     }
   }
+  // Refused hooks Kay accepted for this subject (header) are listed apart and no longer fail the audit.
+  // All or nothing: exactly the named hooks, each once (a second identical registration is a hook nobody accepted).
+  const hits = sum.hookBad.filter((h) => hookAcceptedFor(subject, h));
+  const exact = hits.length === HOOKS_ACCEPTED.hooks.length && new Set(hits.map((h) => JSON.stringify([h.module, h.ext, h.decl, h.key, h.why]))).size === hits.length;
+  const hookAccepted = exact ? hits.map((h) => ({ ...h, accepted: HOOKS_ACCEPTED.accepted })) : [];
+  if (exact) sum.hookBad = sum.hookBad.filter((h) => !hookAcceptedFor(subject, h));
   // The listing's own modules must load from its own build; anything else is a substitution.
   const own = new Set(sum.mods.filter((x) => x.root === dirs[0]).map((x) => x.module));
   const unresolved = mods.filter((m) => !own.has(m));
@@ -858,7 +904,7 @@ export function audit(repo, spawn = spawnSync, trustedDeps = TRUSTED_DEPS) {
     return { status: r.error ? 127 : r.status, out: `${r.stdout ?? ''}${r.stderr ?? ''}${r.error ? r.error.message : ''}${r.signal ? `killed by ${r.signal}` : ''}` };
   }, repo, checked.map((x) => x.module).filter((m) => PLAIN.test(m)), { lakeStatus: 0, auditRan: true });
   return {
-    modules: all.length, checkedModules: checked.length, ...sum, dup, unresolved, odd,
+    modules: all.length, checkedModules: checked.length, ...sum, hookAccepted, dup, unresolved, odd,
     exempt: pkgs.filter((d) => d.trusted && roots.has(d.dir)).map((d) => d.trusted),
     dependencies: pkgs.filter((d) => d.name && !d.trusted && checked.some((x) => x.root === d.dir)).map((d) => d.name),
     digest, replay: { ...replay, fresh }, policy: AUDIT_POLICY,
@@ -938,7 +984,7 @@ export function runError(info, ghRepo = 'kaylum54/lean-directory') {
 }
 
 // Every field a record copies from its receipt under the same name; recordReceipt adds axioms (the receipt's allowed) and run.
-const PROVENANCE = ['repo', 'ref', 'subdir', 'commit', 'toolchain', 'policy', 'digest', 'exempt', 'dependencies', 'checkedModules', 'checkedAt', 'modules', 'theorems', 'named', 'census', 'ok'];
+const PROVENANCE = ['repo', 'ref', 'subdir', 'commit', 'toolchain', 'policy', 'digest', 'exempt', 'dependencies', 'checkedModules', 'checkedAt', 'modules', 'theorems', 'named', 'census', 'hookAccepted', 'ok'];
 
 /** Why a kernel-checks.json record is not what its run produced: the run must pass (runError) and its receipt
  *  artifact must name the same run and match the record field for field. Null when it is. */
@@ -1041,7 +1087,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     // after the listing's own build ran): they must agree for the receipt to name the toolchain that ran.
     if (process.env.TC && process.env.TC !== toolchain) throw new Error(`lean-toolchain names ${toolchain}, the audit job installed ${process.env.TC}`);
     if (toolchainError(toolchain)) throw new Error(`lean-toolchain: ${toolchainError(toolchain)}`);
-    const { mods: _closure, ...res } = audit(repo);
+    const { mods: _closure, ...res } = audit(repo, spawnSync, TRUSTED_DEPS, { repo: process.env.REPO, ref: process.env.REF, subdir: process.env.SUBDIR ?? '', commit: process.env.COMMIT });
     // CI's audit step sets SLUG, REPO, REF, SUBDIR and COMMIT, and Actions sets GITHUB_REPOSITORY and GITHUB_RUN_ID, so the
     // receipt names its subject and its run, and `record` can check both before folding it into registry/kernel-checks.json.
     const runId = /^\d+$/.test(process.env.GITHUB_RUN_ID ?? '') ? Number(process.env.GITHUB_RUN_ID) : null;
@@ -1057,7 +1103,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     for (const d of res.initOk) console.log(`  [init] ${d.decl} only registers (${d.registers.join(', ')}): accepted`);
     for (const d of res.init.slice(0, 50)) console.log(`  [init] ${d}: refused, it would run on import`);
     for (const d of res.hooks.slice(0, 50)) console.log(`  hook ${d.ext}: ${d.decl} on ${d.key}${d.own ? ' (the listing\'s own)' : ''}`);
-    for (const d of res.hookBad.slice(0, 50)) console.log(`  hook ${d.ext}: ${d.decl} refused, ${d.why}`);
+    for (const d of res.hookAccepted) console.log(`  hook ${d.ext}: ${d.decl} in ${d.module} accepted by decision (${d.accepted}), ${d.why}`);
+    for (const d of res.hookBad.slice(0, 50)) console.log(`  hook ${d.ext}: ${d.decl}${d.module ? ` in ${d.module}` : ''} refused, ${d.why}`);
     for (const d of res.partBad.slice(0, 50)) console.log(`  module ${d.module}: ${d.why}: refused`);
     for (const d of res.odd.slice(0, 50)) console.log(`  module ${JSON.stringify(d)} has a name leanchecker could read differently: refused`);
     for (const d of res.malformed.slice(0, 50)) console.log(`  audit output did not parse: ${JSON.stringify(d.slice(0, 200))}`);

@@ -60,8 +60,8 @@ async function world(userId) {
   return { chain, s, v, fetchImpl, github, payout, sponsor, done: () => rmSync(dir, { recursive: true, force: true }) };
 }
 
-test('BR-1 preflight: while BETA_PERIOD is true a verdict for a GitHub account outside the cohort fails preflight', async () => {
-  assert.equal(BETA_PERIOD, true);
+test('BR-1 preflight: for a proof pushed before the opening, a verdict for a GitHub account outside the cohort fails preflight', async () => {
+  assert.equal(BETA_PERIOD, false); // the opening is set; the fixture proof is pushed before it
   const w = await world(OUTSIDER);
   try {
     // Called as `preflight` and `auto` call it: nothing about the cohort is passed in, so membership must be read or refused.

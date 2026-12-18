@@ -29,7 +29,7 @@ function fakeGitHub({ files = ['bounties/b-001/Proof.lean', 'bounties/b-001/PAYO
     if (path.startsWith('repos/kaylum54/lean-directory/pulls?')) return [{ number: 7, head: { sha: SHA } }];
     if (path === 'user/4242') return { created_at: created };
     if (path.includes('/check-suites')) return { check_suites: [{ head_sha: SHA, created_at: '2026-12-12T10:00:00Z' }] };
-    if (path.includes('/actions/runs')) return { workflow_runs: [{ path: '.github/workflows/verify-bounty.yml', event: 'pull_request', head_sha: SHA, check_suite_id: 1 }, { path: '.github/workflows/verify-bounty-gate.yml', event: 'pull_request_target', head_sha: SHA, check_suite_id: 2 }] };
+    if (path.includes('/actions/runs')) return { workflow_runs: [{ id: 77, path: '.github/workflows/verify-bounty.yml', event: 'pull_request', head_sha: SHA, check_suite_id: 1 }, { path: '.github/workflows/verify-bounty-gate.yml', event: 'pull_request_target', head_sha: SHA, check_suite_id: 2 }] };
     if (path.includes('/check-runs')) return { check_runs: audit ? ['audit', 'gate'].map((name, i) => ({ name, check_suite: { id: i + 1 }, app: { slug: 'github-actions' }, conclusion: name === 'gate' ? 'success' : audit, started_at: '2026-12-12T10:01:00Z', completed_at: '2026-12-12T10:40:00Z' })) : [] };
     if (path.startsWith('repos/kaylum54/lean-beta-cohort/collaborators')) return cohort.map((id) => ({ id }));
     throw new Error(`unexpected ${path}`);
@@ -137,3 +137,41 @@ test('CLI: signs into the verdict file and never prints the key file', () => wit
   assert.equal(JSON.parse(readFileSync(out, 'utf8')).verdicts.length, 1);
   assert.ok(gh.calls.some((c) => c.startsWith('repos/kaylum54/lean-beta-cohort/collaborators')), 'the beta cohort is checked by default');
 }));
+
+// ---- money review of 638ba62a, process note: an audit run with another trusted module list is not a decision
+
+test('trustedRunError: only an audit that used the entry\'s current trusted modules and count is signed', async () => {
+  const { trustedRunError } = await import('../sign-verdict.mjs');
+  const sha = 'a'.repeat(40);
+  const b = { id: 'b-037', trusted_native_modules: ['P.B', 'P.A'], trusted_native_axioms: 15 };
+  const audit = { workflow_run_id: 9 };
+  const verdict = (modules, count = 15, commit = sha) => () => ({ record: { commit }, checks: [{ name: 'axioms', ok: true, trustedModules: { modules: modules.map((module) => ({ module, present: true })), count } }] });
+  assert.equal(trustedRunError(b, sha, audit, verdict(['P.A', 'P.B'])), null);
+  // a bounty that trusts nothing and whose verdict cannot be read keeps today's behaviour; one whose run trusted modules
+  // is refused (money review of 40525b7e, S1), and for a trusting bounty an unreadable verdict throws (fail closed)
+  assert.equal(trustedRunError({ id: 'b-001' }, sha, audit, () => { throw new Error('read'); }), null);
+  assert.equal(trustedRunError({ id: 'b-001' }, sha, audit, verdict(['P.A'], 15, 'b'.repeat(40))), null);
+  assert.match(trustedRunError({ id: 'b-001' }, sha, audit, verdict(['P.A'])), /trusted P\.A; b-001 now trusts none: close and reopen/);
+  assert.throws(() => trustedRunError(b, sha, audit, () => { throw new Error('read'); }), /read/);
+  // attack: Kay narrowed the list after the audit ran; the old audit trusted the module he dropped
+  assert.match(trustedRunError(b, sha, audit, verdict(['P.A', 'P.B', 'P.C'])), /close and reopen the pull request/);
+  // the recorded count changed since the run
+  assert.match(trustedRunError(b, sha, audit, verdict(['P.A', 'P.B'], 14)), /close and reopen the pull request/);
+  // a verdict for another commit, no verdict, or no run id: unknown, so refused
+  assert.match(trustedRunError(b, sha, audit, verdict(['P.A', 'P.B'], 15, 'b'.repeat(40))), /unknown module list/);
+  assert.match(trustedRunError(b, sha, audit, () => null), /unknown module list/);
+  assert.match(trustedRunError(b, sha, {}, verdict(['P.A', 'P.B'])), /unknown module list/);
+});
+
+// the signer itself refuses an audit run made with another trusted module list (wired in recordFromGitHub, so autoSign too)
+test('recordFromGitHub reads the audit run\'s own verdict for a bounty with trusted_native_modules', async () => {
+  const D = 'd'.repeat(64);
+  const tb = { bounties: [{ ...bounties.bounties[0], trusted_native_modules: ['P.A'], trusted_native_axioms: 2, trusted_native_digest: D }] };
+  const ran = (modules, count, digest = D) => (repo, id) => (id === 77 ? { record: { commit: SHA }, checks: [{ name: 'axioms', ok: true, trustedModules: { modules: modules.map((module) => ({ module, present: true })), count, digest } }] } : null);
+  const rec = (verdictOf) => { const gh = fakeGitHub(); return recordFromGitHub({ pr: 7, bounties: tb, api: gh.api, fetchImpl: gh.fetchImpl, payToCheck: okPayTo, verdictOf }); };
+  await assert.rejects(rec(ran(['P.A', 'P.B'], 2)), /close and reopen the pull request/);
+  await assert.rejects(rec(ran(['P.A'], 3)), /close and reopen the pull request/);
+  // the axioms changed under the same count (money review of 40525b7e, note)
+  await assert.rejects(rec(ran(['P.A'], 2, 'e'.repeat(64))), /close and reopen the pull request/);
+  assert.equal((await rec(ran(['P.A'], 2))).commit, SHA);
+});
